@@ -13,3 +13,6 @@ desktop.ini
 # Local scratch output
 *.tmp
 .tmp/
+
+# 赛事提交材料（含个人信息与体积较大的附件，不进仓库）
+中期提交/
