@@ -48,7 +48,8 @@
       stats: { study: 3, social: 3, exp: 3, body: 5 },   // 学业/社交/经历/身体
       statsAtMonth: [],      // 进入每月之前的状态快照
       memories: [],          // 值得回看的记忆
-      romance: null,         // 恋爱状态
+      romance: null,         // 恋爱状态 { name, stage, love, since, month, year }
+      romanceLog: [],        // 情感年表（含"差点"）
       gearSet: {},           // 月份索引 -> 该月是否降档
       baseline: null,        // 第一个月存下的钱（换挡基准）
       monthLog: []           // 逐月流水，用于回看
@@ -155,6 +156,62 @@
   function blankStats() { return { study: 3, social: 3, exp: 3, body: 5 }; }
 
   /** 进入某个月之前的状态快照（保证事件生成与回放确定）。 */
+  /* ---------- 恋爱状态机 ---------- */
+
+  /** 构建某月事件时看到的恋爱状态（当月之前的快照，保证不受本月决策影响）。 */
+  function curRomance() {
+    var n = state.near;
+    if (n.buildingMonth != null && n.romanceSnap && n.romanceSnap[n.buildingMonth] !== undefined) {
+      return n.romanceSnap[n.buildingMonth];
+    }
+    return n.romance;
+  }
+
+  function loveLog(monthIndex, text, kind) {
+    var n = state.near;
+    var parts = monthParts(monthIndex);
+    (n.romanceLog || (n.romanceLog = [])).push({
+      y: parts.year, m: parts.month, text: text, kind: kind || 'note', at: monthIndex
+    });
+  }
+
+  function applyLoveEffect(monthIndex, opt) {
+    var n = state.near;
+    var eff = opt.love || {};
+    var parts = monthParts(monthIndex);
+    if (eff.op === 'crush') {
+      n.romance = {
+        name: eff.name || '阿青', stage: 'crush', love: 3,
+        since: monthIndex, month: parts.month, year: parts.year
+      };
+      loveLog(monthIndex, '遇见了' + n.romance.name + '，你们聊了很久', 'meet');
+      n.memories.push({ text: '遇见了' + n.romance.name, y: parts.year, m: parts.month, heart: true });
+    } else if (eff.op === 'start') {
+      n.romance = {
+        name: eff.name || (n.romance && n.romance.name) || '阿青',
+        stage: 'dating', love: eff.love || 6,
+        since: monthIndex, month: parts.month, year: parts.year
+      };
+      loveLog(monthIndex, '你和' + n.romance.name + '在一起了', 'start');
+      n.memories.push({ text: '和' + n.romance.name + '在一起', y: parts.year, m: parts.month, heart: true });
+    } else if (eff.op === 'end') {
+      if (n.romance) {
+        loveLog(monthIndex, eff.reason || ('你和' + n.romance.name + '分开了'), 'end');
+        n.romance = {
+          name: n.romance.name, stage: 'ended', love: 0,
+          since: n.romance.since, endedAt: monthIndex, month: parts.month, year: parts.year
+        };
+        n.memories.push({ text: '和' + n.romance.name + '分开', y: parts.year, m: parts.month });
+      }
+    } else if (eff.op === 'none') {
+      loveLog(monthIndex, eff.text || '有些话最后没说出口', 'near');
+    } else if (eff.op === 'love') {
+      if (n.romance && n.romance.stage === 'dating') {
+        n.romance.love = Math.max(0, Math.min(10, n.romance.love + (eff.n || 0)));
+      }
+    }
+  }
+
   function relMaxOf(relations) {
     var vals = Object.keys(relations || {}).map(function (k) { return relations[k]; });
     return vals.length ? Math.max.apply(null, vals) : 0;
@@ -354,7 +411,14 @@
     'th-exp-high': 'campus',
     'th-exp-low': 'yangzhou',
     'th-body-high': 'campus',
-    'th-body-low': 'office'
+    'th-body-low': 'office',
+    // 恋爱线
+    'meet': 'couple',
+    'crush-confess': 'couple',
+    'love-friction': 'couple',
+    'love-distance': 'station',
+    'love-graduation': 'graduation',
+    'love-after': 'dorm'
   };
 
   /** 暑假：用了哪个目的地就用哪个地方的照片。 */
@@ -562,6 +626,9 @@
     n.memories = [];
     n.relations = {};
     n.romance = null;
+    n.romanceLog = [];
+    n.romanceSnap = [];
+    if (n.eventCache) n.eventCache = {};   // 状态变了，事件必须重算
     n.flags = {};
     n.stats = blankStats();
     n.statsAtMonth = [];
@@ -573,6 +640,7 @@
       // 记录"进入这个月之前"的状态标记（意外触发率要用它，且不能被本月结果污染）
       n.flagsAtMonth[m] = {};
       for (var fk in n.flags) { if (n.flags[fk]) n.flagsAtMonth[m][fk] = true; }
+      n.romanceSnap[m] = n.romance ? JSON.parse(JSON.stringify(n.romance)) : null;
       n.statsAtMonth[m] = {
         study: n.stats.study, social: n.stats.social, exp: n.stats.exp, body: n.stats.body,
         relMax: relMaxOf(n.relations), relTotal: relTotalOf(n.relations), relCount: Object.keys(n.relations || {}).length
@@ -1438,10 +1506,22 @@
     var d = state.near.decisions[m] || {};
     if (d.eventChoice) return;
     var plan = state.near.plans[yearIndex(m)] || state.near.plans[yearIndex(m) - 1] || {};
-    var yes = (ev.options || []).filter(function (o) { return o.key === 'yes' || o.key === 'meal' || o.key === 'gift'; })[0];
-    if (!yes) { d.eventChoice = 'skip'; state.near.decisions[m] = d; return; }
-    var share = plan[yes.pocket] || 0;
-    d.eventChoice = share >= 0.2 ? yes.key : 'skip';
+    var opts = (ev.options || []).slice();
+    if (!opts.length) return;
+
+    // 有"花 / 不花"配对时，按学年方案的份额决定
+    var yes = opts.filter(function (o) { return o.key === 'yes' || o.key === 'meal' || o.key === 'gift'; })[0];
+    var skip = opts.filter(function (o) { return o.key === 'skip'; })[0];
+    if (yes && skip) {
+      var share = plan[yes.pocket] || 0;
+      d.eventChoice = share >= 0.2 ? yes.key : 'skip';
+      state.near.decisions[m] = d;
+      return;
+    }
+
+    // 其它事件：挑一个真实存在的最省选项，绝不写不存在的 key
+    var cheapest = opts.slice().sort(function (a, b) { return (a.cost || 0) - (b.cost || 0); })[0];
+    d.eventChoice = cheapest.key;
     state.near.decisions[m] = d;
   }
 
@@ -1959,9 +2039,9 @@
     },
     {
       months: [3, 4, 5, 9, 10, 11, 12, 1, 2, 6, 7, 8], priority: 2,
-      when: function (s) { return !!state.near.romance; },
+      when: function (s) { var r = curRomance(); return !!r && r.stage === 'dating'; },
       build: function (parts) {
-        var name = (state.near.romance && state.near.romance.name) || '阿青';
+        var name = (curRomance() && curRomance().name) || '阿青';
         return {
           key: 'dating', tag: '恋爱', date: parts.month + ' 月', major: false, scene: 'birthday',
           title: '这个月的约会',
@@ -2144,9 +2224,9 @@
     },
     {
       months: [9, 3], priority: 2,
-      when: function (s) { return !!state.near.romance; },
+      when: function (s) { var r = curRomance(); return !!r && r.stage === 'dating'; },
       build: function (parts) {
-        var name = (state.near.romance && state.near.romance.name) || '对方';
+        var name = (curRomance() && curRomance().name) || '对方';
         return {
           key: 'dating-anniv', tag: '纪念日', date: parts.month + ' 月', major: false, scene: 'birthday',
           title: '在一起一周年',
@@ -2227,6 +2307,154 @@
         };
       }
     }
+,
+
+    /* ================= 恋爱线：机会 → 暧昧 → 在一起 → 磨合 → 现实 → 抉择 → 分手 ================= */
+
+    {
+      months: [2, 3, 4, 5, 9, 10, 11, 12], priority: 2,
+      when: function (s, m, year) { return !curRomance() && s.social >= 5 && year <= 3; },
+      build: function (parts, stats, rnd) {
+        if (rnd() >= 0.5) return null;              // 遇到人本身是概率（遇到不等于在一起）
+        var names = ['阿青', '小满', '林一', '周舟'];
+        var name = names[Math.floor(rnd() * names.length)];
+        var pTalk = Math.min(0.85, 0.32 + stats.social * 0.06);
+        var pContact = Math.min(0.6, 0.18 + stats.social * 0.04);
+        return {
+          key: 'meet', tag: '遇见', date: parts.month + ' 月', major: true, scene: 'dating',
+          title: '有个人挺有意思',
+          text: '活动散场后你们顺路走了一段。' + name + '说话时习惯看着人的眼睛。',
+          options: [
+            { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '40 元 · 社交越高越稳', cost: 40, pocket: 'relation',
+              win: rnd() < pTalk, love: { op: 'crush', name: name }, st: { social: 0.5 },
+              failText: '你主动开了口，但话没接上', memory: '主动和' + name + '搭话' },
+            { key: 'contact', kind: 'save', label: '先加个微信，慢慢来', sub: '0 元 · 成功率低一些',
+              win: rnd() < pContact, love: { op: 'crush', name: name },
+              failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
+            { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
+              love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话' }
+          ]
+        };
+      }
+    },
+    {
+      months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], priority: 4,
+      when: function (s, m) {
+        var r = curRomance();
+        return !!r && r.stage === 'crush' && m === r.since + 1;
+      },
+      build: function (parts, stats) {
+        var r = curRomance();
+        return {
+          key: 'crush-confess', tag: '暧昧', date: parts.month + ' 月', major: true, scene: 'dating',
+          title: '要不要说开',
+          text: r.name + '最近总在晚上回你消息。你想说点什么，又怕说破。',
+          options: [
+            { key: 'confess', kind: 'relate', label: '直接说开', sub: '0 元 · 社交越高越稳',
+              love: { op: 'start', name: r.name, love: 6 }, memory: '和' + r.name + '说开了' },
+            { key: 'slow', kind: 'save', label: '慢慢来，先说做朋友', sub: '0 元 · 起点低一些',
+              love: { op: 'start', name: r.name, love: 4 }, memory: '和' + r.name + '从朋友做起' },
+            { key: 'giveup', kind: 'save', label: '算了，不说了', sub: '0 元',
+              love: { op: 'none', text: '你最终没和' + r.name + '说出口' }, memory: '没和' + r.name + '说开' }
+          ]
+        };
+      }
+    },
+    {
+      months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], priority: 4,
+      when: function (s, m) {
+        var r = curRomance();
+        return !!r && r.stage === 'dating' && m === r.since + 3;
+      },
+      build: function (parts) {
+        var r = curRomance();
+        return {
+          key: 'love-friction', tag: '磨合', date: parts.month + ' 月', major: true, scene: 'dating',
+          title: '第一次真的吵架',
+          text: '为了很小的事。你发现' + r.name + '和你对钱、对时间的想法不太一样。',
+          options: [
+            { key: 'talk', kind: 'relate', label: '坐下来认真聊一次', sub: '0 元 · 关系 +2 · 学业 −0.3', cost: 0,
+              love: { op: 'love', n: 2 }, st: { study: -0.3 }, memory: '和' + r.name + '认真聊了一次' },
+            { key: 'compromise', kind: 'relate', label: '各退一步，请顿饭', sub: '100 元 · 关系 +1', cost: 100, pocket: 'relation',
+              love: { op: 'love', n: 1 }, memory: '和' + r.name + '各退一步' },
+            { key: 'cold', kind: 'save', label: '冷战几天再说', sub: '0 元 · 关系 −3 · 社交 −0.5',
+              love: { op: 'love', n: -3 }, st: { social: -0.5 }, memory: '和' + r.name + '冷战了几天' }
+          ]
+        };
+      }
+    },
+    {
+      months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], priority: 4,
+      when: function (s, m, year) {
+        var r = curRomance();
+        return !!r && r.stage === 'dating' && year >= 3 && m === r.since + 8;
+      },
+      build: function (parts) {
+        var r = curRomance();
+        return {
+          key: 'love-distance', tag: '现实', date: parts.month + ' 月', major: true, scene: 'dating',
+          title: '一个要考研，一个要工作',
+          text: '你们第一次认真谈"以后"。方向不一样，谁也不肯先松口。',
+          options: [
+            { key: 'travel', kind: 'relate', label: '每月见一次，先扛着', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation',
+              love: { op: 'love', n: 2 }, memory: '为了' + r.name + '每月往回跑' },
+            { key: 'less', kind: 'save', label: '减少见面，各自忙', sub: '0 元 · 关系 −2',
+              love: { op: 'love', n: -2 }, memory: '和' + r.name + '见面越来越少了' },
+            { key: 'split', kind: 'save', label: '谈分开吧', sub: '0 元 · 身体 −1 · 社交 −1',
+              love: { op: 'end', reason: '你们的计划里放不下对方' }, st: { body: -1, social: -1 }, memory: '和' + r.name + '分开了' }
+          ]
+        };
+      }
+    },
+    {
+      months: [6], priority: 4,
+      when: function (s, m, year) {
+        var r = curRomance();
+        return !!r && r.stage === 'dating' && year >= 4;
+      },
+      build: function (parts) {
+        var r = curRomance();
+        var strong = r.love >= 6;
+        return {
+          key: 'love-graduation', tag: '毕业抉择', date: '6 月', major: true, scene: 'graduation',
+          title: '毕业了，你们怎么办',
+          text: strong
+            ? r.name + '把两个城市的租房信息都发给了你。'
+            : '你们都知道这一天要来。谁都没先开口。',
+          options: [
+            { key: 'together', kind: 'relate', label: '去同一个城市', sub: '0 元 · 关系 +2 · 经历 +0.5', cost: 0,
+              love: { op: 'love', n: 2 }, st: { exp: 0.5 }, flag: 'together', memory: '毕业时和' + r.name + '去了同一座城市' },
+            { key: 'apart', kind: 'save', label: '先异地试试', sub: '0 元 · 关系 −1',
+              love: { op: 'love', n: -1 }, memory: '和' + r.name + '开始异地' },
+            { key: 'break', kind: 'save', label: '分手吧', sub: '0 元 · 身体 −1.5 · 社交 −1',
+              love: { op: 'end', reason: '毕业那天，你们谁也没说"等我"' }, st: { body: -1.5, social: -1 }, memory: '毕业时和' + r.name + '分手' }
+          ]
+        };
+      }
+    },
+    {
+      months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], priority: 2,
+      when: function (s, m) {
+        var r = curRomance();
+        return !!r && r.stage === 'ended' && m === r.endedAt + 1;
+      },
+      build: function (parts) {
+        var r = curRomance();
+        return {
+          key: 'love-after', tag: '空窗', date: parts.month + ' 月', major: false, scene: 'dorm',
+          title: '分开后的第一个月',
+          text: r.name + '的头像还在置顶聊天里。你没删，也没点开。',
+          options: [
+            { key: 'walk', kind: 'save', label: '一个人出去走走', sub: '0 元 · 身体 +1 · 经历 +0.5', cost: 0,
+              st: { body: 1, exp: 0.5 }, memory: '分开后一个人出去走了走' },
+            { key: 'drink', kind: 'relate', label: '找朋友喝一顿', sub: '200 元 · 社交 +1.5', cost: 200, pocket: 'relation',
+              st: { social: 1.5 }, memory: '分开后和朋友喝了顿酒' },
+            { key: 'study', kind: 'invest', label: '把精力全压回学习', sub: '0 元 · 学业 +1.5 · 身体 −0.5',
+              st: { study: 1.5, body: -0.5 }, memory: '分开后把自己埋进书里' }
+          ]
+        };
+      }
+    },
 
   ];
 
@@ -2431,6 +2659,7 @@
   }
 
   function buildEvent(m) {
+    state.near.buildingMonth = m;
     var parts = monthParts(m);
     var rnd = monthRng(m);
     var stats = statsBefore(m);
@@ -2731,11 +2960,7 @@
         y: y, m: mo, amt: -cost, note: comp.name, special: 'summer', chosen: cost > 0
       });
       if (cost > 0) n.memories.push({ text: comp.name + '去了' + opt.place, y: y, m: mo });
-      if (comp.romance && cost > 0 && !n.romance) {
-        n.romance = { name: '阿青', since: monthIndex, month: mo, year: y };
-        n.events.push({ t: '在' + opt.place + '遇见了阿青', y: y, m: mo, amt: 0, note: '你们聊到了很晚', special: 'romance', chosen: true });
-        n.memories.push({ text: '在' + opt.place + '遇见了阿青', y: y, m: mo, heart: true });
-      }
+      // 恋爱不再由旅行自动触发：改由「遇见」事件的主动选择决定
       return;
     }
 
@@ -2747,6 +2972,14 @@
       n.events.push({ t: ev.title + '（收入）', y: y, m: mo, amt: opt.gain, note: '到账', special: ev.key });
     }
     if (opt.rel) addRelation(ev.friend ? ev.friend.name : '朋友', opt.rel);
+    // 恋爱：选项带 win 时先判定，失败只留一条"差点"
+    if (opt.love) {
+      if (opt.win === false) {
+        loveLog(monthIndex, (opt.failText || '你开了口，但没接上'), 'near');
+      } else {
+        applyLoveEffect(monthIndex, opt);
+      }
+    }
     if (opt.st) addStats(opt.st);
     // 求情类的赌一把：过了就清掉延期标记
     if (typeof opt.gamblePass === 'number') {
@@ -2886,7 +3119,7 @@
     if (!section || !list) return;
     var rel = state.near.relations || {};
     var names = Object.keys(rel);
-    var romance = state.near.romance;
+    var romance = curRomance();
     if (!names.length && !romance) { section.hidden = true; return; }
     section.hidden = false;
     var html = '';
@@ -3482,6 +3715,14 @@
         '十年后：你把"早睡"写进了日程表，体检报告成了你每年最紧张的一张纸。');
     }
 
+    // 恋爱与学业同时在线：一条合并的结局
+    if (romance && romance.stage === 'dating' && romance.love >= 7 && s.study >= 6.5) {
+      return pick('两个人一起往上走',
+        '你们把两件事都办成了',
+        '（' + (romance.name || '那个人') + '）一个考研、一个工作，最后把落脚点选在了同一座城市。',
+        '十年后：你们在一间不大的出租屋里回过头看，那几年最紧的时候，也是最好过的时候。');
+    }
+
     // 学业高 + 社交不差：读书这条路走得最顺
     if (s.study >= 8.5 && s.social >= 6) {
       return pick('保研（带着人脉）',
@@ -3503,11 +3744,25 @@
     }
 
     // 恋爱线收束
-    if (romance && relTotal >= 6) {
-      return pick('两个人一起走',
-        '毕业时你们决定去同一座城市',
-        '（' + (romance.name || '那个人') + '）你们算了一晚上房租和通勤，最后选了一个中间点。',
-        '十年后：你们还在那座城市，房东换了三个，家没换。');
+    // 恋爱线：在一起 / 谈过但分开
+    if (romance && romance.stage === 'dating') {
+      var nm = romance.name || '那个人';
+      if (romance.love >= 6) {
+        return pick('两个人一起走',
+          '毕业时你们决定去同一座城市',
+          '（' + nm + '）你们算了一晚上房租和通勤，最后选了一个中间点。',
+          '十年后：你们还在那座城市，房东换了三个，家没换。');
+      }
+      return pick('先异地试试',
+        '你们没分手，只是先去了不同的城市',
+        '（' + nm + '）你们约定每周视频一次，谁也没提"以后"。',
+        '十年后：那段异地撑了两年。你们最后没在一起，但都记得那些夜里的话。');
+    }
+    if (romance && romance.stage === 'ended') {
+      return pick('谈过，但没走到最后',
+        '你在大学里爱过一个人',
+        '（' + (romance.name || '那个人') + '）分开那天你照常去上了晚课，只是没听进去。',
+        '十年后：你偶尔还会想起那几年。后来的感情里，你学会了先说清楚要什么。');
     }
 
     // 经历极厚：走出去的那条路
@@ -3536,6 +3791,21 @@
         '毕业时有一群人送你',
         '你不太会存钱，但谁有事都会想到你。很多年后你才发现，这也是一种资产。',
         '十年后：你换了三份工作，两份是朋友介绍的。');
+    }
+
+    // 单身：不是缺失，是另一种过法
+    var nearMisses = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
+    if (!romance && nearMisses > 0) {
+      return pick('一个人也很好',
+        '有人走近过，你没让那一步发生',
+        '你数得出来那几次：' + nearMisses + ' 次话到嘴边又咽回去。你并不后悔，只是偶尔会想"如果当时"。',
+        '十年后：你把那几年过得很扎实。再想起那些人时，心里是平的。');
+    }
+    if (!romance && (s.exp >= 6 || relTotal >= 5)) {
+      return pick('独行的四年',
+        '你没谈恋爱，但四年没白过',
+        '你把时间给了自己、给了朋友、给了外面那些地方。',
+        '十年后：回想起来，你不觉得少了什么。');
     }
 
     return pick('普通地毕业',
@@ -3570,6 +3840,24 @@
       $('#paceLine').hidden = false;
     } else {
       $('#paceLine').hidden = true;
+    }
+
+    // 情感年表：谈过的、差点谈的，都记下来
+    var tl = $('#loveTimeline');
+    if (tl) {
+      var rows = (state.near.romanceLog || []).slice(0, 6);
+      if (!rows.length) {
+        tl.hidden = true;
+      } else {
+        tl.hidden = false;
+        tl.innerHTML = '<p class="love-title">情感年表</p>' +
+          rows.map(function (r) {
+            var cls = r.kind === 'start' ? ' is-start' : (r.kind === 'end' ? ' is-end' : (r.kind === 'near' ? ' is-near' : ''));
+            return '<div class="love-row' + cls + '">' +
+              '<span class="love-when">第 ' + r.y + ' 年 ' + r.m + ' 月</span>' +
+              '<span class="love-text">' + r.text + '</span></div>';
+          }).join('');
+      }
     }
 
     // 人生走向：状态层决定你成了谁
@@ -4192,7 +4480,7 @@
     state.budget = 1800; state.amount = 15; state.habit = 5;
     state.pace = 'monthly'; state.timelineMode = 'near'; state.slider = 0;
     state.rate = 0.08; state.inflation = false;
-    state.near = { money: 0, skill: 0, memory: 0, relation: 0, freedom: 0, cash: 0, events: [], decisions: {}, plans: {}, eventCache: {}, relations: {}, flags: {}, stats: { study: 3, social: 3, exp: 3, body: 5 }, statsAtMonth: [], memories: [], romance: null, gearSet: {}, baseline: null, monthLog: [], done84: false };
+    state.near = { money: 0, skill: 0, memory: 0, relation: 0, freedom: 0, cash: 0, events: [], decisions: {}, plans: {}, eventCache: {}, relations: {}, flags: {}, stats: { study: 3, social: 3, exp: 3, body: 5 }, statsAtMonth: [], memories: [], romance: null, romanceLog: [], gearSet: {}, baseline: null, monthLog: [], done84: false };
     state.far = { actual: 0, ideal: 0, zero: 0, years: 0, series: { actual: [], ideal: [], zero: [] } };
     $('#inflationToggle').checked = false;
     $$('.chip').forEach(function (c) { c.classList.remove('is-on'); });

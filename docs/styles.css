@@ -967,6 +967,40 @@ input:focus-visible,
 }
 .review-video .btn { margin: 0 10px 10px; }
 
+/* 情感年表 */
+.love-timeline {
+  margin: 4px 0 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(236, 227, 212, .03);
+  text-align: left;
+}
+.love-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: var(--warm);
+}
+.love-row {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dashed rgba(236, 227, 212, .08);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.love-row:last-child { border-bottom: 0; }
+.love-when {
+  flex: 0 0 84px;
+  color: #857868;
+  font-variant-numeric: tabular-nums;
+}
+.love-text { color: var(--ink-soft); }
+.love-row.is-start .love-text { color: var(--gold); }
+.love-row.is-end .love-text { color: #d97a68; }
+.love-row.is-near .love-text { color: #857868; font-style: italic; }
+
 /* 结局 · 人生走向 */
 .life-card {
   margin: 6px 0 4px;

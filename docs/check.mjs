@@ -253,3 +253,16 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('结局有"十年后"', js.includes('path.later') && html.includes('id="lifeLater"') && css.includes('.life-later'))
   check('结局按恋爱/钱/关系分岔', js.includes('romance && relTotal') && js.includes('total >= 40000') && js.includes('s.social >= 8'))
 }
+
+// v11：恋爱线（机会/主动/阶段/分手/单身）
+{
+  check('恋爱入口是"遇见"事件而非旅行随机', js.includes("key: 'meet'") && !js.includes('comp.romance && cost > 0'))
+  check('遇见有三层选择（主动/留联系方式/算了）', js.includes("key: 'talk'") && js.includes("key: 'contact'") && js.includes("key: 'pass'"))
+  check('恋爱有阶段状态机', js.includes("stage: 'crush'") && js.includes("stage: 'dating'") && js.includes("stage: 'ended'"))
+  check('有表白眼确认/磨合/现实/毕业抉择', ["crush-confess", "love-friction", "love-distance", "love-graduation"].every((k) => js.includes(`key: '${k}'`)))
+  check('分手后有空窗事件', js.includes("key: 'love-after'"))
+  check('恋爱状态按月快照', js.includes('romanceSnap') && js.includes('function curRomance'))
+  check('情感年表（含"差点"）', js.includes('romanceLog') && html.includes('id="loveTimeline"') && css.includes('.love-timeline'))
+  check('自动处理不会写不存在的选项', js.includes('cheapest = opts.slice()'))
+  check('单身结局分支存在', js.includes("'一个人也很好'") && js.includes("'独行的四年'"))
+}
