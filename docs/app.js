@@ -335,7 +335,16 @@
     'sports-meet': 'campus',
     'gym-card': 'campus',
     'callback-path': 'graduation',
-    'callback-warn': 'library'
+    'callback-warn': 'library',
+    // 门槛事件
+    'th-study-high': 'library',
+    'th-study-low': 'library',
+    'th-social-high': 'birthday',
+    'th-social-low': 'dorm',
+    'th-exp-high': 'campus',
+    'th-exp-low': 'yangzhou',
+    'th-body-high': 'campus',
+    'th-body-low': 'office'
   };
 
   /** 暑假：用了哪个目的地就用哪个地方的照片。 */
@@ -2220,6 +2229,159 @@
     return cnt >= 3;
   }
 
+  /* ---------- 门槛事件：状态跨过某个值的那一个月，触发专属剧情 ---------- */
+
+  /**
+   * 每个门槛事件绑定一个状态区间，只在"刚刚跨过"的那一个月触发一次
+   * （用前后两个月快照比较，天然确定、可回放，不需要额外记账）。
+   */
+  function statCrossed(monthIndex, key, pred) {
+    var now = statsBefore(monthIndex);
+    if (!pred(now[key])) return false;
+    if (monthIndex <= 0) return false;           // 第一个月不算"跨过"
+    var before = statsBefore(monthIndex - 1);
+    return !pred(before[key]);
+  }
+
+  var THRESHOLD_EVENTS = [
+    /* ---------- 学业 ---------- */
+    {
+      key: 'th-study-high', stat: 'study', test: function (v) { return v >= 8; },
+      build: function (parts) {
+        return {
+          key: 'th-study-high', tag: '学业 · 拔尖', date: parts.month + ' 月', major: true, scene: 'final',
+          title: '导师问你有没有兴趣进课题组',
+          text: '成绩一直排在前头。导师在办公室叫住你，说组里缺人，问你要不要跟着做点东西。',
+          options: [
+            { key: 'join', kind: 'invest', label: '进组，跟项目', sub: '0 元 · 学业 +1 · 身体 −0.5', cost: 0, st: { study: 1, body: -0.5 }, memory: '进了导师的课题组' },
+            { key: 'listen', kind: 'save', label: '先去旁听两周', sub: '0 元 · 学业 +0.5', cost: 0, st: { study: 0.5 }, memory: '去课题组旁听过' },
+            { key: 'decline', kind: 'save', label: '婉拒，先把课学扎实', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '婉拒了课题组' }
+          ]
+        };
+      }
+    },
+    {
+      key: 'th-study-low', stat: 'study', test: function (v) { return v <= 2; },
+      build: function (parts) {
+        return {
+          key: 'th-study-low', tag: '学业 · 亮红灯', date: parts.month + ' 月', major: true, scene: 'final',
+          title: '两门课亮了红灯',
+          text: '教务系统里跳出提醒：两门课学分不够，其中一门还是必修。',
+          options: [
+            { key: 'fix', kind: 'invest', label: '找老师补课，硬拉回来', sub: '200 元 · 学业 +1.5', cost: 200, pocket: 'skill', st: { study: 1.5 }, memory: '找老师补课把成绩拉回来' },
+            { key: 'drop', kind: 'save', label: '退掉一门，保住另一门', sub: '0 元 · 学业 +0.5 · 经历 −0.5', cost: 0, st: { study: 0.5, exp: -0.5 }, memory: '退掉了一门课' },
+            { key: 'ignore', kind: 'save', label: '先这样，能过就过', sub: '0 元 · 学业 −0.5', cost: 0, st: { study: -0.5 }, memory: '对挂科无动于衷' }
+          ]
+        };
+      }
+    },
+
+    /* ---------- 社交 ---------- */
+    {
+      key: 'th-social-high', stat: 'social', test: function (v) { return v >= 8; },
+      build: function (parts) {
+        return {
+          key: 'th-social-high', tag: '社交 · 人情', date: parts.month + ' 月', major: true, scene: 'birthday',
+          title: '朋友结婚，请你去当伴郎',
+          text: '高中最好的朋友结婚。他说：你要是不来，这婚礼少一半意思。',
+          options: [
+            { key: 'groom', kind: 'relate', label: '去当伴郎，随 800', sub: '800 元 · 关系 +3 · 社交 +1', cost: 800, pocket: 'relation', rel: 3, st: { social: 1 }, memory: '去当了伴郎' },
+            { key: 'money', kind: 'relate', label: '人到不了，随 500', sub: '500 元 · 关系 +1.5', cost: 500, pocket: 'relation', rel: 1.5, memory: '给朋友的婚礼随了份子' },
+            { key: 'skip', kind: 'save', label: '说去不了，也没随', sub: '0 元 · 关系 −2', cost: 0, rel: -2, st: { social: -1 }, memory: '没去朋友的婚礼' }
+          ]
+        };
+      }
+    },
+    {
+      key: 'th-social-low', stat: 'social', test: function (v) { return v <= 2; },
+      build: function (parts) {
+        return {
+          key: 'th-social-low', tag: '社交 · 冷场', date: parts.month + ' 月', major: true, scene: 'dorm',
+          title: '没人叫你一起吃饭',
+          text: '宿舍群里他们三个在约饭，没人 @ 你。你已经很多天没和人一起吃过饭了。',
+          options: [
+            { key: 'join', kind: 'relate', label: '主动问一句"我能去吗"', sub: '100 元 · 社交 +1.5', cost: 100, pocket: 'relation', st: { social: 1.5 }, memory: '主动问了要不要一起吃饭' },
+            { key: 'alone', kind: 'save', label: '自己去吃', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '一个人去食堂吃饭' },
+            { key: 'takeout', kind: 'save', label: '点外卖回宿舍', sub: '30 元 · 社交 −0.5', cost: 30, pocket: 'relation', st: { social: -0.5 }, memory: '一个人点外卖在宿舍吃' }
+          ]
+        };
+      }
+    },
+
+    /* ---------- 经历 ---------- */
+    {
+      key: 'th-exp-high', stat: 'exp', test: function (v) { return v >= 8; },
+      build: function (parts) {
+        return {
+          key: 'th-exp-high', tag: '经历 · 分享', date: parts.month + ' 月', major: true, scene: 'newterm',
+          title: '学弟学妹请你去讲一讲',
+          text: '学院办分享会，请你去讲"大学这几年怎么过的"。台下坐了一百多人。',
+          options: [
+            { key: 'talk', kind: 'relate', label: '去讲，认真准备', sub: '0 元 · 经历 +0.5 · 社交 +1', cost: 0, st: { exp: 0.5, social: 1 }, memory: '去做了经验分享' },
+            { key: 'casual', kind: 'save', label: '去讲，随口聊聊', sub: '0 元 · 经历 +0.3', cost: 0, st: { exp: 0.3 }, memory: '随便讲了讲' },
+            { key: 'no', kind: 'save', label: '婉拒', sub: '0 元 · 学业 +0.5', cost: 0, st: { study: 0.5 }, memory: '婉拒了分享会' }
+          ]
+        };
+      }
+    },
+    {
+      key: 'th-exp-low', stat: 'exp', test: function (v) { return v <= 2; },
+      build: function (parts) {
+        return {
+          key: 'th-exp-low', tag: '经历 · 空白', date: parts.month + ' 月', major: true, scene: 'labour',
+          title: '在南京四年，没出过城',
+          text: '学妹问你南京周边有什么好玩的，你发现自己一个都没去过。',
+          options: [
+            { key: 'go', kind: 'relate', label: '补一次短途，就去扬州', sub: '400 元 · 经历 +2', cost: 400, pocket: 'memory', st: { exp: 2 }, memory: '临时去了一趟扬州' },
+            { key: 'near', kind: 'save', label: '先去趟紫金山也行', sub: '40 元 · 经历 +1', cost: 40, pocket: 'memory', st: { exp: 1 }, memory: '去爬了紫金山' },
+            { key: 'skip', kind: 'save', label: '算了，反正快毕业了', sub: '0 元 · 经历 −0.5', cost: 0, st: { exp: -0.5 }, memory: '毕业前也没出去过' }
+          ]
+        };
+      }
+    },
+
+    /* ---------- 身体 ---------- */
+    {
+      key: 'th-body-high', stat: 'body', test: function (v) { return v >= 8; },
+      build: function (parts) {
+        return {
+          key: 'th-body-high', tag: '身体 · 状态好', date: parts.month + ' 月', major: true, scene: 'labour',
+          title: '体测全优，被选进校队',
+          text: '体测成绩出来，体育老师在群里问你要不要进校队，一周两练。',
+          options: [
+            { key: 'team', kind: 'invest', label: '进校队', sub: '0 元 · 身体 +1 · 社交 +0.5', cost: 0, st: { body: 1, social: 0.5 }, memory: '进了校队' },
+            { key: 'sometimes', kind: 'save', label: '偶尔去练', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '偶尔去校队训练' },
+            { key: 'no', kind: 'save', label: '算了，时间不够', sub: '0 元 · 学业 +0.5', cost: 0, st: { study: 0.5 }, memory: '没进校队' }
+          ]
+        };
+      }
+    },
+    {
+      key: 'th-body-low', stat: 'body', test: function (v) { return v <= 2; },
+      build: function (parts) {
+        return {
+          key: 'th-body-low', tag: '身体 · 警报', date: parts.month + ' 月', major: true, scene: 'intern',
+          title: '体检报告有几项异常',
+          text: '校医院把报告递给你，圈了三处，说：最好去外面医院复查一下。',
+          options: [
+            { key: 'check', kind: 'invest', label: '去大医院复查', sub: '400 元 · 身体 +1.5', cost: 400, pocket: 'freedom', st: { body: 1.5 }, memory: '去大医院做了复查' },
+            { key: 'rest', kind: 'save', label: '先调整作息，按时睡觉', sub: '0 元 · 身体 +0.8', cost: 0, st: { body: 0.8 }, memory: '开始按时作息' },
+            { key: 'ignore', kind: 'save', label: '拖着，等放假再说', sub: '0 元 · 身体 −1', cost: 0, st: { body: -1 }, memory: '体检异常一直拖着' }
+          ]
+        };
+      }
+    }
+  ];
+
+  /** 这个月有没有"刚跨过门槛"的特殊事件。 */
+  function thresholdEventFor(monthIndex, parts) {
+    for (var i = 0; i < THRESHOLD_EVENTS.length; i++) {
+      var t = THRESHOLD_EVENTS[i];
+      if (statCrossed(monthIndex, t.stat, t.test)) return t.build(parts);
+    }
+    return null;
+  }
+
   function buildEvent(m) {
     var parts = monthParts(m);
     var rnd = monthRng(m);
@@ -2231,7 +2393,11 @@
     var fu = followupFor(m);
     if (fu) return fu;
 
-    // 2. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
+    // 余波之后：状态刚跨过门槛的那个月，演专属剧情
+    var th = thresholdEventFor(m, parts);
+    if (th) return th;
+
+    // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
     var high = tryBuildGroup(candsFor(mo, stats, m, year, 3, 99), parts, stats, rnd, m, year);
     if (high) return high;
 

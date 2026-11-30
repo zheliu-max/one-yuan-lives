@@ -231,3 +231,14 @@ check('抽屉与明细有 aria-expanded', (html.match(/aria-expanded=/g) || []).
 check('选区状态同步 aria-pressed', js.includes('function syncAriaState') && js.includes("setAttribute('aria-pressed'"))
 check('键盘焦点样式', css.includes(':focus-visible'))
 check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label=') && html.includes('id="pauseBtn" aria-label='))
+
+// v9：门槛事件（状态跨越阈值触发专属剧情）
+{
+  const thCount = (js.match(/stat: '(study|social|exp|body)', test:/g) || []).length
+  check('门槛事件 ≥ 8 个', thCount >= 8, `实际 ${thCount}`)
+  check('门槛事件按跨越判定', js.includes('function statCrossed') && js.includes('function thresholdEventFor'))
+  check('四条状态都有高低门槛', ['study', 'social', 'exp', 'body'].every((k) =>
+    js.includes(`stat: '${k}', test: function (v) { return v >=`) &&
+    js.includes(`stat: '${k}', test: function (v) { return v <=`)))
+  check('门槛事件在事件池之前判定', js.indexOf('thresholdEventFor(m, parts)') < js.indexOf('tryBuildGroup(candsFor'))
+}
