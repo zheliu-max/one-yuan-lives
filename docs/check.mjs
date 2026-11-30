@@ -297,3 +297,16 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('动用应急金需确认', html.includes('id="payConfirm"') && js.includes('function askPayConfirm') && css.includes('.pay-confirm'))
   check('口袋金额变化有反馈', css.includes('.pk.is-down') && css.includes('.pk.is-up'))
 }
+
+// v14：即时回响 / 数字动画 / 音效 / 结局三个如果
+{
+  check('决策后有即时回响', html.includes('id="echoLine"') && js.includes('function showEcho') && js.includes('function renderEcho'))
+  check('回响列出资产与状态变化', js.includes('function snapshotChanges') && js.includes('function moneySnapshot'))
+  check('回响有样式', css.includes('.echo-line') && css.includes('.echo-chip.is-up') && css.includes('.echo-chip.is-down'))
+  check('数字滚动动画', js.includes('function animateNumber') && js.includes('requestAnimationFrame(tick)'))
+  check('口袋条使用滚动动画', js.includes('animateNumber(cell, to)'))
+  check('音效系统', js.includes('function sfx(') && js.includes('function tone(') && js.includes('bindSfx'))
+  check('音效开关可静音', html.includes('id="sfxBtn"') && js.includes("localStorage.setItem('oyl.sfx'"))
+  check('结局三个如果', html.includes('id="ifCards"') && js.includes('function counterfactuals') && js.includes('function renderCounterfactuals'))
+  check('如果卡片有样式', css.includes('.if-block') && css.includes('.if-card') && css.includes('.if-t'))
+}

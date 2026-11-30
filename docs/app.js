@@ -614,29 +614,48 @@
   var pocketsPrev = null;
 
   /** 常驻显示：现金 + 五个口袋，金额变化时闪一下。 */
+  var POCKETS_META = [
+    { k: 'cash', label: '现金', cls: 'cash' },
+    { k: 'money', label: '钱袋', cls: 'money' },
+    { k: 'skill', label: '能力', cls: 'skill' },
+    { k: 'memory', label: '经历', cls: 'memory' },
+    { k: 'relation', label: '关系', cls: 'relation' },
+    { k: 'freedom', label: '应急', cls: 'freedom' }
+  ];
+
+  /** 常驻显示：现金 + 五个口袋，金额滚动 + 变化闪烁。 */
   function renderPocketsLive() {
     var host = $('#pocketsLive');
     if (!host) return;
     var n = state.near;
-    var items = [
-      { k: 'cash', label: '现金', v: Math.round(n.cash), cls: 'cash' },
-      { k: 'money', label: '钱袋', v: Math.round(n.money), cls: 'money' },
-      { k: 'skill', label: '能力', v: Math.round(n.skill), cls: 'skill' },
-      { k: 'memory', label: '经历', v: Math.round(n.memory), cls: 'memory' },
-      { k: 'relation', label: '关系', v: Math.round(n.relation), cls: 'relation' },
-      { k: 'freedom', label: '应急', v: Math.round(n.freedom), cls: 'freedom' }
-    ];
-    var prev = pocketsPrev || {};
-    host.innerHTML = items.map(function (it) {
-      var old = prev[it.k];
-      var delta = old == null ? 0 : it.v - old;
-      var flash = delta < 0 ? ' is-down' : (delta > 0 ? ' is-up' : '');
-      return '<span class="pk ' + it.cls + flash + '">' +
-        '<em>' + it.label + '</em><b>' + fmtMoney(it.v) + '</b></span>';
-    }).join('');
-    var next = {};
-    items.forEach(function (it) { next[it.k] = it.v; });
-    pocketsPrev = next;
+    var values = {
+      cash: Math.round(n.cash), money: Math.round(n.money), skill: Math.round(n.skill),
+      memory: Math.round(n.memory), relation: Math.round(n.relation), freedom: Math.round(n.freedom)
+    };
+
+    // 首次构建
+    if (!host.__built) {
+      host.innerHTML = POCKETS_META.map(function (m) {
+        return '<span class="pk ' + m.cls + '"><em>' + m.label + '</em><b data-pk="' + m.k + '">—</b></span>';
+      }).join('');
+      host.__built = true;
+    }
+
+    var prev = host.__prev || {};
+    POCKETS_META.forEach(function (m) {
+      var cell = host.querySelector('[data-pk="' + m.k + '"]');
+      if (!cell) return;
+      var to = values[m.k];
+      var old = prev[m.k];
+      animateNumber(cell, to);
+      if (old != null && old !== to) {
+        var pk = cell.parentNode;
+        pk.classList.remove('is-up', 'is-down');
+        void pk.offsetWidth;                    // 强制重启动画
+        pk.classList.add(to > old ? 'is-up' : 'is-down');
+      }
+    });
+    host.__prev = values;
   }
 
   /** 动用应急备用金前的确认。 */
@@ -1136,6 +1155,7 @@
       if (v > 0) { n[k] += v; n.cash -= v; }
     });
     // 计划里没分完的部分留在现金
+    if (total > 0) sfx('coin');
   }
 
   /** 本月静态收入（压岁钱 / 实习工资）。 */
@@ -1883,6 +1903,7 @@
       card.classList.add('flip-in');
     }
   
+    renderEcho();
     renderPocketsLive();
     checkAchievements();
   }
@@ -3370,6 +3391,199 @@
    * 事件花销从"这个月的现金"里出——因为事件发生在分配之前。
    * 现金不够时依次动用手边口袋；仍然不够就记为超支（负现金）。
    */
+
+  /* ================= 反馈：音效 / 数字动画 / 即时回响 ================= */
+
+  var sfxState = { muted: false, ctx: null };
+  try { sfxState.muted = window.localStorage && localStorage.getItem('oyl.sfx') === 'off'; } catch (e) { }
+
+  function sfxCtx() {
+    if (!sfxState.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { sfxState.ctx = new AC(); } catch (e) { return null; }
+    }
+    return sfxState.ctx;
+  }
+
+  function tone(freq, dur, type, gain, delay) {
+    var c = sfxCtx();
+    if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.05, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+
+  function sfx(name) {
+    if (sfxState.muted) return;
+    var c = sfxCtx();
+    if (!c) return;
+    if (c.state === 'suspended') c.resume();
+    if (name === 'pick') { tone(520, 0.09, 'sine', 0.05); }
+    else if (name === 'coin') { tone(660, 0.08, 'triangle', 0.05, 0); tone(880, 0.09, 'triangle', 0.045, 0.07); }
+    else if (name === 'spend') { tone(420, 0.12, 'sine', 0.05, 0); tone(300, 0.14, 'sine', 0.04, 0.06); }
+    else if (name === 'accident') { tone(170, 0.28, 'sawtooth', 0.05, 0); tone(120, 0.34, 'sine', 0.05, 0.04); }
+    else if (name === 'page') { tone(720, 0.05, 'sine', 0.028, 0); }
+    else if (name === 'end') { [523, 659, 784].forEach(function (f, i) { tone(f, 0.5, 'sine', 0.05, i * 0.12); }); }
+  }
+
+  function bindSfx() {
+    var b = $('#sfxBtn');
+    if (!b) return;
+    function paint() {
+      b.textContent = '♪';
+      b.classList.toggle('is-muted', sfxState.muted);
+      b.setAttribute('aria-pressed', sfxState.muted ? 'true' : 'false');
+    }
+    paint();
+    b.addEventListener('click', function () {
+      sfxState.muted = !sfxState.muted;
+      try { localStorage.setItem('oyl.sfx', sfxState.muted ? 'off' : 'on'); } catch (e) { }
+      paint();
+      if (!sfxState.muted) sfx('coin');
+    });
+  }
+
+  /** 数字滚动：把元素从当前值滚到目标值。 */
+  function animateNumber(el, to) {
+    if (!el) return;
+    var from = Number(el.getAttribute('data-v'));
+    if (isNaN(from)) from = to;
+    el.setAttribute('data-v', to);
+    if (from === to) { el.textContent = fmtMoney(to); return; }
+    var start = null;
+    function tick(t) {
+      if (start == null) start = t;
+      var p = Math.min(1, (t - start) / 420);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmtMoney(Math.round(from + (to - from) * eased));
+      if (p < 1) requestAnimationFrame(tick);
+      else el.textContent = fmtMoney(to);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /** 决策前后的资产/状态快照。 */
+  function moneySnapshot() {
+    var n = state.near;
+    return {
+      cash: Math.round(n.cash), money: Math.round(n.money), skill: Math.round(n.skill),
+      memory: Math.round(n.memory), relation: Math.round(n.relation), freedom: Math.round(n.freedom),
+      study: n.stats.study, social: n.stats.social, exp: n.stats.exp, body: n.stats.body,
+      rel: Math.round(relTotalOf(n.relations) * 10) / 10,
+      love: (n.romance && n.romance.love) || 0
+    };
+  }
+
+  function snapshotChanges(a, b) {
+    var out = [];
+    function push(label, from, to, unit) {
+      var d = Math.round((to - from) * 10) / 10;
+      if (Math.abs(d) < 0.05) return;
+      out.push({ label: label, v: d, unit: unit || '' });
+    }
+    push('现金', a.cash, b.cash, '¥');
+    push('钱袋', a.money, b.money, '¥');
+    push('能力', a.skill, b.skill, '¥');
+    push('经历', a.memory, b.memory, '¥');
+    push('关系袋', a.relation, b.relation, '¥');
+    push('应急', a.freedom, b.freedom, '¥');
+    push('学业', a.study, b.study, '');
+    push('社交', a.social, b.social, '');
+    push('经历值', a.exp, b.exp, '');
+    push('身体', a.body, b.body, '');
+    push('关系', a.rel, b.rel, '');
+    push('好感', a.love, b.love, '');
+    return out;
+  }
+
+  function showEcho(title, before, after, month) {
+    state.near.lastEcho = { month: month, title: title, chips: snapshotChanges(before, after) };
+  }
+
+  function renderEcho() {
+    var el = $('#echoLine');
+    if (!el) return;
+    var e = state.near.lastEcho;
+    if (!e || e.month !== state.slider) { el.hidden = true; return; }
+    el.hidden = false;
+    var chips = (e.chips || []).map(function (c) {
+      var cls = c.v < 0 ? 'is-down' : 'is-up';
+      var sign = c.v > 0 ? '+' : '';
+      var val = c.unit === '¥' ? '¥' + c.v : sign + c.v;
+      return '<span class="echo-chip ' + cls + '">' + c.label + ' ' + val + '</span>';
+    }).join('');
+    el.innerHTML = '<b>' + e.title + '</b>' + (chips || '<span class="echo-chip is-flat">没有明显变化</span>');
+  }
+
+  /* ---------- 结局：三个"如果" ---------- */
+  function counterfactuals() {
+    var n = state.near;
+    var out = [];
+
+    var spends = (n.events || []).filter(function (e) { return typeof e.amt === 'number' && e.amt < 0; });
+    if (spends.length) {
+      var worst = spends.slice().sort(function (a, b) { return a.amt - b.amt; })[0];
+      out.push({
+        t: '如果第 ' + worst.y + ' 年 ' + worst.m + ' 月，你没有「' + worst.t + '」',
+        d: '今天会多 ' + fmtMoney(Math.abs(worst.amt)) + '。放进钱袋按年化 3% 滚下去，只会更多。'
+      });
+    }
+
+    var g = gearDowngradeCount();
+    if (g > 0) {
+      out.push({
+        t: '如果那 ' + g + ' 次你没有选择降档',
+        d: '每次降档只顶一个月——你吃得比平时省，省下的钱撑过了那个月。这不是失败，是缓了一口气。'
+      });
+    }
+
+    var near = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
+    if (near > 0) {
+      out.push({
+        t: '如果那次有人和你顺路时，你多说了那一句',
+        d: '你在 ' + near + ' 次擦肩里都没有开口。也许结局会不一样，也许不会。'
+      });
+    } else if (!n.romance) {
+      out.push({
+        t: '如果四年里你主动过一次',
+        d: '你把时间留给了自己。这不是遗憾，只是另一种答案。'
+      });
+    } else {
+      out.push({
+        t: '如果毕业时你们选了同一个城市',
+        d: '（' + ((n.romance && n.romance.name) || '那个人') + '）你们试过靠近，也试过放下。'
+      });
+    }
+
+    if (out.length < 3) {
+      out.push({
+        t: '如果每个月你多存 100 元',
+        d: '七年就是 ' + fmtMoney(100 * 84) + '。不算复利，也够一次说走就走的远行。'
+      });
+    }
+    return out.slice(0, 3);
+  }
+
+  function renderCounterfactuals() {
+    var box = $('#ifCards');
+    var list = $('#ifList');
+    if (!box || !list) return;
+    var items = counterfactuals();
+    if (!items.length) { box.hidden = true; return; }
+    box.hidden = false;
+    list.innerHTML = items.map(function (it) {
+      return '<div class="if-card"><p class="if-t">' + it.t + '</p><p class="if-d">' + it.d + '</p></div>';
+    }).join('');
+  }
+
   var POCKET_LABEL = {
     money: '钱袋', skill: '能力袋', memory: '经历袋', relation: '关系袋', freedom: '应急备用金'
   };
@@ -3791,6 +4005,7 @@
     var month = state.slider;
     var ev = eventFor(month);
     if (!ev) return;
+    var __before = moneySnapshot();
     var d = state.near.decisions[month] || {};
     d.eventChoice = key;
     if (extra && extra.companion) d.companion = extra.companion;
@@ -3801,6 +4016,10 @@
     // 抢票失败时还要继续选（找黄牛 / 算了），不自动推进
     var opt = (ev.options || []).filter(function (o) { return o.key === key; })[0];
     if (ev.key === 'concert' && opt && opt.win === false) return;
+    var __opt = (ev.options || []).filter(function (o) { return o.key === key; })[0];
+    showEcho('你选了「' + ((__opt && __opt.label) || key) + '」', __before, moneySnapshot(), month);
+    renderEcho();
+    sfx(__opt && __opt.cost > 0 ? 'spend' : 'pick');
     maybeAdvance();
   }
 
@@ -3809,11 +4028,16 @@
     var month = state.slider;
     var acc = accidentFor(month);
     if (!acc) return;
+    var __beforeA = moneySnapshot();
     var d = state.near.decisions[month] || {};
     d.accidentChoice = key;
     state.near.decisions[month] = d;
     runNearTo(month);
     renderNear();
+    var __accOpt = (acc.options || []).filter(function (o) { return o.key === key; })[0];
+    showEcho('意外：' + ((__accOpt && __accOpt.label) || key), __beforeA, moneySnapshot(), month);
+    renderEcho();
+    sfx('accident');
     maybeAdvance();
   }
 
@@ -3841,6 +4065,7 @@
 
   /** 下一个月。 */
   function nextMonth() {
+    sfx('page');
     // 离开第一个月时，把它存下的钱记成基准
     if (state.slider === 0 && typeof state.near.baseline !== 'number') {
       state.near.baseline = monthFreeMoney(0);
@@ -4425,6 +4650,8 @@
         ' · 身体 ' + s2.body.toFixed(1);
     }
   
+    renderCounterfactuals();
+    sfx('end');
     checkAchievements();
   }
 
@@ -5290,6 +5517,7 @@
   bindHabit();
   bindA11y();
   bindCodex();
+  bindSfx();
   readInputs(true);
   bind();
   if (!deepLink()) go('cover');

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -198,6 +198,7 @@
         <span class="month-badge" id="monthBadge">第 1 年 · 9 月</span>
         <div class="month-bar-right">
           <span class="month-left" id="monthLeft"></span>
+          <button class="icon-btn" id="sfxBtn" aria-label="声音开关" title="声音">♪</button>
           <button class="icon-btn pause-btn" id="pauseBtn" hidden aria-label="暂停自动推进" title="暂停">⏸</button>
         </div>
       </div>
@@ -237,6 +238,8 @@
           <p class="special-text" id="specialText"></p>
           <div class="special-body" id="specialBody"></div>
         </div>
+
+        <div class="echo-line" id="echoLine" hidden aria-live="polite"></div>
 
         <div class="accident" id="accidentCard" hidden>
           <div class="accident-head">
@@ -434,6 +437,11 @@
       <p class="life-stats" id="lifeStats"></p>
     </div>
 
+    <div class="if-block" id="ifCards" hidden>
+      <p class="if-title">如果你当时走了另一条路</p>
+      <div id="ifList"></div>
+    </div>
+
     <button class="btn btn-ghost" id="endingCodexBtn">看看我收集到的故事</button>
     <button class="btn" data-go="report">生成我的纪念海报</button>
   </section>
@@ -487,8 +495,8 @@
 
 
 
-<script src="data/prices.js?v=18"></script>
-<script src="data/achievements.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="data/prices.js?v=19"></script>
+<script src="data/achievements.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

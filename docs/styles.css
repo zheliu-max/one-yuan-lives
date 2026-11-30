@@ -2029,3 +2029,70 @@ body.codex-open { overflow: hidden; }
   .pk { min-width: 56px; }
   .pk b { font-size: 11.5px; }
 }
+
+
+/* ============================ 即时回响 ============================ */
+.echo-line {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(201, 162, 39, .28);
+  border-radius: 4px;
+  background: rgba(201, 162, 39, .06);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #d8cdb9;
+  animation: echoIn .28s ease;
+}
+.echo-line[hidden] { display: none; }
+.echo-line b { color: #f6ecd8; font-weight: 600; margin-right: 4px; }
+@keyframes echoIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.echo-chip {
+  display: inline-block;
+  margin: 3px 4px 0 0;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(236, 227, 212, .14);
+  color: #a2957f;
+}
+.echo-chip.is-up { color: #c9a227; border-color: rgba(201, 162, 39, .4); background: rgba(201, 162, 39, .08); }
+.echo-chip.is-down { color: #d97a68; border-color: rgba(217, 122, 104, .38); background: rgba(217, 122, 104, .07); }
+.echo-chip.is-flat { color: #857868; }
+
+.icon-btn.is-muted { opacity: .42; text-decoration: line-through; }
+
+/* ============================ 结局 · 三个如果 ============================ */
+.if-block {
+  margin: 14px 0 4px;
+  text-align: left;
+}
+.if-block[hidden] { display: none; }
+.if-title {
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  letter-spacing: .2em;
+  color: #857868;
+}
+.if-card {
+  margin-bottom: 7px;
+  padding: 10px 12px;
+  border-left: 2px solid rgba(201, 162, 39, .4);
+  border-radius: 0 4px 4px 0;
+  background: rgba(236, 227, 212, .03);
+}
+.if-t {
+  margin: 0 0 3px;
+  font-size: 12.5px;
+  color: #d8cdb9;
+  line-height: 1.5;
+}
+.if-d {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: #857868;
+}
