@@ -887,6 +887,28 @@ body[data-season="winter"] .season-layer i { background: #54636b; border-radius:
   color: var(--jade);
 }
 
+/* 键盘焦点：所有可交互元素都要看得见 */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.chip:focus-visible,
+.seg-item:focus-visible,
+.pace-item:focus-visible,
+.mode-item:focus-visible,
+.arch-opt:focus-visible,
+.mini-btn:focus-visible,
+.decide-item:focus-visible,
+.plan-item:focus-visible,
+.income-summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 /* 价格与出处 */
 .price-note {
   margin: 0 0 9px;

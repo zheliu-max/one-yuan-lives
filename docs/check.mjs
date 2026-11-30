@@ -224,3 +224,10 @@ process.exit(failures.length === 0 ? 0 : 1)
   check('视频有录制失败回退', js.includes('videoFallbackCanvas'))
   check('视频有超时看门狗', js.includes('watchdog'))
 }
+
+// v8：无障碍
+check('旁白有 aria-live', html.includes('aria-live="polite"'))
+check('抽屉与明细有 aria-expanded', (html.match(/aria-expanded=/g) || []).length >= 2)
+check('选区状态同步 aria-pressed', js.includes('function syncAriaState') && js.includes("setAttribute('aria-pressed'"))
+check('键盘焦点样式', css.includes(':focus-visible'))
+check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label=') && html.includes('id="pauseBtn" aria-label='))

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -187,7 +187,7 @@
         <button class="mode-item is-on" data-mode="near">近期 · 七年账本</button>
         <button class="mode-item" data-mode="far">长期 · 三十年</button>
       </div>
-      <button class="icon-btn" id="ledgerToggle" aria-label="查看账本" title="查看账本">⚙</button>
+      <button class="icon-btn" id="ledgerToggle" aria-label="查看账本" aria-expanded="false" title="查看账本">⚙</button>
     </div>
 
     <div id="nearStage">
@@ -202,7 +202,7 @@
       <div class="year-strip" id="yearStrip" aria-hidden="true"></div>
 
       <div class="month-card" id="monthCard">
-        <button class="income-summary" id="incomeSummary">
+        <button class="income-summary" id="incomeSummary" aria-expanded="false">
           <span id="incomeSummaryText">这个月能决定 360 元</span>
           <span class="chev" aria-hidden="true">▾</span>
         </button>
@@ -275,7 +275,7 @@
         <p class="flavor-line" id="flavorLine"></p>
       </div>
 
-      <p class="narration" id="narration">来看看这一个月。</p>
+      <p class="narration" id="narration" aria-live="polite">来看看这一个月。</p>
 
       <!-- 账本抽屉：默认收起，减少主屏干扰 -->
       <div class="drawer" id="ledgerDrawer" hidden>
@@ -445,7 +445,7 @@
   </section>
 </main>
 
-<script src="data/prices.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="data/prices.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

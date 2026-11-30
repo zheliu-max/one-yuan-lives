@@ -320,7 +320,22 @@
     'concert': 'concert',
     'dorm': 'dorm',
     'dating': 'couple',
-    'fu-phone': 'phone'
+    'fu-phone': 'phone',
+    // 扩容事件的配图
+    'assignment': 'library',
+    'scholar-apply': 'library',
+    'intern-apply': 'office',
+    'contest': 'library',
+    'roommate-borrow': 'dorm',
+    'class-dinner': 'dorm',
+    'friend-ask': 'dorm',
+    'hiking': 'qixia',
+    'museum': 'campus',
+    'dating-anniv': 'couple',
+    'sports-meet': 'campus',
+    'gym-card': 'campus',
+    'callback-path': 'graduation',
+    'callback-warn': 'library'
   };
 
   /** 暑假：用了哪个目的地就用哪个地方的照片。 */
@@ -1952,7 +1967,245 @@
           ]
         };
       }
+    },
+
+    /* ================= 扩容：学业 / 社交 / 经历 / 健康 / 回调 ================= */
+
+    /* ---------- 学业线 ---------- */
+    {
+      months: [4, 5, 11], priority: 1,
+      when: function () { return true; },
+      build: function (parts) {
+        return {
+          key: 'assignment', tag: '大作业', date: parts.month + ' 月', major: false, scene: 'final',
+          title: '小组作业没人牵头',
+          text: '四个人一组，两个人在群里不说话。截止日期在两周后。',
+          options: [
+            { key: 'lead', kind: 'invest', label: '我来牵头', sub: '0 元 · 学业 +1.5 · 身体 −0.5', cost: 0, st: { study: 1.5, body: -0.5 }, memory: '小组作业我牵的头' },
+            { key: 'split', kind: 'save', label: '各写各的，最后拼', sub: '0 元 · 学业 +0.3', cost: 0, st: { study: 0.3 }, memory: '小组作业各写各的' },
+            { key: 'free', kind: 'save', label: '跟着混，反正有人做', sub: '0 元 · 学业 −1', cost: 0, st: { study: -1 }, memory: '小组作业跟着混' }
+          ]
+        };
+      }
+    },
+    {
+      months: [10, 11], priority: 2,
+      when: function (s) { return s.study >= 6; },
+      build: function (parts) {
+        return {
+          key: 'scholar-apply', tag: '评优', date: parts.month + ' 月', major: false, scene: 'scholar', noAccident: true,
+          title: '评优材料',
+          text: '辅导员在群里发通知：评奖学金要交材料，截止后天晚上。',
+          options: [
+            { key: 'full', kind: 'invest', label: '花一晚写满', sub: '0 元 · 学业 +1', cost: 0, st: { study: 1 }, memory: '认真准备了评优材料', gain: 3000 },
+            { key: 'brief', kind: 'save', label: '简单交一份', sub: '0 元 · 学业 +0.3', cost: 0, st: { study: 0.3 }, memory: '评优材料简单交了' },
+            { key: 'skip', kind: 'save', label: '不评了', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '没参加评优' }
+          ]
+        };
+      }
+    },
+    {
+      months: [3, 9], priority: 2,
+      when: function (s, m, year) { return year >= 2; },
+      build: function (parts) {
+        return {
+          key: 'intern-apply', tag: '实习', date: parts.month + ' 月', major: false, scene: 'intern',
+          title: '简历投不投',
+          text: '学长在群里发了内推码。要求不低，但也不是完全没戏。',
+          options: [
+            { key: 'apply', kind: 'invest', label: '改简历，投', sub: '0 元 · 经历 +1.5 · 学业 −0.3', cost: 0, st: { exp: 1.5, study: -0.3 }, memory: '投了实习简历' },
+            { key: 'ask', kind: 'relate', label: '先请学长喝杯咖啡', sub: '60 元 · 关系 +1.5 · 经历 +1', cost: 60, pocket: 'relation', rel: 1.5, st: { exp: 1 }, memory: '请学长喝咖啡问实习' },
+            { key: 'skip', kind: 'save', label: '再等等', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '暂时没投实习' }
+          ]
+        };
+      }
+    },
+    {
+      months: [5, 10], priority: 1,
+      when: function (s) { return s.study >= 5; },
+      build: function (parts) {
+        return {
+          key: 'contest', tag: '竞赛', date: parts.month + ' 月', major: false, scene: 'final',
+          title: '学科竞赛报名',
+          text: '老师问你要不要组队参加。要占掉几个周末。',
+          options: [
+            { key: 'join', kind: 'invest', label: '组队参加', sub: '200 元 · 学业 +1.5 · 经历 +1', cost: 200, pocket: 'skill', st: { study: 1.5, exp: 1 }, memory: '参加了学科竞赛' },
+            { key: 'watch', kind: 'save', label: '去看看，不参赛', sub: '0 元 · 经历 +0.5', cost: 0, st: { exp: 0.5 }, memory: '去看了竞赛没参赛' },
+            { key: 'no', kind: 'save', label: '不参加，保成绩', sub: '0 元 · 学业 +0.5', cost: 0, st: { study: 0.5 }, memory: '没参加竞赛' }
+          ]
+        };
+      }
+    },
+
+    /* ---------- 社交线 ---------- */
+    {
+      months: [4, 11], priority: 2,
+      when: function (s) { return s.social >= 5; },
+      build: function (parts) {
+        return {
+          key: 'roommate-borrow', tag: '借钱', date: parts.month + ' 月', major: false, scene: 'dorm',
+          title: '室友开口借钱',
+          text: '他家里出了点事，问你能不能先借 800，说下个月还。',
+          options: [
+            { key: 'lend', kind: 'relate', label: '借 800', sub: '800 元 · 关系 +4', cost: 800, pocket: 'freedom', rel: 4, st: { social: 2 }, memory: '借给室友 800' },
+            { key: 'half', kind: 'relate', label: '借 300，说明手头也紧', sub: '300 元 · 关系 +2', cost: 300, pocket: 'freedom', rel: 2, st: { social: 1 }, memory: '借给室友 300' },
+            { key: 'no', kind: 'save', label: '说自己也没钱', sub: '0 元 · 关系 −1.5', cost: 0, rel: -1.5, st: { social: -0.5 }, memory: '没借钱给室友' }
+          ]
+        };
+      }
+    },
+    {
+      months: [10, 12, 5], priority: 1,
+      when: function () { return true; },
+      build: function (parts) {
+        return {
+          key: 'class-dinner', tag: '聚餐', date: parts.month + ' 月', major: false, scene: 'dorm',
+          title: '班级聚餐',
+          text: '群里接龙报名，AA 制，人均 120。',
+          options: [
+            { key: 'go', kind: 'relate', label: '去，和大家熟络一下', sub: '120 元 · 社交 +1.5', cost: 120, pocket: 'relation', rel: 1, st: { social: 1.5 }, memory: '去了班级聚餐' },
+            { key: 'show', kind: 'save', label: '露个面先走', sub: '60 元 · 社交 +0.5', cost: 60, pocket: 'relation', st: { social: 0.5 }, memory: '班级聚餐露了个面' },
+            { key: 'skip', kind: 'save', label: '不去了', sub: '0 元 · 社交 −0.5', cost: 0, st: { social: -0.5 }, memory: '没去班级聚餐' }
+          ]
+        };
+      }
+    },
+    {
+      months: [3, 9, 11], priority: 2,
+      when: function (s) { return s.social >= 6; },
+      build: function (parts) {
+        return {
+          key: 'friend-ask', tag: '求助', date: parts.month + ' 月', major: false, scene: 'dorm',
+          title: '朋友找你帮忙',
+          text: '他明天有个答辩，想借你的笔记本用一下午。你自己也要用。',
+          options: [
+            { key: 'yes', kind: 'relate', label: '借给他', sub: '0 元 · 关系 +2 · 学业 −0.5', cost: 0, rel: 2, st: { social: 1, study: -0.5 }, memory: '把电脑借给了朋友' },
+            { key: 'later', kind: 'relate', label: '说晚上才能借', sub: '0 元 · 关系 +1', cost: 0, rel: 1, st: { social: 0.5 }, memory: '晚上才把电脑借给朋友' },
+            { key: 'no', kind: 'save', label: '说自己要用', sub: '0 元 · 关系 −1', cost: 0, rel: -1, st: { study: 0.5 }, memory: '没借电脑给朋友' }
+          ]
+        };
+      }
+    },
+
+    /* ---------- 经历线 ---------- */
+    {
+      months: [4, 10], priority: 1,
+      when: function () { return true; },
+      build: function (parts) {
+        return {
+          key: 'hiking', tag: '爬山', date: parts.month + ' 月', major: false, scene: 'qingming',
+          title: '周末去紫金山',
+          text: '天气预报说晴。地铁坐到山脚下，一天能来回。',
+          options: [
+            { key: 'go', kind: 'relate', label: '去，走走', sub: '40 元 · 经历 +1 · 身体 +0.5', cost: 40, pocket: 'memory', st: { exp: 1, body: 0.5 }, memory: '周末去爬了紫金山' },
+            { key: 'night', kind: 'save', label: '睡到中午再说', sub: '0 元 · 身体 +1', cost: 0, st: { body: 1 }, memory: '周末睡到中午' },
+            { key: 'group', kind: 'relate', label: '叫上朋友一起', sub: '80 元 · 经历 +1 · 社交 +1', cost: 80, pocket: 'memory', rel: 1, st: { exp: 1, social: 1 }, memory: '和朋友一起爬紫金山' }
+          ]
+        };
+      }
+    },
+    {
+      months: [5, 9], priority: 1,
+      when: function () { return true; },
+      build: function (parts) {
+        return {
+          key: 'museum', tag: '看展', date: parts.month + ' 月', major: false, scene: 'autumn',
+          title: '南京博物院有特展',
+          text: '免费预约，但要抢。展厅在负一层。',
+          options: [
+            { key: 'go', kind: 'save', label: '抢个预约自己去', sub: '0 元 · 经历 +1', cost: 0, st: { exp: 1 }, memory: '去南博看了特展' },
+            { key: 'with', kind: 'relate', label: '约人一起，顺便吃个饭', sub: '90 元 · 经历 +1 · 社交 +1', cost: 90, pocket: 'memory', rel: 1, st: { exp: 1, social: 1 }, memory: '约人一起看了特展' },
+            { key: 'skip', kind: 'save', label: '懒得抢', sub: '0 元', cost: 0, memory: '没去看特展' }
+          ]
+        };
+      }
+    },
+    {
+      months: [9, 3], priority: 2,
+      when: function (s) { return !!state.near.romance; },
+      build: function (parts) {
+        var name = (state.near.romance && state.near.romance.name) || '对方';
+        return {
+          key: 'dating-anniv', tag: '纪念日', date: parts.month + ' 月', major: false, scene: 'birthday',
+          title: '在一起一周年',
+          text: name + '没提，但你记得。',
+          options: [
+            { key: 'gift', kind: 'relate', label: '准备个礼物', sub: '300 元 · 关系 +2.5', cost: 300, pocket: 'relation', rel: 2.5, st: { exp: 0.5 }, memory: '纪念日送了' + name + '礼物' },
+            { key: 'letter', kind: 'save', label: '写封信，不花钱', sub: '0 元 · 关系 +1.5', cost: 0, rel: 1.5, memory: '纪念日写了封信' },
+            { key: 'forget', kind: 'save', label: '装作忘了', sub: '0 元 · 关系 −2', cost: 0, rel: -2, memory: '把纪念日忘了' }
+          ]
+        };
+      }
+    },
+
+    /* ---------- 健康线 ---------- */
+    {
+      months: [10, 11], priority: 2,
+      when: function () { return true; },
+      build: function (parts) {
+        return {
+          key: 'sports-meet', tag: '校运会', date: parts.month + ' 月', major: false, scene: 'labour',
+          title: '校运会报名',
+          text: '班里缺人，体委来问你报不报 1500 米。',
+          options: [
+            { key: 'run', kind: 'invest', label: '报，练两周', sub: '0 元 · 身体 +1.5 · 社交 +1', cost: 0, st: { body: 1.5, social: 1 }, memory: '报了校运会 1500 米' },
+            { key: 'cheer', kind: 'relate', label: '去当啦啦队', sub: '0 元 · 社交 +1', cost: 0, st: { social: 1 }, memory: '校运会去当啦啦队' },
+            { key: 'skip', kind: 'save', label: '不报', sub: '0 元 · 学业 +0.5', cost: 0, st: { study: 0.5 }, memory: '没报校运会' }
+          ]
+        };
+      }
+    },
+    {
+      months: [3, 9], priority: 1,
+      when: function (s) { return s.body <= 5; },
+      build: function (parts) {
+        return {
+          key: 'gym-card', tag: '健身', date: parts.month + ' 月', major: false, scene: 'newterm',
+          title: '学校健身房办卡',
+          text: '一学期 300，学期卡。你已经很久没运动了。',
+          options: [
+            { key: 'buy', kind: 'invest', label: '办一张，逼自己去', sub: '300 元 · 身体 +2', cost: 300, pocket: 'freedom', st: { body: 2 }, memory: '办了健身房学期卡' },
+            { key: 'run', kind: 'save', label: '先跑步，不办卡', sub: '0 元 · 身体 +1', cost: 0, st: { body: 1 }, memory: '开始自己跑步' },
+            { key: 'skip', kind: 'save', label: '算了', sub: '0 元 · 身体 −0.5', cost: 0, st: { body: -0.5 }, memory: '没办健身卡' }
+          ]
+        };
+      }
+    },
+
+    /* ---------- 回调：过去的选择被翻出来 ---------- */
+    {
+      months: [6], priority: 3,
+      when: function (s, m, year) { return year >= 4 && s.study >= 6.5; },
+      build: function (parts) {
+        return {
+          key: 'callback-path', tag: '岔路', date: '6 月', major: true, scene: 'graduation',
+          title: '毕业前的岔路',
+          text: '成绩不错，三条路都还开着：保研、考研、直接工作。',
+          options: [
+            { key: 'postgrad', kind: 'invest', label: '争取保研', sub: '0 元 · 学业 +1 · 经历 +0.5', cost: 0, st: { study: 1, exp: 0.5 }, memory: '决定争取保研' },
+            { key: 'job', kind: 'invest', label: '直接工作', sub: '0 元 · 经历 +2', cost: 0, st: { exp: 2 }, memory: '决定直接工作' },
+            { key: 'rest', kind: 'save', label: '先休息一学期', sub: '0 元 · 身体 +2 · 学业 −1', cost: 0, st: { body: 2, study: -1 }, memory: '毕业后先休息了一学期' }
+          ]
+        };
+      }
+    },
+    {
+      months: [2, 5, 8, 11], priority: 1,
+      when: function (s, m, year) { return year >= 3 && s.study <= 3; },
+      build: function (parts) {
+        return {
+          key: 'callback-warn', tag: '回望', date: parts.month + ' 月', major: false, scene: 'final',
+          title: '辅导员找你谈话',
+          text: '成绩单不太好看。她说：再这样下去，毕业会麻烦。',
+          options: [
+            { key: 'change', kind: 'invest', label: '这学期重新来', sub: '0 元 · 学业 +2 · 身体 −0.5', cost: 0, st: { study: 2, body: -0.5 }, memory: '被谈话后重新开始学' },
+            { key: 'part', kind: 'save', label: '先补最要紧的两门', sub: '0 元 · 学业 +1', cost: 0, st: { study: 1 }, memory: '补了最要紧的两门课' },
+            { key: 'ignore', kind: 'save', label: '嘴上答应，回去照旧', sub: '0 元 · 学业 −1', cost: 0, st: { study: -1 }, memory: '谈话之后照旧' }
+          ]
+        };
+      }
     }
+
   ];
 
   /** 连续三年寒假都没回家（留校打工那条路走到底）。 */
@@ -3770,12 +4023,14 @@
       var drawer = $('#ledgerDrawer');
       drawer.hidden = !drawer.hidden;
       this.classList.toggle('is-on', drawer.hidden === false);
+      this.setAttribute('aria-expanded', String(drawer.hidden === false));
     });
 
     $('#incomeSummary').addEventListener('click', function () {
       var detail = $('#incomeDetail');
       detail.hidden = !detail.hidden;
       this.classList.toggle('is-open', detail.hidden === false);
+      this.setAttribute('aria-expanded', String(detail.hidden === false));
     });
 
     $('#nextMonthBtn').addEventListener('click', function () {
@@ -3904,9 +4159,28 @@
     return true;
   }
 
+  /* ---------- 无障碍：选中状态与键盘焦点 ---------- */
+
+  /** 把视觉上的选中态同步成 aria-pressed，读屏才读得出"已选"。 */
+  function syncAriaState() {
+    $$('.chip, .seg-item, .pace-item, .mode-item, .arch-opt, .comp-chip, .plan-item, .decide-item').forEach(function (el) {
+      el.setAttribute('aria-pressed', el.classList.contains('is-on') ? 'true' : 'false');
+    });
+  }
+
+  function bindA11y() {
+    // 任何点击后同步一次（等业务逻辑改完 class）
+    document.addEventListener('click', function () { setTimeout(syncAriaState, 0); }, true);
+    // 键盘操作同样触发 click，因此上面已经覆盖；再兜一次 Enter/Space
+    document.addEventListener('keyup', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') setTimeout(syncAriaState, 0);
+    });
+    syncAriaState();
+  }
   bindIdentity();
   bindArchive();
   bindHabit();
+  bindA11y();
   readInputs(true);
   bind();
   if (!deepLink()) go('cover');
