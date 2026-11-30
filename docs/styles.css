@@ -1669,3 +1669,235 @@ input[type="range"]::-moz-range-thumb {
   .bar { border-radius: 0 0 2px 2px; }
   .screen { min-height: calc(100svh - 56px); }
 }
+
+
+/* ============================ 成就弹窗 ============================ */
+.ach-host {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+  width: min(92vw, 420px);
+}
+
+.ach-toast {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 5px;
+  border: 1px solid rgba(236, 227, 212, .16);
+  border-left: 3px solid #b08d57;
+  background: rgba(24, 21, 18, .96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+  opacity: 0;
+  transform: translateY(-130%) scale(.97);
+  transition: transform .34s cubic-bezier(.2, .9, .3, 1.2), opacity .26s ease;
+  backdrop-filter: blur(6px);
+}
+.ach-toast.is-in { opacity: 1; transform: translateY(0) scale(1); }
+.ach-toast.is-out { opacity: 0; transform: translateY(-120%) scale(.98); }
+
+.ach-toast.r2 { border-left-color: #b9c2c9; }
+.ach-toast.r3 { border-left-color: #c9a227; }
+.ach-toast.r3 { box-shadow: 0 12px 34px rgba(201, 162, 39, .22), 0 12px 32px rgba(0, 0, 0, .55); }
+
+.ach-stars {
+  flex: 0 0 auto;
+  min-width: 40px;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: #b08d57;
+  border: 1px solid rgba(176, 141, 87, .5);
+  border-radius: 3px;
+  padding: 3px 4px;
+}
+.ach-toast.r2 .ach-stars { color: #cfd7dd; border-color: rgba(207, 215, 221, .45); }
+.ach-toast.r3 .ach-stars { color: #f0d98a; border-color: rgba(201, 162, 39, .65); }
+
+.ach-body { min-width: 0; }
+.ach-kicker {
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: .22em;
+  color: #857868;
+}
+.ach-name {
+  margin: 1px 0 2px;
+  font-family: "Songti SC", STSong, serif;
+  font-size: 15px;
+  color: #f6ecd8;
+  line-height: 1.3;
+}
+.ach-desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: #a2957f;
+  line-height: 1.45;
+}
+
+/* ============================ 人生档案 ============================ */
+.codex {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(8, 7, 6, .78);
+  backdrop-filter: blur(3px);
+  animation: codexFade .2s ease;
+}
+.codex[hidden] { display: none; }
+@keyframes codexFade { from { opacity: 0 } to { opacity: 1 } }
+
+body.codex-open { overflow: hidden; }
+
+.codex-panel {
+  width: min(760px, 100%);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(236, 227, 212, .16);
+  border-radius: 6px;
+  background: #17140f;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .7);
+  overflow: hidden;
+}
+
+.codex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(236, 227, 212, .1);
+  background: rgba(236, 227, 212, .03);
+}
+.codex-tabs { display: flex; gap: 6px; }
+.codex-tab {
+  padding: 6px 12px;
+  border: 1px solid rgba(236, 227, 212, .14);
+  border-radius: 3px;
+  background: transparent;
+  color: #a2957f;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.codex-tab b { color: #857868; font-weight: 500; margin-left: 5px; font-size: 11px; }
+.codex-tab.is-on {
+  border-color: rgba(201, 162, 39, .55);
+  color: #f6ecd8;
+  background: rgba(201, 162, 39, .1);
+}
+.codex-tab.is-on b { color: #c9a227; }
+.codex-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(236, 227, 212, .14);
+  border-radius: 3px;
+  background: transparent;
+  color: #a2957f;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.codex-close:hover { color: #f6ecd8; border-color: rgba(236, 227, 212, .3); }
+
+.codex-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+.codex-lead { margin: 0 0 10px; font-size: 12px; color: #a2957f; }
+.codex-lead b { color: #c9a227; font-weight: 600; }
+.codex-cat {
+  margin: 14px 0 7px;
+  font-size: 10.5px;
+  letter-spacing: .2em;
+  color: #857868;
+}
+.codex-cat:first-of-type { margin-top: 4px; }
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.ach-cell {
+  padding: 8px 10px;
+  border: 1px solid rgba(236, 227, 212, .08);
+  border-radius: 4px;
+  background: rgba(236, 227, 212, .02);
+  opacity: .5;
+}
+.ach-cell.is-on { opacity: 1; border-color: rgba(201, 162, 39, .32); background: rgba(201, 162, 39, .06); }
+.ach-cell-stars { font-size: 9px; color: #b08d57; letter-spacing: .05em; }
+.ach-cell.r2 .ach-cell-stars { color: #9aa4ab; }
+.ach-cell.r3 .ach-cell-stars { color: #c9a227; }
+.ach-cell-name {
+  margin: 3px 0 2px;
+  font-size: 12.5px;
+  color: #d8cdb9;
+  line-height: 1.35;
+}
+.ach-cell.is-on .ach-cell-name { color: #f6ecd8; }
+.ach-cell-desc { margin: 0; font-size: 10.5px; color: #857868; line-height: 1.45; }
+
+.codex-grid-end { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.end-cell {
+  padding: 10px 11px;
+  border: 1px dashed rgba(236, 227, 212, .12);
+  border-radius: 4px;
+  opacity: .62;
+}
+.end-cell.is-on { opacity: 1; border-style: solid; border-color: rgba(201, 162, 39, .45); background: rgba(201, 162, 39, .07); }
+.end-cell-name { margin: 0 0 3px; font-size: 13px; color: #d8cdb9; font-family: "Songti SC", STSong, serif; }
+.end-cell.is-on .end-cell-name { color: #f0d98a; }
+.end-cell-desc { margin: 0; font-size: 10.5px; color: #857868; line-height: 1.5; }
+
+.codex-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(236, 227, 212, .1);
+  background: rgba(236, 227, 212, .02);
+}
+.codex-note { font-size: 10.5px; color: #6f6455; }
+.codex-reset {
+  padding: 5px 10px;
+  border: 1px solid rgba(217, 122, 104, .35);
+  border-radius: 3px;
+  background: transparent;
+  color: #b9705f;
+  font-size: 11px;
+  cursor: pointer;
+}
+.codex-reset:hover { background: rgba(217, 122, 104, .1); }
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(236, 227, 212, .2);
+  color: #a2957f;
+}
+.btn-ghost:hover { color: #f6ecd8; border-color: rgba(236, 227, 212, .38); }
+
+@media (max-width: 430px) {
+  .codex-grid, .codex-grid-end { grid-template-columns: 1fr; }
+  .ach-host { width: 94vw; top: 10px; }
+  .codex { padding: 10px; }
+  .codex-panel { max-height: 92vh; }
+}

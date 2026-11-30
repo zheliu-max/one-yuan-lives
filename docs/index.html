@@ -6,13 +6,15 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
 <noscript>
   <div class="noscript">这部作品需要 JavaScript 才能播放。请在浏览器设置里允许它。</div>
 </noscript>
+
+<div class="ach-host" id="achHost" aria-live="polite"></div>
 
 <main id="app">
   <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
@@ -60,6 +62,7 @@
     </div>
 
     <button class="btn" data-go="identity">走进这三十年</button>
+    <button class="btn btn-ghost" id="codexBtn">人生档案 · 成就与图鉴</button>
     <p class="fineprint">全程约 4 分钟 · 不用登录 · 可以随时重来</p>
   </section>
 
@@ -429,6 +432,7 @@
       <p class="life-stats" id="lifeStats"></p>
     </div>
 
+    <button class="btn btn-ghost" id="endingCodexBtn">看看我收集到的故事</button>
     <button class="btn" data-go="report">生成我的纪念海报</button>
   </section>
 
@@ -448,7 +452,28 @@
   </section>
 </main>
 
-<script src="data/prices.js?v=16"></script>
-<script src="app.js?v=16"></script>
+  <!-- 人生档案：成就墙 + 结局图鉴 -->
+  <div class="codex" id="codex" hidden role="dialog" aria-modal="true" aria-label="人生档案">
+    <div class="codex-panel" id="codexPanel">
+      <div class="codex-head">
+        <div class="codex-tabs">
+          <button class="codex-tab is-on" data-tab="ach">成就 <b id="achCount">0/0</b></button>
+          <button class="codex-tab" data-tab="end">结局图鉴 <b id="endCount">0/0</b></button>
+        </div>
+        <button class="codex-close" id="codexClose" aria-label="关闭档案">×</button>
+      </div>
+      <div class="codex-body" id="codexBody"></div>
+      <div class="codex-foot">
+        <span class="codex-note">记录只存在这台设备上，不上传</span>
+        <button class="codex-reset" id="codexReset">清空档案</button>
+      </div>
+    </div>
+  </div>
+
+
+
+<script src="data/prices.js?v=17"></script>
+<script src="data/achievements.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

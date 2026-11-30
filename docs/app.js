@@ -212,6 +212,381 @@
     }
   }
 
+    /* ---------- 成就系统：计数 / 存档 / 判定 / 弹窗 ---------- */
+
+  var PROGRESS_KEY = 'oyl.progress.v1';
+
+  var progress = (function () {
+    var empty = { achievements: {}, endings: {}, games: 0, flags: {} };
+    try {
+      var raw = window.localStorage && localStorage.getItem(PROGRESS_KEY);
+      if (!raw) return empty;
+      var p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return empty;
+      p.achievements = p.achievements || {};
+      p.endings = p.endings || {};
+      p.flags = p.flags || {};
+      p.games = p.games || 0;
+      return p;
+    } catch (e) { return empty; }
+  })();
+
+  function saveProgress() {
+    try { if (window.localStorage) localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) { }
+  }
+
+  /** 每推进一个月就更新一次计数器（回放时重建，结果确定）。 */
+  function updateCounters(monthIndex, d) {
+    var n = state.near;
+    var c = n.counters;
+    if (!c) return;
+    var before = (n.statsAtMonth && n.statsAtMonth[monthIndex]) || n.stats;
+    var after = n.stats;
+
+    c.months = monthIndex + 1;
+    if (d && d.auto) c.auto++; else if (d) c.manual++;
+
+    if (after.study > before.study + 0.001) {
+      c.studyUp++;
+      if (c.studyUp > c.studyUpMax) c.studyUpMax = c.studyUp;
+    } else { c.studyUp = 0; }
+
+    if (after.body < before.body - 0.001) {
+      c.bodyDown++;
+      if (c.bodyDown > c.bodyDownMax) c.bodyDownMax = c.bodyDown;
+    } else { c.bodyDown = 0; }
+    if (after.body < c.bodyMin) c.bodyMin = after.body;
+
+    var spend = eventCostFor(monthIndex, d) + accidentCostFor(monthIndex);
+    if (spend > c.maxMonthSpend) c.maxMonthSpend = spend;
+    if (spend <= 0) {
+      c.noBuy++;
+      if (c.noBuy > c.noBuyMax) c.noBuyMax = c.noBuy;
+    } else { c.noBuy = 0; }
+
+    if (n.cash < 100) {
+      c.broke++;
+      if (c.broke > c.brokeMax) c.brokeMax = c.broke;
+    } else { c.broke = 0; }
+
+    if (d && d.gearChoice === 'downgrade') {
+      if (c.prevGear) c.gearBackToBack++;
+      c.prevGear = true;
+      if (after.body >= before.body - 0.001 && after.social >= before.social - 0.001) c.gearCalm++;
+    } else { c.prevGear = false; }
+
+    var ev = eventFor(monthIndex);
+    var hadPaid = ev && (ev.options || []).some(function (o) { return (o.cost || 0) > 0; });
+    if (hadPaid && spend <= 0) {
+      c.frugal++;
+      if (c.frugal > c.frugalMax) c.frugalMax = c.frugal;
+    } else { c.frugal = 0; }
+
+    if (n.romance && n.romance.stage === 'dating') {
+      if (c.loveBaseStudy == null) c.loveBaseStudy = after.study;
+      var dropLove = c.loveBaseStudy - after.study;
+      if (dropLove > c.loveStudyDrop) c.loveStudyDrop = dropLove;
+    } else { c.loveBaseStudy = null; }
+  }
+
+  /** 组装成就判定上下文。 */
+  function achContext() {
+    var n = state.near;
+    var keys = {};
+    Object.keys(n.decisions || {}).forEach(function (k) {
+      var ev = eventFor(Number(k));
+      if (ev) keys[k] = ev.key;
+    });
+    function chosen(evKey, choiceKey) {
+      return Object.keys(n.decisions || {}).some(function (k) {
+        return keys[k] === evKey && n.decisions[k].eventChoice === choiceKey;
+      });
+    }
+    function chosenAt(evKey, choiceKey) {
+      var hit = -1;
+      Object.keys(n.decisions || {}).forEach(function (k) {
+        if (keys[k] === evKey && n.decisions[k].eventChoice === choiceKey) hit = Number(k);
+      });
+      return hit;
+    }
+    function chosenCount(evKey, choiceKey) {
+      return Object.keys(n.decisions || {}).filter(function (k) {
+        return keys[k] === evKey && n.decisions[k].eventChoice === choiceKey;
+      }).length;
+    }
+    function accidentCount(optKey) {
+      return Object.keys(n.decisions || {}).filter(function (k) {
+        return n.decisions[k].accidentChoice === optKey;
+      }).length;
+    }
+
+    var evList = n.events || [];
+    var trips = evList.filter(function (e) { return /^去了/.test(String(e.t || '')); });
+    var places = {};
+    trips.forEach(function (e) { places[String(e.t).slice(2)] = 1; });
+    var concerts = evList.filter(function (e) { return /^看了/.test(String(e.t || '')); });
+    var accidents = evList.filter(function (e) { return e.accident; });
+    var byYear = {};
+    accidents.forEach(function (e) { byYear[e.y] = (byYear[e.y] || 0) + 1; });
+    var accidentsInYear = Object.keys(byYear).reduce(function (m, k) { return Math.max(m, byYear[k]); }, 0);
+    var tripsByYear = {};
+    trips.forEach(function (e) { tripsByYear[e.y] = (tripsByYear[e.y] || 0) + 1; });
+    var tripsMaxInYear = Object.keys(tripsByYear).reduce(function (m, k) { return Math.max(m, tripsByYear[k]); }, 0);
+    var entKeys = {
+      summer: 1, concert: 1, qingming: 1, labour: 1, autumn: 1, hiking: 1, museum: 1,
+      double11: 1, newyear: 1, meet: 1, dating: 1, 'love-friction': 1, 'love-distance': 1, 'love-graduation': 1
+    };
+    var entTotal = evList.filter(function (e) { return entKeys[e.special]; })
+      .reduce(function (s, e) { return s + Math.abs(e.amt || 0); }, 0);
+    var stockFirst = chosenAt('double11', 'stockpile');
+
+    return {
+      n: n,
+      stats: n.stats || blankStats(),
+      pockets: { money: n.money, skill: n.skill, memory: n.memory, relation: n.relation, freedom: n.freedom },
+      total: nearPocketTotal(),
+      cash: n.cash,
+      relations: n.relations || {},
+      relTotal: relTotalOf(n.relations),
+      relMax: relMaxOf(n.relations),
+      romance: n.romance,
+      romanceLog: n.romanceLog || [],
+      flags: n.flags || {},
+      decisions: n.decisions || {},
+      events: evList,
+      counters: n.counters || {},
+      endingId: n.currentEndingId || null,
+      unlockedEndings: progress.endings,
+      games: progress.games,
+      budget: state.budget,
+      gearCount: gearDowngradeCount(),
+      chosen: chosen,
+      chosenAt: chosenAt,
+      chosenCount: chosenCount,
+      accidentCount: accidentCount,
+      nearCount: function () {
+        return (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
+      },
+      trips: trips.length,
+      tripsMaxInYear: tripsMaxInYear,
+      places: Object.keys(places).length,
+      concerts: concerts.length,
+      accidents: accidents.length,
+      accidentsInYear: accidentsInYear,
+      entTotal: entTotal,
+      stockpile: chosenCount('double11', 'stockpile'),
+      stockLate: stockFirst >= 36 ? 1 : 0,
+      fails: evList.filter(function (e) { return e.accident && e.t === '挂科重修'; }).length,
+      illness: evList.filter(function (e) { return e.accident && e.t === '生病住院'; }).length,
+      phone: evList.filter(function (e) { return e.accident && e.t === '手机被偷'; }).length,
+      fakeTicket: evList.filter(function (e) { return /假票/.test(String(e.t || '')); }).length,
+      innerTier: evList.filter(function (e) { return /内场/.test(String(e.note || '')); }).length,
+      ledGroups: chosenCount('assignment', 'lead'),
+      endure: accidentCount('endure')
+    };
+  }
+
+  var toastQueue = [];
+  var toastBusy = false;
+  var RARITY_LABEL = { 1: '★', 2: '★★', 3: '★★★' };
+
+  function playAchSound(rarity) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctxA = playAchSound._ctx || (playAchSound._ctx = new AC());
+      var now = ctxA.currentTime;
+      var freq = rarity >= 3 ? 880 : (rarity === 2 ? 660 : 520);
+      for (var i = 0; i < 2; i++) {
+        if (rarity === 1 && i === 1) break;
+        var off = i * 0.09;
+        var o = ctxA.createOscillator();
+        var g = ctxA.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq * (i === 1 ? 1.5 : 1);
+        g.gain.setValueAtTime(0.0001, now + off);
+        g.gain.exponentialRampToValueAtTime(0.09, now + off + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.22);
+        o.connect(g); g.connect(ctxA.destination);
+        o.start(now + off); o.stop(now + off + 0.26);
+      }
+      if (navigator.vibrate) navigator.vibrate(rarity >= 3 ? [18, 40, 18] : (rarity === 2 ? 18 : 0));
+    } catch (e) { }
+  }
+
+  function showNextToast() {
+    if (toastBusy) return;
+    var a = toastQueue.shift();
+    if (!a) return;
+    var host = $('#achHost');
+    if (!host) return;
+    toastBusy = true;
+    var el = document.createElement('div');
+    el.className = 'ach-toast r' + a.rarity;
+    el.innerHTML = '<span class="ach-stars">' + (RARITY_LABEL[a.rarity] || '★') + '</span>' +
+      '<div class="ach-body"><p class="ach-kicker">成就达成</p>' +
+      '<p class="ach-name">' + a.name + '</p>' +
+      '<p class="ach-desc">' + a.desc + '</p></div>';
+    host.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('is-in'); });
+    playAchSound(a.rarity);
+    setTimeout(function () {
+      el.classList.remove('is-in');
+      el.classList.add('is-out');
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+        toastBusy = false;
+        showNextToast();
+      }, 320);
+    }, 2400);
+  }
+
+  function unlockAchievement(a) {
+    if (progress.achievements[a.id]) return false;
+    progress.achievements[a.id] = Date.now();
+    saveProgress();
+    toastQueue.push(a);
+    showNextToast();
+    return true;
+  }
+
+  /** 检查并解锁新成就。 */
+  var __achSig = null;
+
+  function checkAchievements() {
+    var list = window.ACHIEVEMENTS || [];
+    if (!list.length) return 0;
+    var n0 = state.near;
+    var sig = [state.slider,
+      n0.decisions ? Object.keys(n0.decisions).length : 0,
+      nearPocketTotal(), n0.cash,
+      n0.stats.study, n0.stats.social, n0.stats.exp, n0.stats.body,
+      n0.romance ? n0.romance.stage + ':' + n0.romance.love : '-',
+      n0.currentEndingId || '-',
+      Object.keys(progress.achievements).length].join('|');
+    if (sig === __achSig) return 0;
+    __achSig = sig;
+    var c = null;
+    var got = 0;
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (progress.achievements[a.id]) continue;
+      if (!c) c = achContext();
+      var ok = false;
+      try { ok = !!a.check(c); } catch (e) { ok = false; }
+      if (ok && unlockAchievement(a)) got++;
+    }
+    return got;
+  }
+
+  function unlockEnding(id) {
+    if (!id) return false;
+    if (progress.endings[id]) return false;
+    progress.endings[id] = Date.now();
+    saveProgress();
+    return true;
+  }
+
+  /* ---------- 人生档案（成就墙 + 结局图鉴） ---------- */
+
+  var codexTab = 'ach';
+
+  function renderCodex() {
+    var body = $('#codexBody');
+    if (!body) return;
+    var list = window.ACHIEVEMENTS || [];
+    var got = Object.keys(progress.achievements || {}).length;
+    var endList = window.ENDINGS_CATALOG || [];
+    var gotEnd = Object.keys(progress.endings || {}).length;
+
+    var ac = $('#achCount'); if (ac) ac.textContent = got + '/' + list.length;
+    var ec = $('#endCount'); if (ec) ec.textContent = gotEnd + '/' + endList.length;
+
+    if (codexTab === 'ach') {
+      var cats = {};
+      list.forEach(function (a) {
+        (cats[a.cat] = cats[a.cat] || []).push(a);
+      });
+      var html = '<p class="codex-lead">已解锁 <b>' + got + '</b> / ' + list.length +
+        '　（★ 铜 ' + list.filter(function (x) { return x.rarity === 1; }).length +
+        ' · ★★ 银 ' + list.filter(function (x) { return x.rarity === 2; }).length +
+        ' · ★★★ 金 ' + list.filter(function (x) { return x.rarity === 3; }).length + '）</p>';
+      Object.keys(cats).forEach(function (cat) {
+        html += '<p class="codex-cat">' + cat + '</p><div class="codex-grid">';
+        cats[cat].forEach(function (a) {
+          var on = !!progress.achievements[a.id];
+          var hideName = a.hidden && !on;
+          html += '<div class="ach-cell r' + a.rarity + (on ? ' is-on' : '') + '">' +
+            '<span class="ach-cell-stars">' + (RARITY_LABEL[a.rarity] || '★') + '</span>' +
+            '<p class="ach-cell-name">' + (hideName ? '???' : a.name) + '</p>' +
+            '<p class="ach-cell-desc">' + (hideName ? '隐藏成就' : a.desc) + '</p>' +
+            '</div>';
+        });
+        html += '</div>';
+      });
+      body.innerHTML = html;
+    } else {
+      var eh = '<p class="codex-lead">已解锁 <b>' + gotEnd + '</b> / ' + endList.length + '</p><div class="codex-grid codex-grid-end">';
+      endList.forEach(function (e) {
+        var on = !!progress.endings[e.id];
+        eh += '<div class="end-cell' + (on ? ' is-on' : '') + '">' +
+          '<p class="end-cell-name">' + (on ? e.name : '未解锁') + '</p>' +
+          '<p class="end-cell-desc">' + (on ? '已见过这一年的人生' : e.hint) + '</p>' +
+          '</div>';
+      });
+      eh += '</div>';
+      body.innerHTML = eh;
+    }
+  }
+
+  function openCodex(tab) {
+    codexTab = tab || 'ach';
+    var el = $('#codex');
+    if (!el) return;
+    el.hidden = false;
+    document.body.classList.add('codex-open');
+    $$('.codex-tab').forEach(function (b) {
+      b.classList.toggle('is-on', b.getAttribute('data-tab') === codexTab);
+    });
+    renderCodex();
+    var closeBtn = $('#codexClose');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeCodex() {
+    var el = $('#codex');
+    if (!el) return;
+    el.hidden = true;
+    document.body.classList.remove('codex-open');
+  }
+
+  function bindCodex() {
+    var cb = $('#codexBtn');
+    if (cb) cb.addEventListener('click', function (e) { e.preventDefault(); openCodex('ach'); });
+    var eb = $('#endingCodexBtn');
+    if (eb) eb.addEventListener('click', function (e) { e.preventDefault(); openCodex('end'); });
+    $$('.codex-tab').forEach(function (b) {
+      b.addEventListener('click', function () {
+        codexTab = b.getAttribute('data-tab');
+        $$('.codex-tab').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        renderCodex();
+      });
+    });
+    var closeBtn = $('#codexClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeCodex);
+    var overlay = $('#codex');
+    if (overlay) overlay.addEventListener('click', function (e) { if (e.target === overlay) closeCodex(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCodex(); });
+    var reset = $('#codexReset');
+    if (reset) reset.addEventListener('click', function () {
+      if (!window.confirm('清空所有成就与图鉴记录？这不会影响正在进行的这一局。')) return;
+      progress = { achievements: {}, endings: {}, games: 0, flags: {} };
+      saveProgress();
+      renderCodex();
+    });
+  }
+
+
   function relMaxOf(relations) {
     var vals = Object.keys(relations || {}).map(function (k) { return relations[k]; });
     return vals.length ? Math.max.apply(null, vals) : 0;
@@ -628,6 +1003,14 @@
     n.romance = null;
     n.romanceLog = [];
     n.romanceSnap = [];
+    n.currentEndingId = null;
+    n.counters = {
+      months: 0, manual: 0, auto: 0,
+      studyUp: 0, studyUpMax: 0, bodyDown: 0, bodyDownMax: 0, bodyMin: 10,
+      noBuy: 0, noBuyMax: 0, broke: 0, brokeMax: 0, maxMonthSpend: 0,
+      gearBackToBack: 0, gearCalm: 0, prevGear: false,
+      frugal: 0, frugalMax: 0, loveStudyDrop: 0, loveBaseStudy: null
+    };
     if (n.eventCache) n.eventCache = {};   // 状态变了，事件必须重算
     n.flags = {};
     n.stats = blankStats();
@@ -658,6 +1041,7 @@
         if (acc) applyAccidentChoice(m, acc, d.accidentChoice);
       }
       if (d && d.plan) applyPlan(m, d.plan);
+      updateCounters(m, d);
     }
     n.done84 = monthIndex >= NEAR_MONTHS - 1;
   }
@@ -1422,6 +1806,8 @@
       void card.offsetWidth;          // 重启动画
       card.classList.add('flip-in');
     }
+  
+    checkAchievements();
   }
 
   var lastRenderedMonth = -1;
@@ -3699,8 +4085,34 @@
     var relTotal = relTotalOf(friends);
     var romance = n.romance;
 
+    var ENDING_IDS = {
+
+
+      '延期毕业': 'delay', '身体先亮了红灯': 'body-red', '两个人一起往上走': 'both-up',
+
+
+      '保研（带着人脉）': 'baoyan-rel', '保研': 'baoyan', '考研上岸': 'kaoyan',
+
+
+      '两个人一起走': 'together', '先异地试试': 'longdist', '谈过，但没走到最后': 'ended',
+
+
+      '一直在路上': 'ontheroad', '直接工作': 'work', '带着第一桶金': 'firstpot',
+
+
+      '人脉很厚': 'network', '一个人也很好': 'single-near', '独行的四年': 'single',
+
+
+      '普通地毕业': 'normal'
+
+
+    };
+
+
     function pick(tag, title, text, later) {
-      return { tag: tag, title: title, text: text, later: later };
+
+
+      return { tag: tag, title: title, text: text, later: later, id: ENDING_IDS[tag] || 'normal' };
     }
 
     // 硬约束优先：健康和延期是"现实先落下来"的那两件事
@@ -3844,6 +4256,11 @@
       $('#paceLine').hidden = true;
     }
 
+    // 记录本局结局，解锁图鉴
+    var __path = lifePath();
+    state.near.currentEndingId = __path.id;
+    unlockEnding(__path.id);
+
     // 情感年表：谈过的、差点谈的，都记下来
     var tl = $('#loveTimeline');
     if (tl) {
@@ -3881,6 +4298,8 @@
         ' · 经历 ' + s2.exp.toFixed(1) +
         ' · 身体 ' + s2.body.toFixed(1);
     }
+  
+    checkAchievements();
   }
 
   /* ---------- 纪念海报 ---------- */
@@ -4475,9 +4894,16 @@
         }
       })();
     });
+  
+    try {
+      state.near.flags.videoDone = true;
+      checkAchievements();
+    } catch (e) { }
   }
 
   function restart() {
+    progress.games = (progress.games || 0) + 1;
+    saveProgress();
     state.grade = null; state.school = null; state.major = null; state.birthday = null; state.profile = null;
     state.budget = 1800; state.amount = 15; state.habit = 5;
     state.pace = 'monthly'; state.timelineMode = 'near'; state.slider = 0;
@@ -4726,6 +5152,7 @@
   bindArchive();
   bindHabit();
   bindA11y();
+  bindCodex();
   readInputs(true);
   bind();
   if (!deepLink()) go('cover');

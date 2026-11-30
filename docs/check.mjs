@@ -267,3 +267,20 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('自动处理不会写不存在的选项', js.includes('cheapest = opts.slice()'))
   check('单身结局分支存在', js.includes("'一个人也很好'") && js.includes("'独行的四年'"))
 }
+
+// v12：成就系统 + 结局图鉴
+{
+  const achFile = readFileSync(join(root, 'docs', 'data', 'achievements.js'), 'utf8')
+  const achCount = (achFile.match(/\n\s*add\(\{/g) || []).length
+  check('成就数 = 75', achCount === 75, `实际 ${achCount}`)
+  check('成就数据已加载', html.includes('data/achievements.js'))
+  check('成就弹窗容器', html.includes('id="achHost"') && css.includes('.ach-toast'))
+  check('弹窗三档稀有度', css.includes('.ach-toast.r2') && css.includes('.ach-toast.r3'))
+  check('成就墙 + 图鉴面板', html.includes('id="codex"') && html.includes('id="codexBody"'))
+  check('封面与结局都有入口', html.includes('id="codexBtn"') && html.includes('id="endingCodexBtn"'))
+  check('进度存 localStorage', js.includes('oyl.progress.v1') && js.includes('function saveProgress'))
+  check('结局图鉴 16 条', (achFile.match(/id: '[^']+', name: '[^']+', hint:/g) || []).length === 16)
+  check('成就判定有上下文', js.includes('function achContext') && js.includes('function checkAchievements'))
+  check('每局计数器', js.includes('function updateCounters'))
+  check('结局写入图鉴', js.includes('unlockEnding(__path.id)'))
+}
