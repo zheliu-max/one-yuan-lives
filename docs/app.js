@@ -28,6 +28,7 @@
     amount: 15,
     habit: 5,
     birthday: null,           // 生日月份 1-12
+  gender: 'none',           // 性别：male / female / none（只影响舍友与恋爱对象，不加数值）
     profile: null,            // 生活建档：早餐/午餐/晚餐/交通/社交
     pace: 'monthly',          // 'monthly' 逐月 | 'yearly' 学年方案
     autoPaused: false,        // 自动推进是否暂停
@@ -757,6 +758,36 @@
     { name: '张姐', role: '社团', birthday: 12, base: 1 },
     { name: '老周', role: '高中同学', birthday: 5, base: 1 }
   ];
+
+  /** 舍友跟着玩家性别走（宿舍本来就是同性）；其它朋友有固定性别。 */
+  function friendGender(f) {
+    if (!f) return 'none';
+    if (f.role === '室友') return state.gender === 'female' ? 'female' : (state.gender === 'male' ? 'male' : 'none');
+    return f.gender || 'none';
+  }
+
+  function friendPronoun(f) {
+    var g = friendGender(f);
+    return g === 'female' ? '她' : (g === 'male' ? '他' : 'TA');
+  }
+
+  /** 宿管怎么称呼：男寝是"大爷"，女寝是"阿姨"。 */
+  function dormKeeper() {
+    return state.gender === 'female' ? '宿管阿姨' : (state.gender === 'male' ? '宿管大爷' : '宿管');
+  }
+
+  /** 把事件文本里的"他"换成对应人称。 */
+  function localizeFriendText(ev) {
+    if (!ev || !ev.text) return ev;
+    var p = friendPronoun(ev.friend);
+    if (p === '他') return ev;
+    ev.text = String(ev.text).replace(/他/g, p);
+    (ev.options || []).forEach(function (o) {
+      if (o.sub) o.sub = String(o.sub).replace(/他/g, p);
+      if (o.memory) o.memory = String(o.memory).replace(/他/g, p);
+    });
+    return ev;
+  }
 
   // 旅行目的地池（南京出发，真实价格）
   var TRAVEL_POOL = [
@@ -2609,7 +2640,7 @@
         return {
           key: 'dorm', tag: '宿舍', date: parts.month + ' 月', major: false, scene: 'birthday',
           title: '宿舍有点冷',
-          text: '室友最近不怎么跟你说话。你也说不清是从哪件事开始的。',
+          text: '室友最近不怎么跟你说话。你也说不清是从哪件事开始的。' + dormKeeper() + '在群里发了通知。',
           options: [
             { key: 'talk', kind: 'relate', label: '主动坐下来聊聊', sub: '0 元 · 社交 +1.5', cost: 0, rel: 1.5, st: { social: 1.5 }, memory: '主动和解了宿舍关系' },
             { key: 'meal', kind: 'relate', label: '请他们吃顿夜宵', sub: '120 元 · 社交 +2', cost: 120, pocket: 'relation', rel: 2, st: { social: 2 }, memory: '请室友吃夜宵和好' },
@@ -2897,7 +2928,10 @@
       when: function (s, m, year) { return !curRomance() && s.social >= 5 && year <= 3; },
       build: function (parts, stats, rnd) {
         if (rnd() >= 0.5) return null;              // 遇到人本身是概率（遇到不等于在一起）
-        var names = ['阿青', '小满', '林一', '周舟'];
+        var FEMALE_NAMES = ['小满', '阿青'];
+        var MALE_NAMES = ['林一', '周舟'];
+        var ALL_NAMES = ['阿青', '小满', '林一', '周舟'];
+        var names = state.gender === 'male' ? FEMALE_NAMES : (state.gender === 'female' ? MALE_NAMES : ALL_NAMES);
         var name = names[Math.floor(rnd() * names.length)];
         var pTalk = Math.min(0.85, 0.32 + stats.social * 0.06);
         var pContact = Math.min(0.6, 0.18 + stats.social * 0.04);
@@ -3292,7 +3326,7 @@
     // 3. 没有大事件，才轮到生日
     if (state.birthday && mo === Number(state.birthday)) return birthdayEvent(mo);
     var friend = FRIENDS.filter(function (f) { return f.birthday === mo; })[0];
-    if (friend && rnd() < 0.55) return friendBirthdayEvent(friend, mo, m, year);
+    if (friend && rnd() < 0.55) return localizeFriendText(friendBirthdayEvent(friend, mo, m, year));
 
     // 4. 其余普通事件
     return tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
@@ -3619,6 +3653,24 @@
     else if (name === 'accident') { tone(170, 0.28, 'sawtooth', 0.05, 0); tone(120, 0.34, 'sine', 0.05, 0.04); }
     else if (name === 'page') { tone(720, 0.05, 'sine', 0.028, 0); }
     else if (name === 'end') { [523, 659, 784].forEach(function (f, i) { tone(f, 0.5, 'sine', 0.05, i * 0.12); }); }
+  }
+
+  function bindGender() {
+    var box = $('#genderChips');
+    if (!box) return;
+    function paint() {
+      $('.chip', box).forEach ? null : null;
+      Array.prototype.forEach.call(box.querySelectorAll('.chip'), function (b) {
+        b.classList.toggle('is-on', b.getAttribute('data-gender') === state.gender);
+      });
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('.chip'), function (b) {
+      b.addEventListener('click', function () {
+        state.gender = b.getAttribute('data-gender') || 'none';
+        paint();
+      });
+    });
+    paint();
   }
 
   function bindSfx() {
@@ -5735,6 +5787,7 @@
   bindA11y();
   bindCodex();
   bindSfx();
+  bindGender();
   readInputs(true);
   bind();
   if (!deepLink()) go('cover');

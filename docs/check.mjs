@@ -341,3 +341,13 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   }
   check('选图按事件+月份哈希', js.includes("photoHash((seed || family) + ':' + state.slider)"))
 }
+
+
+// v17：性别（只影响舍友与恋爱对象）
+{
+  check('性别选项存在于建档', html.includes('id="genderChips"') && js.includes("gender: 'none'"))
+  check('室友性别跟随玩家', js.includes('function friendGender') && js.includes("f.role === '室友'"))
+  check('代词随性别切换', js.includes('function friendPronoun') && js.includes('function localizeFriendText'))
+  check('宿管称呼随性别', js.includes('function dormKeeper') && js.includes('宿管阿姨'))
+  check('恋爱对象按性别分池', js.includes('FEMALE_NAMES') && js.includes('MALE_NAMES') && js.includes("state.gender === 'male' ? FEMALE_NAMES"))
+}

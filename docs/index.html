@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=22">
+<link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -95,7 +95,13 @@
 
       <div class="field-group">
         <span class="field-label">你的生日在几月</span>
-        <div class="chips chips-compact" id="birthdayChips" role="radiogroup" aria-label="生日月份">
+        <div class="chips chips-compact" id="genderChips" role="radiogroup" aria-label="性别">
+        <button class="chip" data-gender="male">男</button>
+        <button class="chip" data-gender="female">女</button>
+        <button class="chip" data-gender="none">不指定</button>
+      </div>
+
+      <div class="chips chips-compact" id="birthdayChips" role="radiogroup" aria-label="生日月份">
           <button class="chip" data-birthday="1">1月</button>
           <button class="chip" data-birthday="2">2月</button>
           <button class="chip" data-birthday="3">3月</button>
@@ -495,8 +501,8 @@
 
 
 
-<script src="data/prices.js?v=22"></script>
-<script src="data/achievements.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="data/prices.js?v=23"></script>
+<script src="data/achievements.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
