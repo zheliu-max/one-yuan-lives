@@ -166,6 +166,28 @@ const imgFiles = existsSync(imgDir) ? readdirSync(imgDir).filter((f) => f.endsWi
 check('照片文件齐全（≥ 18 张）', imgFiles.length >= 18, `实际 ${imgFiles.length}`)
 check('有授权说明', existsSync(join(imgDir, 'CREDITS.md')))
 
+// 每张照片都必须在 CREDITS.md 里有非空的作者 / 许可 / 来源
+{
+  const creditsPath = join(imgDir, 'CREDITS.md')
+  const creditsText = existsSync(creditsPath) ? readFileSync(creditsPath, 'utf8') : ''
+  const rows = creditsText.split('\n').filter((l) => l.trim().startsWith('| `'))
+  const incomplete = []
+  for (const file of imgFiles) {
+    const row = rows.find((r) => r.includes('`' + file + '`'))
+    if (!row) { incomplete.push(file + '(缺行)'); continue }
+    const cells = row.split('|').map((c) => c.trim())
+    // cells: ['', 文件名, 原图, 作者, 许可, 来源, '']
+    const [, , orig, author, license, source] = cells
+    const bad = []
+    if (!orig || orig === '—') bad.push('title')
+    if (!author || author === '—') bad.push('author')
+    if (!license || license === '—') bad.push('license')
+    if (!source || source === '—' || !/^https?:\/\//.test(source)) bad.push('source')
+    if (bad.length) incomplete.push(`${file}(${bad.join(',')})`)
+  }
+  check('每张照片都有完整署名与来源', incomplete.length === 0, incomplete.join(' '))
+}
+
 // 复利公式自检：与方案里的数字对齐
 const fvYearly = (p, r, n) => p * (Math.pow(1 + r, n) - 1) / r
 const fvSingle = (p, r, n) => p * Math.pow(1 + r, n)
@@ -182,3 +204,23 @@ check('无外部资源引用（可离线播放）', external.length === 0, exter
 
 console.log(failures.length === 0 ? '\nALL CHECKS PASSED' : `\nFAILURES: ${failures.join(', ')}`)
 process.exit(failures.length === 0 ? 0 : 1)
+
+// v7：价格出处 + 回顾视频
+{
+  const pricesPath = join(dir, 'data', 'prices.js')
+  check('有价格数据文件', existsSync(pricesPath))
+  let items = []
+  if (existsSync(pricesPath)) {
+    const src = readFileSync(pricesPath, 'utf8')
+    items = [...src.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1])
+    const missingUrl = [...src.matchAll(/source:\s*\{[^}]*\}/g)]
+      .filter((m) => !/url:\s*'https?:\/\//.test(m[0]))
+    check(`价格条目 ≥ 12`, items.length >= 12, `实际 ${items.length}`)
+    check('每个价格都有来源链接', missingUrl.length === 0, `${missingUrl.length} 条缺链接`)
+  }
+  check('页面引用价格数据', html.includes('data/prices.js'))
+  check('有价格与出处面板', html.includes('id="priceSection"') && js.includes('function renderPrices'))
+  check('回顾视频为端内生成', js.includes('VideoRecorder') || js.includes('captureStream'))
+  check('视频有录制失败回退', js.includes('videoFallbackCanvas'))
+  check('视频有超时看门狗', js.includes('watchdog'))
+}

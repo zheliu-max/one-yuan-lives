@@ -12,10 +12,10 @@
 | `couple.jpg` | Park na Środuli, Sosnowiec, Jesień 2021.jpg | Krzysztof Popławski | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Park_na_%C5%9Aroduli,_Sosnowiec,_Jesie%C5%84_2021.jpg |
 | `dorm.jpg` | Sias International University Dormitory (40575443065).jpg | Gary Todd from Xinzheng, China | CC0 | https://commons.wikimedia.org/wiki/File:Sias_International_University_Dormitory_(40575443065).jpg |
 | `fireworks.jpg` | Chinese New Year Fireworks 2014 (Melbourne, AU) (12232221245 | Chris Phutully from Australia | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Chinese_New_Year_Fireworks_2014_(Melbourne,_AU)_(12232221245).jpg |
-| `graduation.jpg` | — | — | — | — |
+| `graduation.jpg` | AUN Students in Graduation Gowns.jpg | Thepresido | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:AUN_Students_in_Graduation_Gowns.jpg |
 | `huangshan.jpg` | Anhui Huangshan.jpg | Miaulian | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Anhui_Huangshan.jpg |
 | `library.jpg` | Du Xia Library in Nanjing University Xianlin Campus 01 2013- | 猫猫的日记本 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Du_Xia_Library_in_Nanjing_University_Xianlin_Campus_01_2013-05.JPG |
-| `office.jpg` | — | — | — | — |
+| `office.jpg` | Professional woman working at desk with laptop and documents in bright office setting.jpg | Shixart1985 | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Professional_woman_working_at_desk_with_laptop_and_documents_in_bright_office_setting.jpg |
 | `parcels.jpg` | Piles of Cardboard boxes in Beijing.jpg | Lordcolus | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Piles_of_Cardboard_boxes_in_Beijing.jpg |
 | `phone.jpg` | White smartphone (photo) on a hand adult.jpg | MerveillePédia | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:White_smartphone_(photo)_on_a_hand_adult.jpg |
 | `qingdao.jpg` | Qingdao seaside footway.JPG | User: (WT-shared) Shoestring at wts wikivoyage | Public domain | https://commons.wikimedia.org/wiki/File:Qingdao_seaside_footway.JPG |

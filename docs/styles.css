@@ -887,6 +887,64 @@ body[data-season="winter"] .season-layer i { background: #54636b; border-radius:
   color: var(--jade);
 }
 
+/* 价格与出处 */
+.price-note {
+  margin: 0 0 9px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: #857868;
+}
+.price-row {
+  padding: 8px 0;
+  border-bottom: 1px dashed rgba(236, 227, 212, .10);
+}
+.price-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.price-label { font-size: 12.5px; color: var(--ink); }
+.price-value {
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 14px;
+  color: var(--gold);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.price-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #857868;
+}
+.price-meta a { color: var(--jade); text-decoration: none; }
+.price-meta a:hover { text-decoration: underline; }
+.price-status.is-pending { color: #d1a06a; }
+
+/* 回顾视频 */
+.review-video {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b0a08;
+  text-align: left;
+}
+.review-video video,
+.review-video canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.review-video .fineprint {
+  padding: 9px 11px;
+  margin: 0;
+}
+.review-video .btn { margin: 0 10px 10px; }
+
 /* 结局 · 人生走向 */
 .life-card {
   margin: 6px 0 4px;

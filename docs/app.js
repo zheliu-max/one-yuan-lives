@@ -1278,6 +1278,7 @@
     renderRelations();
     renderProfile();
     renderStats();
+    renderPrices();
     $('#narration').textContent = narrationNear(month, ev);
     $('#timeSlider').style.setProperty('--p', (month / (NEAR_MONTHS - 1) * 100) + '%');
 
@@ -2446,6 +2447,33 @@
     }).join('');
   }
 
+  /** 价格与出处：让评审能当场核对每个数字。 */
+  function renderPrices() {
+    var list = $('#priceList');
+    var note = $('#priceNote');
+    if (!list) return;
+    var data = window.PRICE_DATA;
+    if (!data || !Array.isArray(data.items) || !data.items.length) {
+      list.innerHTML = '<p class="price-note">暂无价格数据。</p>';
+      return;
+    }
+    if (note) note.textContent = (data.note || '') + '（更新于 ' + (data.updatedAt || '—') + '）';
+    list.innerHTML = data.items.map(function (it) {
+      var src = it.source || {};
+      var verified = /待双人复核/.test(it.status || '');
+      return '<div class="price-row">' +
+        '<div class="price-main">' +
+          '<span class="price-label">' + it.label + '</span>' +
+          '<b class="price-value">' + fmtMoney(it.value) + '</b>' +
+        '</div>' +
+        '<div class="price-meta">' +
+          (it.usedIn ? '<span>用于：' + it.usedIn + '</span>' : '') +
+          '<a href="' + (src.url || '#') + '" target="_blank" rel="noopener noreferrer">' + (src.name || '来源') + ' ↗</a>' +
+          '<span class="price-status' + (verified ? ' is-pending' : '') + '">' + (it.status || '') + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
   /** 生活档案（固定支出的来源）。 */
   function renderProfile() {
     var section = $('#profileSection');
@@ -3214,34 +3242,441 @@
     }, 'image/png');
   }
 
-  /* AI 回顾视频（预留位） */
+  /* ---------- 回顾视频：端内真实生成（Canvas 逐帧 + MediaRecorder） ---------- */
+
+  var VIDEO_W = 720;
+  var VIDEO_H = 1280;
+  var VIDEO_FPS = 30;
+  var videoUrl = null;
+  var videoCache = null;
+
+  var V = {
+    bg: '#100e0c', bg2: '#1a1612',
+    ink: '#ece3d4', soft: '#9d9081', dim: '#857868',
+    gold: '#c9a227', warm: '#d98a4a', jade: '#7fa89a', line: '#2e2820'
+  };
+
+  function vFont(ctx, size, weight, serif) {
+    ctx.font = (weight || 400) + ' ' + size + 'px ' +
+      (serif ? '"Songti SC", "STSong", "SimSun", serif' : '"PingFang SC", "Microsoft YaHei", sans-serif');
+  }
+
+  function vText(ctx, text, x, y, opts) {
+    opts = opts || {};
+    ctx.save();
+    ctx.fillStyle = opts.color || V.ink;
+    vFont(ctx, opts.size || 28, opts.weight || 400, opts.serif);
+    ctx.textAlign = opts.align || 'left';
+    if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function vLine(ctx, x1, y1, x2, y2, color, w, alpha) {
+    ctx.save();
+    ctx.strokeStyle = color || V.line;
+    ctx.lineWidth = w || 1;
+    if (alpha != null) ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function vBackground(ctx, alpha) {
+    var g = ctx.createLinearGradient(0, 0, 0, VIDEO_H);
+    g.addColorStop(0, V.bg2);
+    g.addColorStop(0.55, V.bg);
+    g.addColorStop(1, '#080706');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+    // 暗角
+    var rg = ctx.createRadialGradient(VIDEO_W / 2, VIDEO_H * 0.34, 120, VIDEO_W / 2, VIDEO_H * 0.42, VIDEO_H * 0.78);
+    rg.addColorStop(0, 'rgba(0,0,0,0)');
+    rg.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+    if (alpha) { ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = V.bg; ctx.fillRect(0, 0, VIDEO_W, VIDEO_H); ctx.restore(); }
+  }
+
+  /** 从这一局的记录里挑出三个"值得回看"的画面。 */
+  function videoPicks() {
+    var n = state.near;
+    var names = ['扬州', '黄山', '青岛', '西安', '成都', '三亚'];
+    var photoByPlace = { '扬州': 'yangzhou', '黄山': 'huangshan', '青岛': 'qingdao', '西安': 'xian', '成都': 'chengdu', '三亚': 'sanya' };
+    var picks = [];
+    (n.events || []).forEach(function (e) {
+      var t = String(e.t || '');
+      if (!e.accident && t.indexOf('去了') === 0) {
+        var place = t.slice(2);
+        for (var i = 0; i < names.length; i++) {
+          if (place.indexOf(names[i]) >= 0) {
+            picks.push({ photo: photoByPlace[names[i]], label: t, kind: 'travel', y: e.y, m: e.m });
+            break;
+          }
+        }
+      }
+    });
+    // 演唱会
+    var gig = (n.events || []).filter(function (e) { return /看了/.test(String(e.t || '')); })[0];
+    if (gig) picks.push({ photo: 'concert', label: gig.t, kind: 'gig', y: gig.y, m: gig.m });
+    // 意外
+    var acc = (n.events || []).filter(function (e) { return e.accident; })[0];
+    if (acc) picks.push({ photo: null, label: acc.t, kind: 'accident', y: acc.y, m: acc.m });
+    // 兜底：保证两到三个镜头
+    if (!picks.length) picks.push({ photo: 'campus', label: '开学那天', kind: 'campus', y: 1, m: 9 });
+    if (picks.length < 2) picks.push({ photo: 'library', label: '期末的图书馆', kind: 'study', y: 2, m: 6 });
+    return picks.slice(0, 3);
+  }
+
+  function loadVideoImages(picks) {
+    var jobs = picks.filter(function (x) { return x.photo; }).map(function (x) {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () { x.img = img; resolve(true); };
+        img.onerror = function () { resolve(false); };
+        img.src = 'img/' + x.photo + '.jpg';
+      });
+    });
+    return Promise.all(jobs);
+  }
+
+  /** 12 个镜头的时间轴（毫秒）。 */
+  function videoShots() {
+    var n = state.near || {};
+    var s = n.stats || blankStats();
+    var path = lifePath();
+    var picks = videoPicks();
+    var total = nearPocketTotal();
+    var manual = paceStats().manual;
+    var auto = paceStats().auto;
+    var ideal = farLineIdeal(), actual = farLineActual();
+
+    var shots = [];
+    var t = 0;
+    function add(dur, draw) { shots.push({ start: t, dur: dur, draw: draw }); t += dur; }
+
+    add(900, function (ctx, p) {
+      vBackground(ctx);
+      var cy = VIDEO_H * 0.42;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p * 2);
+      ctx.strokeStyle = V.gold; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(VIDEO_W / 2, cy, 120, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.arc(VIDEO_W / 2, cy, 150, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      vText(ctx, '¥1', VIDEO_W / 2, cy + 30, { size: 84, serif: true, align: 'center', alpha: Math.min(1, p * 2) });
+      vText(ctx, '一块钱的两万种人生', VIDEO_W / 2, cy + 210, { size: 30, align: 'center', color: V.soft, alpha: Math.min(1, Math.max(0, p - 0.25) * 2) });
+    });
+
+    add(800, function (ctx, p) {
+      vBackground(ctx);
+      vText(ctx, '你的身份', 64, 380, { size: 26, color: V.warm, alpha: Math.min(1, p * 2) });
+      var majorLabel = { stem: '理工', econ: '经管', human: '文史', med: '医药', art: '艺术', other: '其他' }[state.major] || '经管';
+      var gradeLabel = GRADES[state.grade] ? GRADES[state.grade].label : '大一';
+      var lines = [
+        SCHOOLS[state.school] ? SCHOOLS[state.school].label : '东南大学',
+        gradeLabel + ' · ' + majorLabel,
+        '月生活费 ' + fmtMoney(state.budget)
+      ];
+      lines.forEach(function (ln, i) {
+        var a = Math.min(1, Math.max(0, (p - i * 0.12) * 3));
+        vText(ctx, ln, 64, 470 + i * 74, { size: i === 0 ? 46 : 30, serif: i === 0, color: i === 0 ? V.ink : V.soft, alpha: a });
+      });
+    });
+
+    add(1400, function (ctx, p) {
+      vBackground(ctx);
+      vText(ctx, '84 个月', 64, 360, { size: 26, color: V.warm });
+      vText(ctx, String(Math.round(p * 84)), 64, 470, { size: 96, serif: true, color: V.gold });
+      vText(ctx, '次决定', 64, 520, { size: 26, color: V.soft });
+      var cols = 12, rows = 7, cw = 44, ch = 14, gx = 6, gy = 10;
+      var total2 = cols * rows;
+      for (var i = 0; i < total2; i++) {
+        var cx = 64 + (i % cols) * (cw + gx);
+        var cy = 640 + Math.floor(i / cols) * (ch + gy);
+        var on = i / total2 < p;
+        ctx.fillStyle = on ? V.gold : 'rgba(236,227,212,.12)';
+        ctx.globalAlpha = on ? 0.85 : 1;
+        ctx.fillRect(cx, cy, cw, ch);
+        ctx.globalAlpha = 1;
+      }
+    });
+
+    add(1400, function (ctx, p) {
+      vBackground(ctx);
+      vText(ctx, '五口袋', 64, 340, { size: 26, color: V.warm });
+      vText(ctx, fmtMoney(total * Math.min(1, p * 1.15)), 64, 440, { size: 84, serif: true, color: V.ink });
+      var pockets = [
+        ['存', n.money || 0, V.gold],
+        ['学', n.skill || 0, '#8fb0e0'],
+        ['历', n.memory || 0, V.warm],
+        ['人', n.relation || 0, V.jade],
+        ['备', n.freedom || 0, '#d97a68']
+      ];
+      var maxV = Math.max.apply(null, pockets.map(function (x) { return x[1]; }).concat([1]));
+      pockets.forEach(function (pk, i) {
+        var y = 760 + i * 76;
+        vText(ctx, pk[0], 64, y + 22, { size: 22, color: V.dim });
+        var w = (VIDEO_W - 220) * (pk[1] / maxV) * Math.min(1, Math.max(0, (p - 0.15) * 1.6));
+        ctx.fillStyle = 'rgba(236,227,212,.10)';
+        ctx.fillRect(120, y, VIDEO_W - 220, 16);
+        ctx.fillStyle = pk[2];
+        ctx.fillRect(120, y, Math.max(0, w), 16);
+        vText(ctx, fmtMoney(pk[1]), VIDEO_W - 64, y + 20, { size: 20, color: V.soft, align: 'right' });
+      });
+    });
+
+    picks.forEach(function (pick, idx) {
+      add(1000, function (ctx, p) {
+        vBackground(ctx);
+        if (pick.img) {
+          // 图片缓慢放大 + 暗角
+          var scale = 1 + p * 0.06;
+          var iw = VIDEO_W * scale, ih = iw * (pick.img.height / pick.img.width);
+          var ix = (VIDEO_W - iw) / 2, iy = (VIDEO_H * 0.5 - ih / 2);
+          ctx.save();
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(pick.img, ix, iy, iw, ih);
+          ctx.restore();
+          var cov = ctx.createLinearGradient(0, VIDEO_H * 0.2, 0, VIDEO_H);
+          cov.addColorStop(0, 'rgba(16,14,12,.25)');
+          cov.addColorStop(0.55, 'rgba(16,14,12,.72)');
+          cov.addColorStop(1, 'rgba(16,14,12,.96)');
+          ctx.fillStyle = cov;
+          ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+        }
+        var a = Math.min(1, Math.max(0, (p - 0.1) * 2.5));
+        vText(ctx, '第 ' + (pick.y || 1) + ' 年 · ' + (pick.m || 9) + ' 月', 64, VIDEO_H * 0.66, { size: 24, color: V.warm, alpha: a });
+        vText(ctx, pick.label, 64, VIDEO_H * 0.72, { size: 46, serif: true, alpha: a });
+      });
+    });
+
+    add(1300, function (ctx, p) {
+      vBackground(ctx);
+      vText(ctx, '三十年之后', 64, 380, { size: 26, color: V.warm });
+      var rows = [
+        ['实际', fmtMoney(actual), V.warm],
+        ['理想', fmtMoney(ideal), V.jade],
+        ['从未省', fmtMoney(farLineZero()), V.dim]
+      ];
+      rows.forEach(function (r, i) {
+        var a = Math.min(1, Math.max(0, (p - i * 0.15) * 2.5));
+        var y = 500 + i * 130;
+        vText(ctx, r[0], 64, y, { size: 26, color: V.soft, alpha: a });
+        vText(ctx, r[1], 64, y + 62, { size: 62, serif: true, color: r[2], alpha: a });
+        vLine(ctx, 64, y + 92, VIDEO_W - 64, y + 92, V.line, 1, a);
+      });
+    });
+
+    add(1100, function (ctx, p) {
+      vBackground(ctx);
+      vText(ctx, '人性税', 64, 420, { size: 26, color: V.warm });
+      vText(ctx, fmtMoney(ideal - actual), 64, 540, { size: 80, serif: true, color: V.warm });
+      var a = Math.min(1, Math.max(0, (p - 0.3) * 2));
+      vText(ctx, '理想与实际之间，是你中途松手的日子', 64, 640, { size: 26, color: V.soft, alpha: a });
+      vText(ctx, '亲手决定 ' + manual + ' 个月 · 按方案自动走 ' + auto + ' 个月', 64, 730, { size: 24, color: V.dim, alpha: a });
+    });
+
+    add(1300, function (ctx, p) {
+      vBackground(ctx);
+      var a = Math.min(1, p * 2);
+      vText(ctx, path.tag, 64, 430, { size: 24, color: V.gold, alpha: a });
+      vText(ctx, path.title, 64, 520, { size: 42, serif: true, alpha: a });
+      vText(ctx, '学业 ' + s.study.toFixed(1) + ' · 社交 ' + s.social.toFixed(1) +
+        ' · 经历 ' + s.exp.toFixed(1) + ' · 身体 ' + s.body.toFixed(1),
+        64, 610, { size: 22, color: V.dim, alpha: a });
+      vText(ctx, '一块钱的两万种人生', VIDEO_W / 2, VIDEO_H - 140, { size: 24, color: V.soft, align: 'center', alpha: a });
+    });
+
+    return shots;
+  }
+
+  function drawShotsFrame(ctx, shots, elapsed) {
+    for (var i = 0; i < shots.length; i++) {
+      var s = shots[i];
+      if (elapsed >= s.start && elapsed < s.start + s.dur) {
+        var p = (elapsed - s.start) / s.dur;
+        ctx.clearRect(0, 0, VIDEO_W, VIDEO_H);
+        s.draw(ctx, p);
+        return;
+      }
+    }
+    // 结束：停在最后一镜
+    ctx.clearRect(0, 0, VIDEO_W, VIDEO_H);
+    shots[shots.length - 1].draw(ctx, 1);
+  }
+
+  function videoDuration(shots) {
+    var last = shots[shots.length - 1];
+    return last.start + last.dur;
+  }
+
+  function pickVideoMime() {
+    if (typeof MediaRecorder === 'undefined') return '';
+    var list = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+    for (var i = 0; i < list.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) { }
+    }
+    return '';
+  }
+
+  function mountVideoElement(src, posterUrl) {
+    var existing = $('#reviewVideo');
+    if (existing) existing.remove();
+    var wrap = document.createElement('div');
+    wrap.className = 'review-video';
+    var video = document.createElement('video');
+    video.id = 'reviewVideo';
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    if (posterUrl) video.poster = posterUrl;
+    if (src) video.src = src;
+    wrap.appendChild(video);
+    var actions = $('.actions');
+    if (actions && actions.parentNode) actions.parentNode.insertBefore(wrap, actions);
+    return video;
+  }
+
+  function videoFallbackCanvas(shots, posterUrl) {
+    // 不支持录制时：把动画放到页面上播一遍
+    var wrap = document.createElement('div');
+    wrap.className = 'review-video';
+    var canvas = document.createElement('canvas');
+    canvas.width = VIDEO_W;
+    canvas.height = VIDEO_H;
+    canvas.style.width = '100%';
+    canvas.style.borderRadius = '10px';
+    wrap.appendChild(canvas);
+    var note = document.createElement('p');
+    note.className = 'fineprint';
+    note.textContent = '当前浏览器不支持录制视频，这里直接播放同一段回顾动画。';
+    wrap.appendChild(note);
+    var actions = $('.actions');
+    if (actions && actions.parentNode) actions.parentNode.insertBefore(wrap, actions);
+
+    var ctx = canvas.getContext('2d');
+    var t0 = performance.now();
+    var dur = videoDuration(shots);
+    (function loop() {
+      var e = performance.now() - t0;
+      drawShotsFrame(ctx, shots, e);
+      if (e < dur) requestAnimationFrame(loop);
+      else note.textContent = '回顾动画播放完毕。导出视频需要 Chrome / Edge 等支持的浏览器。';
+    })();
+  }
+
   function generateVideo() {
     var btn = $('#videoBtn');
-    var original = btn.textContent;
-    btn.textContent = '⏳ AI 正在回顾你的人生…';
+    if (!btn || btn.disabled) return;
+    var original = '生成回顾视频';
     btn.disabled = true;
-    // 真实实现：这里会把 state 快照发给生成服务，返回视频 URL。
-    // demo 阶段：模拟 2.2 秒后"生成"一段回放动画（用海报 canvas 做一帧）。
-    setTimeout(function () {
-      if (reportCanvas) {
-        var url = reportCanvas.toDataURL('image/png');
-        // 生成一个 <video> 占位：真实接入时换成服务返回的 mp4 URL
-        var existing = $('#reviewVideo');
-        if (existing) existing.remove();
-        var video = document.createElement('video');
-        video.id = 'reviewVideo';
-        video.controls = true;
-        video.style.cssText = 'width:100%;border-radius:14px;margin-top:12px;';
-        video.poster = url;
-        var src = document.createElement('source');
-        src.src = ''; // 预留：AI 视频服务返回的 mp4
-        video.appendChild(src);
-        var actions = $('.actions');
-        actions.parentNode.insertBefore(video, actions);
-        btn.textContent = '回顾视频已生成（接入 AI 后可用）';
-      }
+
+    // 已有缓存：直接播放
+    if (videoUrl) {
+      mountVideoElement(videoUrl, videoCache);
       btn.disabled = false;
-    }, 2200);
+      btn.textContent = '再看一次回顾视频';
+      return;
+    }
+
+    var shots = videoShots();
+    var posterUrl = reportCanvas ? reportCanvas.toDataURL('image/png') : '';
+
+    btn.textContent = '正在回顾你的人生…';
+
+    loadVideoImages(videoPicks()).then(function () {
+      var mime = pickVideoMime();
+      var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      var canRecord = mime && !reduceMotion && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+
+      if (!canRecord) {
+        videoFallbackCanvas(shots, posterUrl);
+        btn.disabled = false;
+        btn.textContent = original + '（当前浏览器只能播放动画）';
+        return;
+      }
+
+      var canvas = document.createElement('canvas');
+      canvas.width = VIDEO_W;
+      canvas.height = VIDEO_H;
+      var ctx = canvas.getContext('2d');
+      var stream = canvas.captureStream(VIDEO_FPS);
+
+      var chunks = [];
+      var rec;
+      try {
+        rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4000000 });
+      } catch (err) {
+        videoFallbackCanvas(shots, posterUrl);
+        btn.disabled = false;
+        btn.textContent = original + '（当前浏览器只能播放动画）';
+        return;
+      }
+
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        if (finished) return;
+        finished = true;
+        clearTimeout(watchdog);
+        try {
+          var blob = new Blob(chunks, { type: mime });
+          if (blob.size < 8000) {
+            videoFallbackCanvas(shots, posterUrl);
+            btn.textContent = original + '（录制失败，已改为播放动画）';
+            btn.disabled = false;
+            return;
+          }
+          videoUrl = URL.createObjectURL(blob);
+          videoCache = posterUrl;
+          var video = mountVideoElement(videoUrl, posterUrl);
+          // 附上下载按钮
+          var dl = document.createElement('a');
+          dl.className = 'btn btn-ghost';
+          dl.textContent = '下载这段回顾（' + (blob.size / 1024 / 1024).toFixed(1) + ' MB）';
+          dl.href = videoUrl;
+          dl.download = 'one-yuan-lives-recap.webm';
+          dl.style.marginTop = '10px';
+          dl.style.display = 'inline-block';
+          if (video.parentNode) video.parentNode.appendChild(dl);
+          btn.textContent = '再看一次回顾视频';
+        } catch (e2) {
+          videoFallbackCanvas(shots, posterUrl);
+          btn.textContent = original;
+        }
+        btn.disabled = false;
+      };
+
+      var dur = videoDuration(shots);
+      var t0 = performance.now();
+      var finished = false;
+      var watchdog = setTimeout(function () {
+        if (finished) return;
+        finished = true;
+        try { rec.stop(); } catch (e) { }
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+        videoFallbackCanvas(shots, posterUrl);
+        btn.disabled = false;
+        btn.textContent = original;
+      }, dur + 5000);
+      rec.start(200);
+
+      (function frame() {
+        var e = performance.now() - t0;
+        drawShotsFrame(ctx, shots, e);
+        if (e < dur) {
+          requestAnimationFrame(frame);
+        } else {
+          setTimeout(function () {
+            try { rec.stop(); } catch (e3) { btn.disabled = false; btn.textContent = original; }
+            stream.getTracks().forEach(function (t) { t.stop(); });
+          }, 120);
+        }
+      })();
+    });
   }
 
   function restart() {
