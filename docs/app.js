@@ -877,9 +877,11 @@
   // 同一场景可以有 2–3 张图，按事件+月份哈希轮换（回放一致）
   var PHOTO_FAMILY = {
     birthday: ['birthday', 'birthday-b', 'birthday-c'],
-    campus: ['campus', 'campus-b'],
+    campus: ['campus', 'campus-b', 'campus-c'],
     dorm: ['dorm', 'dorm-b'],
-    library: ['library', 'library-b']
+    library: ['library', 'library-b', 'library-c'],
+    qixia: ['qixia', 'qixia-b'],
+    couple: ['couple', 'couple-b']
   };
 
   var EVENT_PHOTO = {
@@ -941,6 +943,10 @@
   };
 
   var PHOTO_CREDIT = {
+    'campus-c': { a: 'Fons Heijnsbroek', l: 'CC0' },
+    'library-c': { a: 'University of Illinois Library', l: 'CC BY 2.0' },
+    'qixia-b': { a: 'Famartin', l: 'CC BY-SA 4.0' },
+    'couple-b': { a: 'Wolfgang Staudt', l: 'CC BY 2.0' },
     'birthday-b': { a: 'Ed g2s', l: 'CC BY-SA 3.0' },
     'birthday-c': { a: 'Tony Alter', l: 'CC BY 2.0' },
     'campus-b': { a: 'Douglas P. Perkins', l: 'CC BY-SA 3.0' },
