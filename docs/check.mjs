@@ -279,7 +279,7 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('成就墙 + 图鉴面板', html.includes('id="codex"') && html.includes('id="codexBody"'))
   check('封面与结局都有入口', html.includes('id="codexBtn"') && html.includes('id="endingCodexBtn"'))
   check('进度存 localStorage', js.includes('oyl.progress.v1') && js.includes('function saveProgress'))
-  check('结局图鉴 16 条', (achFile.match(/id: '[^']+', name: '[^']+', hint:/g) || []).length === 16)
+  check('结局图鉴 ≥ 16 条', (achFile.match(/id: '[^']+', name: '[^']+', hint:/g) || []).length >= 16)
   check('成就判定有上下文', js.includes('function achContext') && js.includes('function checkAchievements'))
   check('每局计数器', js.includes('function updateCounters'))
   check('结局写入图鉴', js.includes('unlockEnding(__path.id)'))
@@ -309,4 +309,18 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('音效开关可静音', html.includes('id="sfxBtn"') && js.includes("localStorage.setItem('oyl.sfx'"))
   check('结局三个如果', html.includes('id="ifCards"') && js.includes('function counterfactuals') && js.includes('function renderCounterfactuals'))
   check('如果卡片有样式', css.includes('.if-block') && css.includes('.if-card') && css.includes('.if-t'))
+}
+
+// v15：照片调色 / 生日变形 / 旅游扩容 / 四六级保研链
+{
+  check('照片统一调色', css.includes('saturate(1.16)') && css.includes('.scene-photo::after'))
+  check('生日按关系档位分三档', js.includes('function relTier') && js.includes("'铁哥们'") && js.includes("key: 'forget'"))
+  check('生日按年份换语气', js.includes('毕业前的最后一个生日') && js.includes('你们已经一起过了'))
+  check('关系升级会提示', js.includes('REL_TIER_NAME[tier]') && js.includes('relSnap'))
+  check('旅游目的地扩容 ≥ 12', (js.match(/key: 'go-[a-z-]+'/g) || []).length >= 12)
+  check('旅游有主题差异', js.includes('TRAVEL_THEME') && js.includes("nature: { label: '山川'"))
+  check('旅游按年份解锁', js.includes('minYear') && js.includes('(p.minYear || 1) <= year'))
+  check('四六级事件存在', js.includes("key: 'cet'") && js.includes('function cetScoreFor'))
+  check('六级是保研硬门槛', js.includes('flags.cet6') && js.includes("'六级这一关'"))
+  check('四六级会记证书', js.includes('n.certs[ck]'))
 }

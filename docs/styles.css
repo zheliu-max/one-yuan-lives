@@ -517,7 +517,7 @@ body[data-season="winter"] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(.82) contrast(1.04) brightness(.88);
+  filter: saturate(1.14) contrast(1.09) brightness(.93) sepia(.06);
   transition: transform .6s cubic-bezier(.2, .7, .3, 1);
 }
 .special:hover .scene-photo img { transform: scale(1.02); }

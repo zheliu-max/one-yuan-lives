@@ -760,14 +760,47 @@
 
   // 旅行目的地池（南京出发，真实价格）
   var TRAVEL_POOL = [
-    { key: 'yangzhou', name: '扬州', cost: 400, desc: '高铁 70×2 + 青旅 60 + 瘦西湖学生票 50 + 吃 120' },
-    { key: 'huangshan', name: '黄山', cost: 800, desc: '高铁 260×2 + 青旅 2 晚 120 + 学生票 95 + 吃 200' },
-    { key: 'qingdao', name: '青岛', cost: 1200, desc: '高铁 600×2 + 青旅 3 晚 200 + 吃 250 + 市内' },
-    { key: 'xian', name: '西安', cost: 1600, desc: '高铁 550×2 + 青旅 3 晚 180 + 兵马俑学生票 60 + 吃 240' },
-    { key: 'chengdu', name: '成都', cost: 1900, desc: '高铁 679×2 + 青旅 3 晚 180 + 熊猫基地学生票 27 + 吃 280' },
-    { key: 'sanya', name: '三亚', cost: 2400, desc: '机票往返 1,500 + 青旅 4 晚 280 + 玩海 150 + 吃 400' },
-    { key: 'home', name: '哪也不去', cost: 0, desc: '钱留着，暑假在家' }
+    // 周边（大一就能去）
+    { key: 'nanjing-out', name: '紫金山与玄武湖', cost: 120, theme: 'near', minYear: 1,
+      desc: '地铁 10 + 紫金山免费 + 山顶面 30 + 玄武湖 40', memo: '在紫金山上看了日落' },
+    { key: 'yangzhou', name: '扬州', cost: 400, theme: 'near', minYear: 1,
+      desc: '高铁 70×2 + 青旅 60 + 瘦西湖学生票 50 + 吃 120', memo: '在扬州吃了三顿早茶' },
+    { key: 'suzhou', name: '苏州', cost: 350, theme: 'near', minYear: 1,
+      desc: '高铁 60×2 + 青旅 80 + 园林学生票 60 + 吃 150', memo: '在苏州的园林里坐了一下午' },
+    { key: 'huangshan', name: '黄山', cost: 800, theme: 'nature', minYear: 1,
+      desc: '高铁 260×2 + 青旅 2 晚 120 + 学生票 95 + 吃 200', memo: '在黄山冻到半夜起来看星星' },
+
+    // 近邻（大二起）
+    { key: 'qingdao', name: '青岛', cost: 1200, theme: 'sea', minYear: 2,
+      desc: '高铁 600×2 + 青旅 3 晚 200 + 吃 250 + 市内', memo: '在青岛的海边坐到天黑' },
+    { key: 'xiamen', name: '厦门', cost: 1500, theme: 'sea', minYear: 2,
+      desc: '高铁 700×2 + 青旅 3 晚 240 + 鼓浪屿 100 + 吃 260', memo: '在鼓浪屿的小巷里迷了路' },
+    { key: 'chongqing', name: '重庆', cost: 1300, theme: 'city', minYear: 2,
+      desc: '高铁 640×2 + 青旅 3 晚 180 + 吃 260 + 索道 40', memo: '在重庆爬了三天坡' },
+    { key: 'xian', name: '西安', cost: 1600, theme: 'city', minYear: 2,
+      desc: '高铁 550×2 + 青旅 3 晚 180 + 兵马俑学生票 60 + 吃 240', memo: '在西安城墙上看了一整圈日落' },
+
+    // 远行（大三起）
+    { key: 'chengdu', name: '成都', cost: 1900, theme: 'city', minYear: 3,
+      desc: '高铁 679×2 + 青旅 3 晚 180 + 熊猫基地学生票 27 + 吃 280', memo: '在成都吃了三天火锅' },
+    { key: 'qinghai', name: '青海湖', cost: 2200, theme: 'nature', minYear: 3,
+      desc: '机票 900×2 + 拼车 300 + 住 260 + 吃 200', memo: '在青海湖边看了一整片星空' },
+    { key: 'sanya', name: '三亚', cost: 2400, theme: 'sea', minYear: 3,
+      desc: '机票往返 1,500 + 青旅 4 晚 280 + 玩海 150 + 吃 400', memo: '在三亚的海里泡了一个下午' },
+    { key: 'dunhuang', name: '敦煌', cost: 2600, theme: 'nature', minYear: 4,
+      desc: '机票 1,100×2 + 住 300 + 莫高窟学生票 100 + 拼车 200', memo: '在敦煌的沙漠里看了一次日落' },
+
+    { key: 'home', name: '哪也不去', cost: 0, theme: 'home', minYear: 1, desc: '钱留着，暑假在家', memo: '暑假留在家里' }
   ];
+
+  // 主题决定这趟旅行回来你会变成什么样
+  var TRAVEL_THEME = {
+    near: { label: '周边', st: { exp: 1, body: 0.3 } },
+    nature: { label: '山川', st: { exp: 1.5, body: 0.8 } },
+    sea: { label: '海边', st: { exp: 1.5, body: 0.6, social: 0.3 } },
+    city: { label: '城市', st: { exp: 1.5, social: 0.6 } },
+    home: { label: '留在家里', st: {} }
+  };
 
   // 同行者：影响花费与相遇概率
   var COMPANIONS = [
@@ -895,6 +928,8 @@
   var TRAVEL_PHOTO = {
     'go-yangzhou': 'yangzhou', 'go-huangshan': 'huangshan', 'go-qingdao': 'qingdao',
     'go-xian': 'xian', 'go-chengdu': 'chengdu', 'go-sanya': 'sanya'
+    ,'go-suzhou': 'station', 'go-xiamen': 'station', 'go-chongqing': 'station',
+    'go-qinghai': 'station', 'go-dunhuang': 'station', 'go-nanjing-out': 'qixia'
   };
 
   var PHOTO_CREDIT = {
@@ -1098,6 +1133,8 @@
     n.romance = null;
     n.romanceLog = [];
     n.romanceSnap = [];
+    n.relSnap = [];
+    n.certs = {};
     n.currentEndingId = null;
     n.counters = {
       months: 0, manual: 0, auto: 0,
@@ -1119,6 +1156,10 @@
       n.flagsAtMonth[m] = {};
       for (var fk in n.flags) { if (n.flags[fk]) n.flagsAtMonth[m][fk] = true; }
       n.romanceSnap[m] = n.romance ? JSON.parse(JSON.stringify(n.romance)) : null;
+      n.relSnap = n.relSnap || [];
+      var __rels = {};
+      Object.keys(n.relations || {}).forEach(function (k) { __rels[k] = n.relations[k]; });
+      n.relSnap[m] = __rels;
       n.statsAtMonth[m] = {
         study: n.stats.study, social: n.stats.social, exp: n.stats.exp, body: n.stats.body,
         relMax: relMaxOf(n.relations), relTotal: relTotalOf(n.relations), relCount: Object.keys(n.relations || {}).length
@@ -2366,13 +2407,31 @@
         var companions = COMPANIONS.map(function (c) {
           return { key: c.key, name: c.name, desc: c.desc, factor: c.factor, romance: rnd() < c.romance };
         });
-        var places = TRAVEL_POOL.map(function (p) {
+        // 年份解锁：大一周边，大二近邻，大三远行，大四毕业旅行
+        var eligible = TRAVEL_POOL.filter(function (p) { return (p.minYear || 1) <= parts.year; });
+        if (eligible.length > 7) {
+          var homeOpts = eligible.filter(function (p) { return p.cost === 0; });
+          var paid = eligible.filter(function (p) { return p.cost > 0; });
+          paid.sort(function (a, b) { return a.cost - b.cost; });
+          var picked = [];
+          var rest = paid.slice();
+          while (picked.length < 6 && rest.length) {
+            var idx = Math.floor(rnd() * rest.length);
+            picked.push(rest.splice(idx, 1)[0]);
+          }
+          picked.sort(function (a, b) { return a.cost - b.cost; });
+          eligible = picked.concat(homeOpts);
+        }
+        var places = eligible.map(function (p) {
+          var th = TRAVEL_THEME[p.theme] || TRAVEL_THEME.near;
+          var st = {};
+          Object.keys(th.st).forEach(function (k) { st[k] = th.st[k]; });
           return {
             key: 'go-' + p.key, label: p.name,
             sub: p.cost ? fmtMoney(p.cost) + ' · ' + p.desc : p.desc,
             cost: p.cost, pocket: 'memory', place: p.name, kind: p.cost ? 'relate' : 'save',
-            st: p.cost ? { exp: 2, body: -0.5 } : {},
-            memory: p.cost ? '去了' + p.name : '暑假留在家里'
+            st: p.cost ? st : {},
+            memory: p.cost ? '去了' + p.name + '，' + p.memo : '暑假留在家里'
           };
         });
         return {
@@ -2942,6 +3001,34 @@
       }
     },
 
+    /* ---------- 四六级：保研的第一道硬门槛 ---------- */
+    {
+      months: [6, 12], priority: 3,
+      when: function (s, m, year) {
+        var level = year <= 1 ? 4 : 6;
+        var c = state.near.certs || {};
+        return !(c['cet' + level] >= 425);      // 没过才可以重考
+      },
+      build: function (parts, stats) {
+        var level = parts.year <= 1 ? 4 : 6;
+        var c = state.near.certs || {};
+        var retake = (c['cet' + level] || 0) > 0;
+        return {
+          key: 'cet', tag: '四六级', date: parts.month + ' 月 · 考试', major: false, scene: 'final',
+          title: level === 4 ? '英语四级考试' : '英语六级考试',
+          text: (level === 4
+            ? '报名费 30 元，考场在老校区，早上 8 点入场。'
+            : '六级比四级难一档，425 分是很多学校保研的硬线。') +
+            (retake ? ' 你上次差了 ' + (425 - (c['cet' + level] || 0)) + ' 分。' : ''),
+          level: level,
+          options: [
+            { key: 'take', kind: 'invest', label: '报名，认真准备两周', sub: '30 元 · 备考占时间 · 分数更高', cost: 30, pocket: 'skill', st: { study: 0.5, body: -0.2 }, memory: '考了英语' + (level === 4 ? '四级' : '六级') },
+            { key: 'bare', kind: 'save', label: '裸考，碰碰运气', sub: '30 元 · 全看平时', cost: 30, pocket: 'skill', memory: '裸考了英语' + (level === 4 ? '四级' : '六级') },
+            { key: 'skip', kind: 'save', label: '这次不报，下次再说', sub: '0 元', memory: '错过了英语' + (level === 4 ? '四级' : '六级') + '报名' }
+          ]
+        };
+      }
+    },
   ];
 
   /** 连续三年寒假都没回家（留校打工那条路走到底）。 */
@@ -3134,6 +3221,8 @@
     }
   ];
 
+
+
   /** 这个月有没有"刚跨过门槛"的特殊事件。 */
   function thresholdEventFor(monthIndex, parts) {
     var all = THRESHOLD_EVENTS.concat(REL_THRESHOLD_EVENTS);
@@ -3167,7 +3256,7 @@
     // 3. 没有大事件，才轮到生日
     if (state.birthday && mo === Number(state.birthday)) return birthdayEvent(mo);
     var friend = FRIENDS.filter(function (f) { return f.birthday === mo; })[0];
-    if (friend && rnd() < 0.55) return friendBirthdayEvent(friend, mo);
+    if (friend && rnd() < 0.55) return friendBirthdayEvent(friend, mo, m, year);
 
     // 4. 其余普通事件
     return tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
@@ -3213,18 +3302,80 @@
     };
   }
 
-  function friendBirthdayEvent(friend, mo) {
-    return {
-      key: 'friend-' + friend.name, tag: '生日会', date: mo + ' 月', major: false,
-      title: friend.name + ' 过生日',
-      text: '你的' + friend.role + friend.name + '要过生日了。去不去、送什么，都算一次表态。',
-      scene: 'birthday', friend: friend,
-      options: [
+  /** 关系档位：决定生日会出现什么样的情节。 */
+
+  /** 四六级分数：由学业决定，备考会加分；六级比四级难一档。 */
+  function cetScoreFor(monthIndex, level, prep) {
+    var stats = statsBefore(monthIndex);
+    var rnd = monthRng(monthIndex + (level === 6 ? 900 : 800));
+    var base = 330 + stats.study * 20 + (prep ? 40 : 0) + rnd() * 90;
+    if (level === 6) base -= 60;
+    return Math.round(Math.max(250, Math.min(650, base)));
+  }
+
+  function relTier(v) {
+    if (v >= 5) return 3;
+    if (v >= 2) return 2;
+    return 1;
+  }
+
+  var REL_TIER_NAME = { 1: '点头之交', 2: '普通朋友', 3: '铁哥们' };
+
+  function friendBirthdayEvent(friend, mo, monthIndex, year) {
+    var n = state.near;
+    var rel = (n.relations && n.relations[friend.name]) || 0;
+    var tier = relTier(rel);
+
+    // 去年同一个月的关系值 → 判断今年是不是"升级了"
+    var prevRel = null;
+    if (n.relSnap && n.relSnap[monthIndex - 12] && typeof n.relSnap[monthIndex - 12][friend.name] === 'number') {
+      prevRel = n.relSnap[monthIndex - 12][friend.name];
+    }
+    var upgraded = prevRel != null && relTier(prevRel) < tier;
+
+    var head = '';
+    if (upgraded) head = '你们的关系到了「' + REL_TIER_NAME[tier] + '」。';
+
+    var yearTone = '';
+    if (year <= 1) yearTone = '这是你们一起过的第一个生日。';
+    else if (year >= 4) yearTone = '毕业前的最后一个生日，他说以后大概凑不齐了。';
+    else yearTone = '你们已经一起过了' + year + '个生日。';
+
+    var title = friend.name + ' 过生日';
+    var text = '你的' + friend.role + friend.name + '要过生日了。' + yearTone;
+    var options = [];
+
+    if (tier === 1) {
+      // 还不熟：只有轻量选项
+      text = '你的' + friend.role + friend.name + '要过生日了。你们还不算熟。' + yearTone;
+      options = [
+        { key: 'redpack', kind: 'save', label: '发个红包意思一下', sub: '66 元 · 关系 +0.5', cost: 66, pocket: 'relation', rel: 0.5, st: { social: 0.3 }, memory: '给' + friend.name + '发了生日红包' },
+        { key: 'gift', kind: 'relate', label: '挑个小礼物', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + friend.name + '礼物' },
+        { key: 'skip', kind: 'save', label: '装作不知道', sub: '0 元 · 关系 −2', cost: 0, rel: -2, memory: '错过了' + friend.name + '的生日' }
+      ];
+    } else if (tier === 2) {
+      options = [
         { key: 'meal', kind: 'relate', label: '请他吃顿饭', sub: '200 元 · 关系 +2', cost: 200, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '给' + friend.name + '过生日' },
-        { key: 'gift', kind: 'relate', label: '送个礼物', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + friend.name + '礼物' },
+        { key: 'gift', kind: 'relate', label: '送他一直想要的那本书', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + friend.name + '一本书' },
         { key: 'redpack', kind: 'save', label: '发个红包', sub: '66 元 · 关系 +0.5', cost: 66, pocket: 'relation', rel: 0.5 },
-        { key: 'skip', kind: 'save', label: '装作不知道', sub: '0 元 · 关系 −2', cost: 0, rel: -2, st: { social: -1 }, memory: '错过了' + friend.name + '的生日' }
-      ]
+        { key: 'forget', kind: 'save', label: '忘了，第二天才想起来', sub: '0 元 · 关系 −2.5', cost: 0, rel: -2.5, st: { social: -1 }, memory: '忘了' + friend.name + '的生日' }
+      ];
+    } else {
+      // 铁哥们：专属情节
+      text = '你的' + friend.role + friend.name + '要过生日了。' + yearTone + '你们已经很熟，熟到不用太客气。';
+      options = [
+        { key: 'talk', kind: 'relate', label: '喝一场，听他说说心里话', sub: '180 元 · 关系 +2.5 · 社交 +1', cost: 180, pocket: 'relation', rel: 2.5, st: { social: 1, body: -0.3 }, memory: '陪' + friend.name + '喝了一场，听他说了心里话' },
+        { key: 'wish', kind: 'relate', label: '把他念叨过的东西买下来', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation', rel: 2, st: { social: 0.5 }, memory: '把' + friend.name + '念叨的东西买下来了' },
+        { key: 'simple', kind: 'save', label: '就一起吃个食堂', sub: '30 元 · 关系 +1', cost: 30, pocket: 'relation', rel: 1, memory: '和' + friend.name + '在食堂过了生日' }
+      ];
+    }
+
+    if (upgraded) text = head + text;
+
+    return {
+      key: 'friend-' + friend.name, tag: upgraded ? '生日会 · 关系升级' : '生日会',
+      date: mo + ' 月', major: false, title: title, text: text,
+      scene: 'birthday', friend: friend, tier: tier, upgraded: upgraded, options: options
     };
   }
 
@@ -3695,6 +3846,29 @@
     // 通用
     var cost2 = opt.cost || 0;
     if (cost2 > 0) spendCash(cost2, opt.pocket);
+    // 四六级：考试分数与证书
+    if (ev.key === 'cet') {
+      if (key === 'skip') {
+        n.memories.push({ text: '错过了英语' + (ev.level === 4 ? '四级' : '六级') + '报名', y: y, m: mo });
+        if (opt.st) addStats(opt.st);
+        return;
+      }
+      var prep = key === 'take';
+      var score = cetScoreFor(monthIndex, ev.level, prep);
+      var ck = 'cet' + ev.level;
+      n.certs = n.certs || {};
+      if (!n.certs[ck] || score > n.certs[ck]) n.certs[ck] = score;
+      var pass = score >= 425;
+      if (pass && ev.level === 6) n.flags.cet6 = true;
+      if (pass && ev.level === 4) n.flags.cet4 = true;
+      n.events.push({
+        t: '英语' + (ev.level === 4 ? '四级' : '六级') + ' ' + score + ' 分',
+        y: y, m: mo, amt: 0, note: pass ? '过了' : '没过', special: 'cet', chosen: true
+      });
+      n.memories.push({ text: '英语' + (ev.level === 4 ? '四级' : '六级') + '考了 ' + score + ' 分', y: y, m: mo });
+      if (opt.st) addStats(opt.st);
+      return;
+    }
     if (opt.gain) {
       n.cash += opt.gain;
       n.events.push({ t: ev.title + '（收入）', y: y, m: mo, amt: opt.gain, note: '到账', special: ev.key });
@@ -4442,7 +4616,7 @@
       '延期毕业': 'delay', '身体先亮了红灯': 'body-red', '两个人一起往上走': 'both-up',
 
 
-      '保研（带着人脉）': 'baoyan-rel', '保研': 'baoyan', '考研上岸': 'kaoyan',
+      '保研（带着人脉）': 'baoyan-rel', '保研': 'baoyan', '考研上岸': 'kaoyan', '六级这一关': 'cet-block',
 
 
       '两个人一起走': 'together', '先异地试试': 'longdist', '谈过，但没走到最后': 'ended',
@@ -4489,13 +4663,20 @@
     }
 
     // 学业高 + 社交不差：读书这条路走得最顺
-    if (s.study >= 8.5 && s.social >= 6) {
+    if (s.study >= 8.5 && s.social >= 6 && flags.cet6) {
       return pick('保研（带着人脉）',
         '你保研去了另一座城市，导师是朋友介绍的',
         '成绩一直排在前头，关系也没落下。有人替你说了那句话。',
         '十年后：你留在了那座城市，师兄成了合伙人，你们一起开了间小公司。');
     }
-    if (s.study >= 8) {
+    // 学业够，但卡在六级——这是现实里最常见的一种"差一点"
+    if (s.study >= 7.5 && !flags.cet6) {
+      return pick('六级这一关',
+        '你的成绩够保研，但六级没过',
+        '排名在前，老师也愿意要你。最后卡在一条 425 的线上。',
+        '十年后：你偶尔还会想起那次考试。后来你花了很多时间补英语，也算补上了。');
+    }
+    if (s.study >= 8 && flags.cet6) {
       return pick('保研',
         '你去了另一座城市读研',
         '成绩一直排在前面。毕业那天，导师问你愿不愿意直博，你想了想，说再读三年吧。',
