@@ -1054,7 +1054,7 @@
     if (!imgKey) return null;
     var cr = PHOTO_CREDIT[imgKey] || { a: '', l: '' };
     return {
-      src: 'img/' + imgKey + '.jpg',
+      src: 'img/' + imgKey + '.jpg?v=25',
       credit: cr.a ? (cr.a + (cr.l ? ' · ' + cr.l : '')) : ''
     };
   }
@@ -1063,7 +1063,7 @@
     var pic = photoFor(ev, decision);
     if (!pic) return sceneSVG(ev ? ev.key : '');
     return '<figure class="scene-photo">' +
-      '<img src="' + pic.src + '" alt="" loading="lazy" decoding="async" ' +
+      '<img src="' + pic.src + '" alt="" loading="eager" decoding="async" fetchpriority="high" ' +
       'onerror="this.parentNode.classList.add(\'is-missing\')">' +
       (pic.credit ? '<figcaption>' + pic.credit + '</figcaption>' : '') +
       '</figure>';
