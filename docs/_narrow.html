@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  body { margin:0; background:#222; display:flex; gap:8px; padding:8px; }
+  .box { position:relative; }
+  .lbl { position:absolute; top:0; left:0; z-index:9; background:#000; color:#0f0; font:12px monospace; padding:2px 4px; }
+  iframe { border:1px solid #555; display:block; }
+</style></head><body>
+<script>
+const WIDTHS = [390, 430, 480];
+const frames = [];
+for (const w of WIDTHS) {
+  const box = document.createElement('div');
+  box.className = 'box';
+  const lbl = document.createElement('div');
+  lbl.className = 'lbl';
+  lbl.textContent = w + 'px';
+  const f = document.createElement('iframe');
+  f.width = w; f.height = 900; f.src = 'index.html';
+  box.appendChild(lbl); box.appendChild(f);
+  document.body.appendChild(box);
+  frames.push({ w, f });
+}
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const report = [];
+    for (const { w, f } of frames) {
+      const doc = f.contentDocument;
+      if (!doc) { report.push({ w, error: 'no doc' }); continue; }
+      const de = doc.documentElement;
+      const item = { w, scrollW: de.scrollWidth, clientW: de.clientWidth, offenders: [] };
+      const all = doc.querySelectorAll('body *');
+      for (const el of all) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        if (r.right > de.clientWidth + 1) {
+          item.offenders.push({
+            sel: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).filter(Boolean).join('.') : '') + (el.id ? '#' + el.id : ''),
+            right: Math.round(r.right), width: Math.round(r.width)
+          });
+        }
+      }
+      item.offenders = item.offenders.slice(0, 10);
+      report.push(item);
+    }
+    document.body.setAttribute('data-result', JSON.stringify(report));
+  }, 1200);
+});
+</script></body></html>

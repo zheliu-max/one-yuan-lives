@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  body { margin:0; background:#222; padding:8px; }
+  iframe { border:1px solid #555; display:block; }
+</style></head><body>
+<script>
+const SCREENS = ['cover','identity','archive','setup','machine','replay','reveal','ending','report'];
+const SCALES = [1, 1.15, 1.3];   // 模拟系统字体放大
+const results = [];
+const f = document.createElement('iframe');
+f.width = 390; f.height = 844; f.src = 'index.html';
+document.body.appendChild(f);
+
+function inspect(doc) {
+  const de = doc.documentElement;
+  const out = { scrollW: de.scrollWidth, clientW: de.clientWidth, wide: [], inner: [] };
+  for (const el of doc.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const cs = doc.defaultView.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    if (r.right > de.clientWidth + 1) {
+      out.wide.push(el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '') + '#' + (el.id||'') + ' r=' + Math.round(r.right));
+    }
+    if (el.scrollWidth > el.clientWidth + 2 && cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') {
+      out.inner.push((el.tagName.toLowerCase()) + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '') + '#' + (el.id||'') + ' sw=' + el.scrollWidth + '/cw=' + el.clientWidth);
+    }
+  }
+  out.wide = out.wide.slice(0, 6);
+  out.inner = out.inner.slice(0, 6);
+  return out;
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const doc = f.contentDocument;
+    const win = f.contentWindow;
+    for (const scale of SCALES) {
+      doc.documentElement.style.fontSize = (16 * scale) + 'px';
+      doc.body.style.zoom = scale === 1 ? '' : String(scale);   // 近似系统字体放大
+      for (const name of SCREENS) {
+        for (const s of doc.querySelectorAll('.screen')) s.classList.remove('is-active');
+        const target = doc.querySelector('[data-screen="' + name + '"]');
+        if (!target) continue;
+        target.classList.add('is-active');
+        win.scrollTo(0, 0);
+        const r = inspect(doc);
+        if (r.scrollW > r.clientW + 1 || r.wide.length || r.inner.length) {
+          results.push({ scale, screen: name, ...r });
+        }
+      }
+    }
+    document.body.setAttribute('data-result', JSON.stringify(results));
+  }, 1200);
+});
+</script></body></html>
