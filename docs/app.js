@@ -625,6 +625,19 @@
   ];
 
   /** 常驻显示：现金 + 五个口袋，金额滚动 + 变化闪烁。 */
+  function renderFriendCard() {
+    var host = $('#friendCard');
+    if (!host) return;
+    var c = state.near.chars && state.near.chars.xiaowang;
+    if (!c) { host.hidden = true; return; }
+    host.hidden = false;
+    var last = c.log && c.log.length ? c.log[c.log.length - 1].text : '';
+    host.innerHTML = '<p class="fc-title">朋友 · 小王</p>' +
+      '<p class="fc-meta">嘴硬心软 · 讨厌被同情 · 篮球、老电影</p>' +
+      '<p class="fc-row">亲近 <b>' + Math.round(c.closeness * 10) / 10 + '</b> · 信任 <b>' + Math.round(c.trust * 10) / 10 + '</b> · ' + xwTier(c) + '</p>' +
+      (last ? '<p class="fc-last">最近：' + last + '</p>' : '');
+  }
+
   function renderPocketsLive() {
     var host = $('#pocketsLive');
     if (!host) return;
@@ -1202,6 +1215,7 @@
     n.romanceSnap = [];
     n.relSnap = [];
     n.certs = {};
+    n.chars = {};
     n.currentEndingId = null;
     n.counters = {
       months: 0, manual: 0, auto: 0,
@@ -2012,6 +2026,7 @@
     }
   
     renderEcho();
+    renderFriendCard();
     renderPocketsLive();
     checkAchievements();
   }
@@ -3099,6 +3114,84 @@
         };
       }
     },
+    /* ---------- 样板角色：小王 ---------- */
+    {
+      months: [2, 4, 6, 8, 10], priority: 2,
+      when: function (s, m, year) { return year >= 1; },
+      build: function (parts, stats, rnd) {
+        if (rnd() >= 0.55) return null;
+        var c = state.near.chars && state.near.chars.xiaowang;
+        if (c && c.lastAt != null && (state.slider - c.lastAt) < 2) return null;
+        return {
+          key: 'xw-talk', tag: '朋友 · 小王', date: parts.month + ' 月', major: false, scene: 'dorm',
+          title: '熄灯前，小王在打游戏',
+          text: '他戴着耳机，屏幕上一直在输。你想说点什么，又怕打扰。',
+          options: [
+            { key: 'small', kind: 'relate', label: '寒暄一句：「今天打得怎么样」', sub: '安全 · 亲近 +1', cost: 0, st: { social: 0.2 }, memory: '和小王寒暄了几句' },
+            { key: 'deep', kind: 'relate', label: '问他：「你最近是不是不太对劲」', sub: '交心 · 看你们够不够熟', cost: 0, memory: '问小王最近怎么了' },
+            { key: 'cross', kind: 'relate', label: '直接说：「有事别自己扛，我可以帮你」', sub: '越界 · 可能更近，也可能翻脸', cost: 0, memory: '跟小王说了有事我帮你' },
+            { key: 'ball', kind: 'relate', label: '约他明天去打球', sub: '180 元 · 亲近 +2 · 身体 +0.3', cost: 180, pocket: 'relation', st: { body: 0.3 }, memory: '约小王打了场球' }
+          ]
+        };
+      }
+    },
+    {
+      months: [11], priority: 3,
+      when: function (s, m, year) {
+        var c = state.near.chars && state.near.chars.xiaowang;
+        return year === 1 && !(c && c.flags.n1);
+      },
+      build: function (parts) {
+        return {
+          key: 'xw-1', tag: '朋友 · 小王', date: '11 月 · 深夜', major: false, scene: 'dorm',
+          title: '熄灯了，小王还没回',
+          text: '十一点半，他的床是空的。你们宿舍楼十点锁门。',
+          options: [
+            { key: 'wait', kind: 'relate', label: '下楼等他', sub: '0 元 · 亲近 +1.5 · 信任 +0.5', cost: 0, st: { body: -0.3 }, memory: '在楼下等小王回来' },
+            { key: 'msg', kind: 'relate', label: '发消息问一句「到哪了」', sub: '0 元 · 信任 +1', cost: 0, memory: '发消息问小王到哪了' },
+            { key: 'sleep', kind: 'save', label: '不管了，先睡', sub: '0 元', cost: 0, memory: '没等小王就睡了' }
+          ]
+        };
+      }
+    },
+    {
+      months: [5], priority: 3,
+      when: function (s, m, year) {
+        var c = state.near.chars && state.near.chars.xiaowang;
+        return year === 2 && !(c && c.flags.n2);
+      },
+      build: function (parts) {
+        return {
+          key: 'xw-2', tag: '朋友 · 小王', date: '5 月', major: true, scene: 'dorm',
+          title: '小王说他想退学',
+          text: '他挂了两门课，坐在床沿上：「我不想念了，没意思。」',
+          options: [
+            { key: 'talk', kind: 'relate', label: '陪他把话说完', sub: '0 元 · 信任 +2', cost: 0, memory: '陪小王聊了一整晚' },
+            { key: 'tutor', kind: 'invest', label: '帮他补课，一起过', sub: '200 元 · 信任 +1.5 · 学业 +0.5', cost: 200, pocket: 'skill', st: { study: 0.5 }, memory: '帮小王补课' },
+            { key: 'let', kind: 'save', label: '说「你自己想清楚」', sub: '0 元 · 信任 −1', cost: 0, memory: '没劝小王' }
+          ]
+        };
+      }
+    },
+    {
+      months: [4], priority: 4,
+      when: function (s, m, year) {
+        var c = state.near.chars && state.near.chars.xiaowang;
+        return year === 3 && !(c && c.flags.n3);
+      },
+      build: function (parts) {
+        return {
+          key: 'xw-3', tag: '朋友 · 小王', date: '4 月', major: true, scene: 'dorm',
+          title: '小王开口借三千块',
+          text: '他第一次跟你提家里的情况。说完就不看你了：「算了，当我没说。」',
+          options: [
+            { key: 'lend', kind: 'relate', label: '借他 3,000', sub: '3,000 元 · 信任 +3', cost: 3000, pocket: 'freedom', memory: '借给小王 3,000' },
+            { key: 'half', kind: 'relate', label: '借 1,500，剩下一起想办法', sub: '1,500 元 · 信任 +2', cost: 1500, pocket: 'freedom', memory: '借给小王 1,500' },
+            { key: 'stay', kind: 'relate', label: '没钱，但陪你坐一晚上', sub: '0 元 · 信任 +1.5', cost: 0, memory: '没钱但陪小王坐了一晚' }
+          ]
+        };
+      }
+    }
   ];
 
   /** 连续三年寒假都没回家（留校打工那条路走到底）。 */
@@ -3381,6 +3474,44 @@
     var base = 330 + stats.study * 20 + (prep ? 40 : 0) + rnd() * 90;
     if (level === 6) base -= 60;
     return Math.round(Math.max(250, Math.min(650, base)));
+  }
+
+
+  /* ================= 样板角色：小王 ================= */
+  var XW_DEFAULT = { closeness: 2, trust: 1, flags: {}, log: [] };
+
+  function xw() {
+    var n = state.near;
+    n.chars = n.chars || {};
+    if (!n.chars.xiaowang) n.chars.xiaowang = JSON.parse(JSON.stringify(XW_DEFAULT));
+    var c = n.chars.xiaowang;
+    if (!c.flags) c.flags = {};
+    if (!c.log) c.log = [];
+    return c;
+  }
+
+  function xwTier(c) {
+    if (c.trust >= 5) return '能说心里话';
+    if (c.trust >= 3) return '可以交心';
+    if (c.closeness >= 4) return '挺熟的朋友';
+    return '点头之交';
+  }
+
+  function xwTalk(key) {
+    var c = xw();
+    var msg = '';
+    if (key === 'small') { c.closeness += 1; msg = '"还行吧。"他头都没抬。你也没再问。'; }
+    else if (key === 'deep') {
+      if (c.trust >= 3) { c.trust += 2; c.closeness += 1; msg = '他摘了耳机，沉默了一会儿："其实……我有点撑不住了。"'; }
+      else { c.trust = Math.max(0, c.trust - 1); msg = '"没什么。"他把耳机又戴上了。你感觉他把门关上了。'; }
+    } else if (key === 'cross') {
+      if (c.trust >= 5) { c.trust += 3; c.closeness += 2; c.flags.deepTalk = true; msg = '他愣了一下，然后笑了："……好。"那天你们聊到三点。'; }
+      else { c.trust = Math.max(0, c.trust - 2); c.closeness = Math.max(0, c.closeness - 1); msg = '他一下子站起来："我不用你可怜我。"宿舍安静了很久。'; }
+    } else if (key === 'ball') { c.closeness += 2; msg = '球场上他没怎么说话，但最后一场他投进了绝杀，回头冲你笑了一下。'; }
+    c.lastAt = state.slider;
+    c.log.push({ m: state.slider, text: msg });
+    if (c.log.length > 6) c.log.shift();
+    return msg;
   }
 
   function relTier(v) {
@@ -3724,7 +3855,7 @@
   function snapshotChanges(a, b) {
     var out = [];
     function push(label, from, to, unit) {
-      var d = Math.round((to - from) * 10) / 10;
+      var d = Math.round(((to == null ? 0 : to) - (from == null ? 0 : from)) * 10) / 10;
       if (Math.abs(d) < 0.05) return;
       out.push({ label: label, v: d, unit: unit || '' });
     }
@@ -3740,6 +3871,8 @@
     push('身体', a.body, b.body, '');
     push('关系', a.rel, b.rel, '');
     push('好感', a.love, b.love, '');
+    push('亲近', a.xwC, b.xwC, '');
+    push('信任', a.xwT, b.xwT, '');
     return out;
   }
 
@@ -3934,6 +4067,31 @@
     // 通用
     var cost2 = opt.cost || 0;
     if (cost2 > 0) spendCash(cost2, opt.pocket);
+    // 小王：亲近与信任两条线
+    if (ev.key && ev.key.indexOf('xw-') === 0) {
+      var __c = xw();
+      var __msg = '';
+      if (ev.key === 'xw-talk') { __msg = xwTalk(key); }
+      else {
+        if (key === 'wait') { __c.closeness += 1.5; __c.trust += 0.5; __msg = '他十一点五十才回来，看见你站在楼下，愣了一下。'; }
+        else if (key === 'msg') { __c.trust += 1; __msg = '"马上到。"他回得很快。'; }
+        else if (key === 'sleep') { __msg = '你翻了个身。第二天他也没提。'; }
+        else if (key === 'talk') { __c.trust += 2; __c.closeness += 1; __msg = '他说到一半哭了。你递了纸巾，没说话。'; }
+        else if (key === 'tutor') { __c.trust += 1.5; __c.closeness += 1; __msg = '你们在自习室待到闭馆。他最后过了。'; }
+        else if (key === 'let') { __c.trust = Math.max(0, __c.trust - 1); __msg = '"行吧。"他躺下了。'; }
+        else if (key === 'lend') { __c.trust += 3; __c.closeness += 1; __msg = '他没说谢谢，但第二天你的水杯被洗干净了。'; }
+        else if (key === 'half') { __c.trust += 2; __c.closeness += 1; __msg = '"一半也行。"他声音有点抖。'; }
+        else if (key === 'stay') { __c.trust += 1.5; __msg = '你们在楼道坐到两点。他没有再提钱。'; }
+        __c.flags['n' + (ev.key === 'xw-1' ? 1 : ev.key === 'xw-2' ? 2 : 3)] = true;
+        __c.lastAt = monthIndex;
+        __c.log.push({ m: monthIndex, text: __msg });
+        if (__c.log.length > 6) __c.log.shift();
+      }
+      if (opt.st) addStats(opt.st);
+      n.memories.push({ text: __msg.slice(0, 24), y: y, m: mo });
+      return;
+    }
+
     // 四六级：考试分数与证书
     if (ev.key === 'cet') {
       if (key === 'skip') {

@@ -2096,3 +2096,25 @@ body.codex-open { overflow: hidden; }
   line-height: 1.65;
   color: #857868;
 }
+
+
+/* 朋友卡（样板：小王） */
+.friend-card {
+  margin-top: 10px;
+  padding: 10px 11px;
+  border: 1px solid rgba(201, 162, 39, .25);
+  border-radius: 4px;
+  background: rgba(201, 162, 39, .05);
+  text-align: left;
+}
+.friend-card[hidden] { display: none; }
+.fc-title {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  color: #f0d98a;
+  font-family: "Songti SC", STSong, serif;
+}
+.fc-meta { margin: 0 0 5px; font-size: 10.5px; color: #857868; line-height: 1.5; }
+.fc-row { margin: 0 0 4px; font-size: 11.5px; color: #d8cdb9; }
+.fc-row b { color: #ece3d4; font-variant-numeric: tabular-nums; }
+.fc-last { margin: 0; font-size: 10.5px; color: #a2957f; line-height: 1.55; }

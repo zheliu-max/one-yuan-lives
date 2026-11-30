@@ -351,3 +351,15 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('宿管称呼随性别', js.includes('function dormKeeper') && js.includes('宿管阿姨'))
   check('恋爱对象按性别分池', js.includes('FEMALE_NAMES') && js.includes('MALE_NAMES') && js.includes("state.gender === 'male' ? FEMALE_NAMES"))
 }
+
+
+// v18：样板角色（小王）
+{
+  check('角色状态容器', js.includes('function xw()') && js.includes('n.chars = {}'))
+  check('亲近/信任两条线', js.includes('closeness') && js.includes('trust') && js.includes('function xwTier'))
+  check('同一句话按信任度分结果', js.includes('function xwTalk') && js.includes("c.trust >= 3") && js.includes("c.trust >= 5"))
+  check('小王有三个剧情点', js.includes("key: 'xw-1'") && js.includes("key: 'xw-2'") && js.includes("key: 'xw-3'"))
+  check('可主动约人', js.includes("key: 'ball'"))
+  check('朋友卡 UI', html.includes('id="friendCard"') && css.includes('.friend-card'))
+  check('快照带亲近/信任', js.includes('xwC:') && js.includes("push('亲近'"))
+}
