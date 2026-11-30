@@ -284,3 +284,16 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('每局计数器', js.includes('function updateCounters'))
   check('结局写入图鉴', js.includes('unlockEnding(__path.id)'))
 }
+
+// v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）
+{
+  check('支出规划是纯函数', js.includes('function planSpend') && js.includes('plan.short = rest'))
+  check('支付顺序：现金→对应袋→钱袋→其它→应急金', js.indexOf("take(preferPocket)") < js.indexOf("take('money')") && js.indexOf("take('money')") < js.indexOf("if (preferPocket !== 'freedom') take('freedom')"))
+  check('事故类走应急备用金', js.includes("spendCash(cost, 'freedom')") && js.includes("spendCash(1200, 'freedom')"))
+  check('旅行/演出走经历袋', js.includes("spendCash(cost, 'memory')") && js.includes("spendCash(price, 'memory')"))
+  check('通用事件用选项自带口袋', js.includes('spendCash(cost2, opt.pocket)'))
+  check('常驻五口袋条', html.includes('id="pocketsLive"') && css.includes('.pockets-live') && js.includes('function renderPocketsLive'))
+  check('选项支出预览', js.includes('function payHintFor') && css.includes('.pay-hint'))
+  check('动用应急金需确认', html.includes('id="payConfirm"') && js.includes('function askPayConfirm') && css.includes('.pay-confirm'))
+  check('口袋金额变化有反馈', css.includes('.pk.is-down') && css.includes('.pk.is-up'))
+}

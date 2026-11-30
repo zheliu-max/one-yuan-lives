@@ -587,6 +587,82 @@
   }
 
 
+
+  /* ---------- 支出由谁出：预览 / 常驻口袋条 / 应急金确认 ---------- */
+
+  function payPartsText(plan) {
+    var segs = [];
+    if (plan.cash > 0) segs.push('现金 ' + fmtMoney(plan.cash));
+    Object.keys(plan.pockets).forEach(function (k) {
+      segs.push((POCKET_LABEL[k] || k) + ' ' + fmtMoney(plan.pockets[k]));
+    });
+    if (plan.freedom > 0) segs.push('应急备用金 ' + fmtMoney(plan.freedom));
+    return segs.join(' + ');
+  }
+
+  /** 选项下方的小字：现金不够时说明会从哪些口袋出。 */
+  function payHintFor(o) {
+    var cost = (o && o.cost) || 0;
+    if (!cost) return '';
+    var plan = planSpend(cost, o.pocket);
+    if (plan.cash >= cost) return '';
+    var txt = '现金不够：' + payPartsText(plan);
+    if (plan.short > 0) txt += ' · 还差 ' + fmtMoney(plan.short) + '（超支）';
+    return '<small class="pay-hint">' + txt + '</small>';
+  }
+
+  var pocketsPrev = null;
+
+  /** 常驻显示：现金 + 五个口袋，金额变化时闪一下。 */
+  function renderPocketsLive() {
+    var host = $('#pocketsLive');
+    if (!host) return;
+    var n = state.near;
+    var items = [
+      { k: 'cash', label: '现金', v: Math.round(n.cash), cls: 'cash' },
+      { k: 'money', label: '钱袋', v: Math.round(n.money), cls: 'money' },
+      { k: 'skill', label: '能力', v: Math.round(n.skill), cls: 'skill' },
+      { k: 'memory', label: '经历', v: Math.round(n.memory), cls: 'memory' },
+      { k: 'relation', label: '关系', v: Math.round(n.relation), cls: 'relation' },
+      { k: 'freedom', label: '应急', v: Math.round(n.freedom), cls: 'freedom' }
+    ];
+    var prev = pocketsPrev || {};
+    host.innerHTML = items.map(function (it) {
+      var old = prev[it.k];
+      var delta = old == null ? 0 : it.v - old;
+      var flash = delta < 0 ? ' is-down' : (delta > 0 ? ' is-up' : '');
+      return '<span class="pk ' + it.cls + flash + '">' +
+        '<em>' + it.label + '</em><b>' + fmtMoney(it.v) + '</b></span>';
+    }).join('');
+    var next = {};
+    items.forEach(function (it) { next[it.k] = it.v; });
+    pocketsPrev = next;
+  }
+
+  /** 动用应急备用金前的确认。 */
+  function askPayConfirm(plan, onYes) {
+    var el = $('#payConfirm');
+    if (!el) { onYes(); return; }
+    var txt = $('#payConfirmText');
+    if (txt) {
+      txt.innerHTML = '这笔支出需要动用应急备用金 <b>' + fmtMoney(plan.freedom) + '</b>。' +
+        '<br><span class="pc-detail">' + payPartsText(plan) + '</span>';
+    }
+    el.hidden = false;
+    var yes = $('#payConfirmYes');
+    var no = $('#payConfirmNo');
+    function cleanup() {
+      el.hidden = true;
+      yes.removeEventListener('click', onYesFn);
+      no.removeEventListener('click', onNoFn);
+    }
+    function onYesFn() { cleanup(); onYes(); }
+    function onNoFn() { cleanup(); }
+    yes.addEventListener('click', onYesFn);
+    no.addEventListener('click', onNoFn);
+    if (no) no.focus();
+  }
+
   function relMaxOf(relations) {
     var vals = Object.keys(relations || {}).map(function (k) { return relations[k]; });
     return vals.length ? Math.max.apply(null, vals) : 0;
@@ -1600,9 +1676,9 @@
         html += ev.options.map(function (o) {
           var badge = o.kind ? '<span class="opt-kind ' + o.kind + '">' + (OPT_TAGS[o.kind] || '') + '</span>' : '';
           return '<button class="mini-btn' + (o.key === 'skip' ? ' no' : '') + '" data-ev="' + o.key + '">' +
-            '<b>' + badge + o.label + '</b>' + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</button>';
+            '<b>' + badge + o.label + '</b>' + (o.sub ? '<small>' + o.sub + '</small>' : '') + payHintFor(o) + '</button>';
         }).join('');
-        html += '<p class="comp-hint">这笔钱从本月闲钱里出，选完再看还剩多少。</p>';
+        html += '<p class="comp-hint">生活费先出，不够再动对应的口袋；应急备用金会单独问你。</p>';
         evBody.innerHTML = html;
       }
     } else {
@@ -1807,6 +1883,7 @@
       card.classList.add('flip-in');
     }
   
+    renderPocketsLive();
     checkAchievements();
   }
 
@@ -3252,11 +3329,11 @@
     var n = state.near;
     var parts = monthParts(monthIndex);
     var cost = opt.cost || 0;
-    if (cost > 0) spendCash(cost);
+    if (cost > 0) spendCash(cost, 'freedom');
     // 赌一把：输了再亏 1,200
     if (typeof opt.gamble === 'number') {
       if (accidentRng(monthIndex + 500)() > opt.gamble) {
-        spendCash(1200);
+        spendCash(1200, 'freedom');
         cost += 1200;
       }
     }
@@ -3293,19 +3370,68 @@
    * 事件花销从"这个月的现金"里出——因为事件发生在分配之前。
    * 现金不够时依次动用手边口袋；仍然不够就记为超支（负现金）。
    */
-  function spendCash(amount) {
+  var POCKET_LABEL = {
+    money: '钱袋', skill: '能力袋', memory: '经历袋', relation: '关系袋', freedom: '应急备用金'
+  };
+
+  /**
+   * 规划一笔支出从哪来（纯函数，保证回放确定）：
+   *   现金 → 对应类别口袋 → 钱袋 → 其它口袋 → 应急备用金 → 超支
+   * 事故类支出可以把"对应口袋"指定为应急备用金（这才是它该用的地方）。
+   */
+  function planSpend(amount, preferPocket) {
     var n = state.near;
-    if (!amount) return;
-    if (n.cash >= amount) { n.cash -= amount; return; }
-    var rest = amount - Math.max(0, n.cash);
-    n.cash = 0;
-    var order = ['freedom', 'memory', 'relation', 'skill', 'money'];
-    for (var i = 0; i < order.length && rest > 0; i++) {
-      var take = Math.min(n[order[i]], rest);
-      n[order[i]] -= take;
-      rest -= take;
+    var plan = { cash: 0, pockets: {}, freedom: 0, short: 0, amount: amount || 0 };
+    var rest = Math.max(0, amount || 0);
+    if (!rest) return plan;
+
+    var fromCash = Math.min(Math.max(0, n.cash), rest);
+    plan.cash = fromCash;
+    rest -= fromCash;
+
+    function take(k) {
+      if (rest <= 0 || !k) return;
+      var avail = Math.max(0, n[k] || 0);
+      if (k === 'freedom') {
+        var tf = Math.min(avail, rest);
+        if (tf > 0) { plan.freedom += tf; rest -= tf; }
+        return;
+      }
+      var t = Math.min(avail, rest);
+      if (t > 0) { plan.pockets[k] = (plan.pockets[k] || 0) + t; rest -= t; }
     }
-    if (rest > 0) n.cash -= rest;   // 超支
+
+    // 1) 对应类别口袋（事故类直接走应急金）
+    if (preferPocket === 'freedom') take('freedom');
+    else take(preferPocket);
+
+    // 2) 钱袋（纯储蓄）
+    take('money');
+
+    // 3) 其它口袋（经历 → 关系 → 能力）
+    ['memory', 'relation', 'skill'].forEach(function (k) {
+      if (k !== preferPocket) take(k);
+    });
+
+    // 4) 应急备用金垫底（挪用需玩家确认）
+    if (preferPocket !== 'freedom') take('freedom');
+
+    plan.short = rest;
+    return plan;
+  }
+
+  /** 按规划真正扣钱，并记下这次支出结构供界面展示。 */
+  function spendCash(amount, preferPocket) {
+    var n = state.near;
+    var plan = planSpend(amount, preferPocket);
+    if (plan.cash > 0) n.cash -= plan.cash;
+    Object.keys(plan.pockets).forEach(function (k) {
+      n[k] = Math.max(0, n[k] - plan.pockets[k]);
+    });
+    if (plan.freedom > 0) n.freedom = Math.max(0, n.freedom - plan.freedom);
+    if (plan.short > 0) n.cash -= plan.short;
+    n.lastPay = plan;
+    return plan;
   }
 
   /** 应用一次事件选择（回放时也走这里，保证确定性）。 */
@@ -3326,10 +3452,10 @@
       var fake = ev.scalper && ev.scalper.fake;
       var price = (extra && extra.basePrice ? extra.basePrice : 680) + (ev.scalper ? ev.scalper.extra : 300);
       if (fake) {
-        spendCash(price);
+        spendCash(price, 'memory');
         n.events.push({ t: '买到了假票', y: y, m: mo, amt: -price, note: '报警也追不回来', special: 'concert', chosen: true });
       } else {
-        spendCash(price);
+        spendCash(price, 'memory');
         n.events.push({ t: '看了' + ev.artist.name, y: y, m: mo, amt: -price, note: '黄牛加价', special: 'concert', chosen: true });
         n.memories.push({ text: '看了' + ev.artist.name, y: y, m: mo });
       }
@@ -3342,7 +3468,7 @@
       (ev.companions || []).forEach(function (c) { if (c.key === (extra && extra.companion)) comp = c; });
       if (!comp) comp = (ev.companions || [])[0] || { key: 'solo', name: '一个人', factor: 1, romance: false };
       var cost = Math.round(opt.cost * comp.factor / 10) * 10;
-      if (cost > 0) spendCash(cost);
+      if (cost > 0) spendCash(cost, 'memory');
       n.events.push({
         t: opt.place === '哪也不去' ? '暑假留在家里' : '去了' + opt.place,
         y: y, m: mo, amt: -cost, note: comp.name, special: 'summer', chosen: cost > 0
@@ -3354,7 +3480,7 @@
 
     // 通用
     var cost2 = opt.cost || 0;
-    if (cost2 > 0) spendCash(cost2);
+    if (cost2 > 0) spendCash(cost2, opt.pocket);
     if (opt.gain) {
       n.cash += opt.gain;
       n.events.push({ t: ev.title + '（收入）', y: y, m: mo, amt: opt.gain, note: '到账', special: ev.key });
@@ -4967,7 +5093,18 @@
         var ev = eventFor(state.slider);
         var extra = { companion: travelCompanion };
         if (evBtn.getAttribute('data-base')) extra.basePrice = Number(evBtn.getAttribute('data-base'));
-        decideEvent(evBtn.getAttribute('data-ev'), extra);
+      var evKey = evBtn.getAttribute('data-ev');
+      var evOpt = ((ev && ev.options) || []).filter(function (o) { return o.key === evKey; })[0];
+      var evCost = eventCostFor(state.slider, { eventChoice: evKey, companion: extra.companion, basePrice: extra.basePrice });
+      if (!evCost && evOpt && evOpt.cost) evCost = evOpt.cost;
+      if (evCost > 0) {
+        var planNow = planSpend(evCost, evOpt ? evOpt.pocket : null);
+        if (planNow.freedom > 0) {
+          askPayConfirm(planNow, function () { decideEvent(evKey, extra); });
+          return;
+        }
+      }
+      decideEvent(evKey, extra);
         return;
       }
 

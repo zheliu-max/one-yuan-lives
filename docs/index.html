@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -228,6 +228,8 @@
         </div>
 
         <div class="stat-strip" id="statStrip"></div>
+
+    <div class="pockets-live" id="pocketsLive" aria-label="现金与五个口袋"></div>
 
         <div class="special" id="specialCard" hidden>
           <div class="special-scene" id="specialScene" aria-hidden="true"></div>
@@ -452,6 +454,19 @@
   </section>
 </main>
 
+  <!-- 动用应急金前的确认 -->
+  <div class="pay-confirm" id="payConfirm" hidden role="dialog" aria-modal="true" aria-label="确认动用应急备用金">
+    <div class="pay-confirm-panel">
+      <p class="pay-confirm-kicker">这一笔钱不太一样</p>
+      <p class="pay-confirm-text" id="payConfirmText"></p>
+      <p class="pay-confirm-note">应急备用金是留给意外的。用掉它，之后真正出事就没有缓冲了。</p>
+      <div class="pay-confirm-actions">
+        <button class="btn btn-ghost" id="payConfirmNo">算了，换个选择</button>
+        <button class="btn" id="payConfirmYes">还是用</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 人生档案：成就墙 + 结局图鉴 -->
   <div class="codex" id="codex" hidden role="dialog" aria-modal="true" aria-label="人生档案">
     <div class="codex-panel" id="codexPanel">
@@ -472,8 +487,8 @@
 
 
 
-<script src="data/prices.js?v=17"></script>
-<script src="data/achievements.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="data/prices.js?v=18"></script>
+<script src="data/achievements.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
