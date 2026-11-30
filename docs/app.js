@@ -155,6 +155,16 @@
   function blankStats() { return { study: 3, social: 3, exp: 3, body: 5 }; }
 
   /** 进入某个月之前的状态快照（保证事件生成与回放确定）。 */
+  function relMaxOf(relations) {
+    var vals = Object.keys(relations || {}).map(function (k) { return relations[k]; });
+    return vals.length ? Math.max.apply(null, vals) : 0;
+  }
+
+  function relTotalOf(relations) {
+    var vals = Object.keys(relations || {}).map(function (k) { return relations[k]; });
+    return vals.reduce(function (a, b) { return a + b; }, 0);
+  }
+
   function statsBefore(monthIndex) {
     var n = state.near;
     if (n.statsAtMonth && n.statsAtMonth[monthIndex]) return n.statsAtMonth[monthIndex];
@@ -563,7 +573,10 @@
       // 记录"进入这个月之前"的状态标记（意外触发率要用它，且不能被本月结果污染）
       n.flagsAtMonth[m] = {};
       for (var fk in n.flags) { if (n.flags[fk]) n.flagsAtMonth[m][fk] = true; }
-      n.statsAtMonth[m] = { study: n.stats.study, social: n.stats.social, exp: n.stats.exp, body: n.stats.body };
+      n.statsAtMonth[m] = {
+        study: n.stats.study, social: n.stats.social, exp: n.stats.exp, body: n.stats.body,
+        relMax: relMaxOf(n.relations), relTotal: relTotalOf(n.relations), relCount: Object.keys(n.relations || {}).length
+      };
       advanceNearMonth(m, rnd);
       var d = n.decisions[m];
       // 顺序很重要：先经历事件（花掉的钱从现金扣），再分配剩下的闲钱
@@ -2373,10 +2386,45 @@
     }
   ];
 
+  /* ---------- 关系门槛（用关系聚合值判定） ---------- */
+  var REL_THRESHOLD_EVENTS = [
+    {
+      stat: 'relMax', test: function (v) { return v >= 6; },
+      build: function (parts) {
+        return {
+          key: 'th-rel-best', tag: '关系 · 过硬', date: parts.month + ' 月', major: true, scene: 'birthday',
+          title: '他把你当自己人',
+          text: '关系最好的那个朋友喝多了，说：以后你要是有事，跟我说一声。',
+          options: [
+            { key: 'promise', kind: 'relate', label: '认真应下，也请他记着这句', sub: '0 元 · 关系 +2 · 社交 +1', cost: 0, rel: 2, st: { social: 1 }, memory: '和最好的朋友约定互相照应' },
+            { key: 'meal', kind: 'relate', label: '第二天请他吃顿饭', sub: '200 元 · 关系 +1.5', cost: 200, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '第二天请朋友吃了饭' },
+            { key: 'joke', kind: 'save', label: '当玩笑听过就算了', sub: '0 元 · 关系 −1', cost: 0, rel: -1, memory: '把朋友那句话当玩笑' }
+          ]
+        };
+      }
+    },
+    {
+      stat: 'relTotal', test: function (v) { return v <= 1; },
+      build: function (parts) {
+        return {
+          key: 'th-rel-cold', tag: '关系 · 点头之交', date: parts.month + ' 月', major: true, scene: 'dorm',
+          title: '你把他们都处成了点头之交',
+          text: '翻了一圈通讯录，想找个人说说话，发现没有一个能直接拨出去。',
+          options: [
+            { key: 'reach', kind: 'relate', label: '挑一个，主动约出来', sub: '120 元 · 关系 +2 · 社交 +1', cost: 120, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '主动约了老朋友出来' },
+            { key: 'family', kind: 'relate', label: '给家里打个电话', sub: '0 元 · 关系 +1 · 身体 +0.5', cost: 0, rel: 1, st: { body: 0.5 }, memory: '给家里打了个长电话' },
+            { key: 'alone', kind: 'save', label: '把手机放下，一个人待着', sub: '0 元 · 社交 −0.5', cost: 0, st: { social: -0.5 }, memory: '一个人待着没找人说话' }
+          ]
+        };
+      }
+    }
+  ];
+
   /** 这个月有没有"刚跨过门槛"的特殊事件。 */
   function thresholdEventFor(monthIndex, parts) {
-    for (var i = 0; i < THRESHOLD_EVENTS.length; i++) {
-      var t = THRESHOLD_EVENTS[i];
+    var all = THRESHOLD_EVENTS.concat(REL_THRESHOLD_EVENTS);
+    for (var i = 0; i < all.length; i++) {
+      var t = all[i];
       if (statCrossed(monthIndex, t.stat, t.test)) return t.build(parts);
     }
     return null;
@@ -3410,54 +3458,90 @@
     var s = state.near.stats || blankStats();
     var n = state.near;
     var flags = n.flags || {};
+    var total = nearPocketTotal();
+    var friends = n.relations || {};
+    var bestFriend = Object.keys(friends).sort(function (x, y) { return friends[y] - friends[x]; })[0];
+    var relTotal = relTotalOf(friends);
+    var romance = n.romance;
 
+    function pick(tag, title, text, later) {
+      return { tag: tag, title: title, text: text, later: later };
+    }
+
+    // 硬约束优先：健康和延期是"现实先落下来"的那两件事
     if (flags.delay) {
-      return {
-        tag: '延期毕业',
-        title: '你比同届晚了半年才拿到毕业证',
-        text: '那门课一直拖着没修。七年的账本最后少了一个月，但账面上看不出来。'
-      };
-    }
-    if (s.study >= 8) {
-      return {
-        tag: '保研',
-        title: '你去了另一座城市读研',
-        text: '成绩一直排在前面。毕业那天，导师问你愿不愿意直博，你想了想，说再读三年吧。'
-      };
-    }
-    if (s.study >= 6.5) {
-      return {
-        tag: '考研上岸',
-        title: '你把那半年交给了图书馆',
-        text: '初试过了，复试也过了。录取通知来的时候，你在出租屋里自己煮了碗面。'
-      };
-    }
-    if (s.exp >= 7) {
-      return {
-        tag: '直接工作',
-        title: '你没再读书，直接进了社会',
-        text: '简历上写满了去过的地方、做过的事。面试官说，你比同龄人更知道钱难挣。'
-      };
+      return pick('延期毕业',
+        '你比同届晚了半年才拿到毕业证',
+        '那门课一直拖着没修。七年的账本最后少了一个月，但账面上看不出来。',
+        '十年后：你比同届晚半年入职，起点低了一级，花了三年才追上。');
     }
     if (s.body <= 2) {
-      return {
-        tag: '身体先亮了红灯',
-        title: '你在毕业前住了一次院',
-        text: '那些通宵、那些硬扛，最后都记在了体检报告上。钱还在，身体先欠了账。'
-      };
+      return pick('身体先亮了红灯',
+        '你在毕业前住了一次院',
+        '那些通宵、那些硬扛，最后都记在了体检报告上。钱还在，身体先欠了账。',
+        '十年后：你把"早睡"写进了日程表，体检报告成了你每年最紧张的一张纸。');
     }
-    if (s.social >= 7.5) {
-      return {
-        tag: '人脉很厚',
-        title: '毕业时有一群人送你',
-        text: '你不太会存钱，但谁有事都会想到你。很多年后你才发现，这也是一种资产。'
-      };
+
+    // 学业高 + 社交不差：读书这条路走得最顺
+    if (s.study >= 8.5 && s.social >= 6) {
+      return pick('保研（带着人脉）',
+        '你保研去了另一座城市，导师是朋友介绍的',
+        '成绩一直排在前头，关系也没落下。有人替你说了那句话。',
+        '十年后：你留在了那座城市，师兄成了合伙人，你们一起开了间小公司。');
     }
-    return {
-      tag: '普通地毕业',
-      title: '你和大多数同学一样，按时毕业',
-      text: '没有特别高的成绩，也没有特别糟的运气。这已经比很多人好。'
-    };
+    if (s.study >= 8) {
+      return pick('保研',
+        '你去了另一座城市读研',
+        '成绩一直排在前面。毕业那天，导师问你愿不愿意直博，你想了想，说再读三年吧。',
+        '十年后：你在实验室里带自己的学生，偶尔想起当年那 84 次选择。');
+    }
+    if (s.study >= 6.5) {
+      return pick('考研上岸',
+        '你把那半年交给了图书馆',
+        '初试过了，复试也过了。录取通知来的时候，你在出租屋里自己煮了碗面。',
+        '十年后：你在一线城市做着不算热爱但很稳定的工作，每年回一次南京。');
+    }
+
+    // 恋爱线收束
+    if (romance && relTotal >= 6) {
+      return pick('两个人一起走',
+        '毕业时你们决定去同一座城市',
+        '（' + (romance.name || '那个人') + '）你们算了一晚上房租和通勤，最后选了一个中间点。',
+        '十年后：你们还在那座城市，房东换了三个，家没换。');
+    }
+
+    // 经历极厚：走出去的那条路
+    if (s.exp >= 8) {
+      return pick('一直在路上',
+        '你没急着安定下来',
+        '简历上写满了去过的地方和做过的事。有人问你为什么不找份稳定的工作。',
+        '十年后：你靠写东西和接项目活着，收入不稳，但从没后悔过。');
+    }
+    if (s.exp >= 7) {
+      return pick('直接工作',
+        '你没再读书，直接进了社会',
+        '简历上写满了去过的地方、做过的事。面试官说，你比同龄人更知道钱难挣。',
+        '十年后：你在一家公司做到了中层，出差时会特意多留半天走走。');
+    }
+
+    // 钱与关系：两条容易被忽略的路
+    if (total >= 40000) {
+      return pick('带着第一桶金',
+        '毕业时你手上有一笔钱',
+        '不多，但那是七年里一个月一个月攒下来的。你决定先不动它。',
+        '十年后：那笔钱变成了首付的一部分。你偶尔会想，如果当年多花一点会怎样。');
+    }
+    if (s.social >= 8) {
+      return pick('人脉很厚',
+        '毕业时有一群人送你',
+        '你不太会存钱，但谁有事都会想到你。很多年后你才发现，这也是一种资产。',
+        '十年后：你换了三份工作，两份是朋友介绍的。');
+    }
+
+    return pick('普通地毕业',
+      '你和大多数同学一样，按时毕业',
+      '没有特别高的成绩，也没有特别糟的运气。这已经比很多人好。',
+      '十年后：你有了一份普通的工作、一间租来的房子，和几个还能约出来的朋友。');
   }
 
   function renderEnding() {
@@ -3496,6 +3580,11 @@
       $('#lifeTag').textContent = path.tag;
       $('#lifeTitle').textContent = path.title;
       $('#lifeText').textContent = path.text;
+      var laterEl = $('#lifeLater');
+      if (laterEl) {
+        laterEl.textContent = path.later || '';
+        laterEl.hidden = !path.later;
+      }
       var s2 = state.near.stats || blankStats();
       $('#lifeStats').textContent = '学业 ' + s2.study.toFixed(1) +
         ' · 社交 ' + s2.social.toFixed(1) +

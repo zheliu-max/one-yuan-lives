@@ -1000,6 +1000,14 @@ input:focus-visible,
   line-height: 1.75;
   color: var(--ink-soft);
 }
+.life-later {
+  margin: 0 0 9px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(201, 162, 39, .28);
+  font-size: 12px;
+  line-height: 1.75;
+  color: #a2957f;
+}
 .life-stats {
   margin: 0;
   padding-top: 8px;

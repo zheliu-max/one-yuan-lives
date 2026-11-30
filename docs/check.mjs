@@ -242,3 +242,14 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
     js.includes(`stat: '${k}', test: function (v) { return v <=`)))
   check('门槛事件在事件池之前判定', js.indexOf('thresholdEventFor(m, parts)') < js.indexOf('tryBuildGroup(candsFor'))
 }
+
+// v10：关系门槛 + 结局分岔
+{
+  check('关系门槛事件存在', js.includes('REL_THRESHOLD_EVENTS') && js.includes("key: 'th-rel-best'") && js.includes("key: 'th-rel-cold'"))
+  check('关系聚合进入快照', js.includes('relMaxOf') && js.includes('relTotalOf') && js.includes('relMax:'))
+  check('门槛遍历包含关系', js.includes('THRESHOLD_EVENTS.concat(REL_THRESHOLD_EVENTS)'))
+  const branches = (js.match(/return pick\(/g) || []).length
+  check('结局分支 ≥ 10', branches >= 10, `实际 ${branches}`)
+  check('结局有"十年后"', js.includes('path.later') && html.includes('id="lifeLater"') && css.includes('.life-later'))
+  check('结局按恋爱/钱/关系分岔', js.includes('romance && relTotal') && js.includes('total >= 40000') && js.includes('s.social >= 8'))
+}
