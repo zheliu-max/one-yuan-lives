@@ -874,6 +874,14 @@
   /* ---------- 事件照片：真实场景 ---------- */
 
   /** 事件 → 照片。旅行按选中的目的地切换。 */
+  // 同一场景可以有 2–3 张图，按事件+月份哈希轮换（回放一致）
+  var PHOTO_FAMILY = {
+    birthday: ['birthday', 'birthday-b', 'birthday-c'],
+    campus: ['campus', 'campus-b'],
+    dorm: ['dorm', 'dorm-b'],
+    library: ['library', 'library-b']
+  };
+
   var EVENT_PHOTO = {
     'winter-home': 'station', 'callback-home': 'station',
     'lucky-money': 'redpacket',
@@ -933,6 +941,11 @@
   };
 
   var PHOTO_CREDIT = {
+    'birthday-b': { a: 'Ed g2s', l: 'CC BY-SA 3.0' },
+    'birthday-c': { a: 'Tony Alter', l: 'CC BY 2.0' },
+    'campus-b': { a: 'Douglas P. Perkins', l: 'CC BY-SA 3.0' },
+    'dorm-b': { a: 'benuski', l: 'CC BY-SA 2.0' },
+    'library-b': { a: 'Bbfd', l: 'CC BY-SA 4.0' },
     qixia: { a: 'Haha169', l: 'CC BY-SA 4.0' },
     yangzhou: { a: 'Amarespeco', l: 'CC BY-SA 4.0' },
     chengdu: { a: 'CEphoto, Uwe Aranas', l: 'CC BY-SA 3.0' },
@@ -956,6 +969,23 @@
   };
 
   /** 取这个事件该显示的照片（含署名信息）；没有就返回 null，回落到线稿母题。 */
+  /** 稳定哈希：同一事件同一个月永远选到同一张图。 */
+  function photoHash(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+
+  /** 从场景族里挑一张：数组就按哈希轮换，字符串原样返回。 */
+  function pickPhotoVariant(family, seed) {
+    var raw = EVENT_PHOTO[family];
+    if (!raw) return null;
+    var pool = PHOTO_FAMILY[raw] || (Object.prototype.toString.call(raw) === '[object Array]' ? raw : [raw]);
+    if (!pool.length) return null;
+    var h = photoHash((seed || family) + ':' + state.slider);
+    return pool[h % pool.length];
+  }
+
   function photoFor(ev, decision) {
     if (!ev) return null;
     var imgKey = null;
@@ -967,9 +997,9 @@
         imgKey = firstPaid ? TRAVEL_PHOTO[firstPaid.key] : null;
       }
     } else if (ev.key.indexOf('friend-') === 0) {
-      imgKey = 'birthday';
+      imgKey = pickPhotoVariant('birthday', ev.key);
     } else {
-      imgKey = EVENT_PHOTO[ev.key] || null;
+      imgKey = pickPhotoVariant(ev.key, ev.key);
     }
     if (!imgKey) return null;
     var cr = PHOTO_CREDIT[imgKey] || { a: '', l: '' };

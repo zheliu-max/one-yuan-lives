@@ -27,3 +27,8 @@
 | `yangzhou.jpg` | Slender West Lake 2017.jpg | Amarespeco | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Slender_West_Lake_2017.jpg |
 
 许可说明：Public domain / CC0 可自由使用；CC BY 需署名；CC BY-SA 需署名并以相同方式共享。
+| `birthday-b.jpg` | Birthday candles.jpg | Ed g2s | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Birthday_candles.jpg |
+| `birthday-c.jpg` | Singing "Happy Birthday" (3865979069).jpg | Tony Alter | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Singing_%22Happy_Birthday%22_(3865979069).jpg |
+| `campus-b.jpg` | Sports ground at Musashino University.jpg | Douglas P. Perkins | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sports_ground_at_Musashino_University.jpg |
+| `dorm-b.jpg` | Dorm room (3859180139).jpg | benuski | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Dorm_room_(3859180139).jpg |
+| `library-b.jpg` | Periodicals Quiet Reading Room Chapel Hill Public Library.jpg | Bbfd | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Periodicals_Quiet_Reading_Room_Chapel_Hill_Public_Library.jpg |

@@ -324,3 +324,20 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('六级是保研硬门槛', js.includes('flags.cet6') && js.includes("'六级这一关'"))
   check('四六级会记证书', js.includes('n.certs[ck]'))
 }
+
+
+// v16：同场景多图轮换
+{
+  check('场景族轮换已实现', js.includes('var PHOTO_FAMILY') && js.includes('function pickPhotoVariant') && js.includes('function photoHash'))
+  const fam = js.match(/var PHOTO_FAMILY = \{([\s\S]*?)\n  \};/)
+  check('场景族映射存在', !!fam)
+  if (fam) {
+    const files = [...fam[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1])
+    const missing = files.filter((f) => !existsSync(join(root, 'docs', 'img', f + '.jpg')))
+    check('场景族图片文件齐全', missing.length === 0, missing.join(','))
+    const credits = js.slice(js.indexOf('var PHOTO_CREDIT'), js.indexOf('var EVENT_PHOTO'))
+    const noCredit = files.filter((f) => !credits.includes("'" + f + "'"))
+    check('场景族图片都有署名', noCredit.length === 0, noCredit.join(','))
+  }
+  check('选图按事件+月份哈希', js.includes("photoHash((seed || family) + ':' + state.slider)"))
+}
