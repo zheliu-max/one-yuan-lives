@@ -1268,10 +1268,12 @@
     if (state.pace === 'monthly' && month >= 1 && typeof baseSaved === 'number' && canDowngrade() &&
       gearDowngradeCount() <= 3 && eventResolved(ev, decided) && !(decided && decided.gearChoice)) {
       var freeNow = monthFreeMoney(month);
-      if (freeNow < baseSaved) {
+      var drop = baseSaved - freeNow;
+      // 第一个月通常没什么非必要开销，后面自然花得多；只有比第一个月少存 150 元以上才提示
+      if (drop >= 150) {
         gearCard.hidden = false;
         $('#gearText').textContent = '第一个月你能存下 ' + fmtMoney(baseSaved) +
-          '，这个月只剩 ' + fmtMoney(freeNow) + '（少了 ' + fmtMoney(baseSaved - freeNow) + '）。';
+          '，这个月只剩 ' + fmtMoney(freeNow) + '（少了 ' + fmtMoney(drop) + '，超过 ' + fmtMoney(150) + ' 才提示）。';
         $('#gearRule').textContent = '规则：降档只影响下一个月，再下个月自动调回原档；' +
           '累计降档超过 3 次后不再调回。你目前降档 ' + gearDowngradeCount() + ' 次。';
       }

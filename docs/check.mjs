@@ -108,6 +108,7 @@ check('不再用预算系数兜底做主路径', js.includes("state.budget * 0.5
 // v3.4：换挡
 check('有换挡提示卡', html.includes('id="gearCard"'))
 check('换挡有基准（第一月）', js.includes('baseline'))
+check('换挡阈值：比第一月少 150 才提示', js.includes('drop >= 150'))
 check('降档只影响下一个月', js.includes('set[m + 1] = true'))
 check('超过 3 次不再回调', js.includes('count > 3'))
 check('降档会降低固定支出', js.includes('profileFixedDowngraded'))
