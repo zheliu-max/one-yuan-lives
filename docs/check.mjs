@@ -363,3 +363,16 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('朋友卡 UI', html.includes('id="friendCard"') && css.includes('.friend-card'))
   check('快照带亲近/信任', js.includes('xwC:') && js.includes("push('亲近'"))
 }
+
+
+// v19：三个室友（小林/阿哲/小王）
+{
+  check('三个室友角色表', js.includes('var CHARS = {') && js.includes("name: '小林'") && js.includes("name: '阿哲'") && js.includes("name: '小王'"))
+  check('每人有家庭背景与性格', js.includes('traits:') && js.includes('fear:') && js.includes('dislike:'))
+  check('双线关系（亲近/信任）', js.includes('function charTier') && js.includes('function charState'))
+  check('三档交流深度通用化', js.includes('function applyCharEvent') && js.includes("depth: 'deep'") && js.includes("depth: 'cross'"))
+  check('每人三个剧情点', js.includes("ch-xl-1") && js.includes("ch-xl-2") && js.includes("ch-xl-3") && js.includes("ch-az-1") && js.includes("ch-az-2") && js.includes("ch-az-3"))
+  check('家庭线事件', js.includes("ch-xl-fam") && js.includes("ch-az-fam"))
+  check('宿舍群像事件', js.includes("ch-group-1") && js.includes("ch-group-4"))
+  check('不再出现烟酒赌', !js.includes('喝酒') && !js.includes('赌一把') && !js.includes('喝一场'))
+}
