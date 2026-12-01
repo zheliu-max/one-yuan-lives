@@ -681,6 +681,27 @@
     host.__prev = values;
   }
 
+  /** 通用确认：复用应急金那块面板。 */
+  function askConfirmText(html, onYes) {
+    var el = $('#payConfirm');
+    if (!el) { onYes(); return; }
+    var txt = $('#payConfirmText');
+    if (txt) txt.innerHTML = html;
+    el.hidden = false;
+    var yes = $('#payConfirmYes');
+    var no = $('#payConfirmNo');
+    function cleanup() {
+      el.hidden = true;
+      yes.removeEventListener("click", onYesFn);
+      no.removeEventListener("click", onNoFn);
+    }
+    function onYesFn() { cleanup(); onYes(); }
+    function onNoFn() { cleanup(); }
+    yes.addEventListener("click", onYesFn);
+    no.addEventListener("click", onNoFn);
+    if (no) no.focus();
+  }
+
   /** 动用应急备用金前的确认。 */
   function askPayConfirm(plan, onYes) {
     var el = $('#payConfirm');
@@ -2027,7 +2048,8 @@
     var parts = readoutParts(total);
     $('#valueNum').textContent = parts.num;
     $('#valueUnit').textContent = parts.unit;
-    $('#ghostLine').textContent = '五口袋 ' + fmtMoney(total) + ' · 手上现金 ' + fmtMoney(state.near.cash);
+    var __dt = debtTotal();
+    $('#ghostLine').textContent = '五口袋 ' + fmtMoney(total) + ' · 手上现金 ' + fmtMoney(state.near.cash) + (__dt > 0 ? ' · 负债 ' + fmtMoney(__dt) : '');
 
     renderPockets();
     renderRelations();
@@ -6104,6 +6126,16 @@
         var planNow = planSpend(evCost, evOpt ? evOpt.pocket : null);
         if (planNow.freedom > 0) {
           askPayConfirm(planNow, function () { decideEvent(evKey, extra); });
+          return;
+        }
+        var __prefer = evOpt ? evOpt.pocket : null;
+        var __other = Object.keys(planNow.pockets).filter(function (k) { return k !== __prefer && k !== 'money'; });
+        if (planNow.short > 0) {
+          askConfirmText('现金和口袋都不够了，还差 <b>' + fmtMoney(planNow.short) + '</b>。<br><span class="pc-detail">只能借钱：家里 → 朋友 → 网贷，各有上限（3,600 / 2,000 / 1,000），网贷每月 2% 利息。</span>', function () { decideEvent(evKey, extra); });
+          return;
+        }
+        if (__other.length) {
+          askConfirmText('现金不够，需要动用<b>' + __other.map(function (k) { return '「' + (POCKET_LABEL[k] || k) + '」'; }).join('') + '</b>里的钱。', function () { decideEvent(evKey, extra); });
           return;
         }
       }
