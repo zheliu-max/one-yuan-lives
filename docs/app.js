@@ -875,7 +875,7 @@
       desc: '机票 900×2 + 拼车 300 + 住 260 + 吃 200', memo: '在青海湖边看了一整片星空' },
     { key: 'sanya', name: '三亚', cost: 2400, theme: 'sea', minYear: 3,
       desc: '机票往返 1,500 + 青旅 4 晚 280 + 玩海 150 + 吃 400', memo: '在三亚的海里泡了一个下午' },
-    { key: 'dunhuang', name: '敦煌', cost: 2600, theme: 'nature', minYear: 4,
+    { key: 'dunhuang', name: '敦煌', cost: 2600, theme: 'nature', minYear: 3,
       desc: '机票 1,100×2 + 住 300 + 莫高窟学生票 100 + 拼车 200', memo: '在敦煌的沙漠里看了一次日落' },
 
     { key: 'home', name: '哪也不去', cost: 0, theme: 'home', minYear: 1, desc: '钱留着，暑假在家', memo: '暑假留在家里' }
@@ -2528,12 +2528,12 @@
     /* ---------- 经历线 ---------- */
     {
       months: [7], priority: 3,
-      when: function () { return true; },
+      when: function (s, m, year) { return year <= 3; },   // 大四七月已毕业离校，不再有暑假旅行
       build: function (parts, stats, rnd) {
         var companions = COMPANIONS.map(function (c) {
           return { key: c.key, name: c.name, desc: c.desc, factor: c.factor, romance: rnd() < c.romance };
         });
-        // 年份解锁：大一周边，大二近邻，大三远行，大四毕业旅行
+        // 年份解锁：大一周边，大二近邻，大三远行，毕业旅行在 6 月的毕业季事件里
         var eligible = TRAVEL_POOL.filter(function (p) { return (p.minYear || 1) <= parts.year; });
         if (eligible.length > 7) {
           var homeOpts = eligible.filter(function (p) { return p.cost === 0; });
