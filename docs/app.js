@@ -3421,13 +3421,15 @@
     var th = thresholdEventFor(m, parts);
     if (th) return th;
 
-    // 宿舍角色剧情（家庭线 / 剧情点 / 群像）
-    var ch = charEventFor(m, parts, stats, rnd, false);
-    if (ch) return ch;
 
     // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
     var high = tryBuildGroup(candsFor(mo, stats, m, year, 3, 99), parts, stats, rnd, m, year);
     if (high) return high;
+
+    // 宿舍剧情点：大事件让路，排在大事件之后
+    var ch = charEventFor(m, parts, stats, rnd, false);
+    if (ch) return ch;
+    if (high) return localizeFriendText(high);
 
     // 3. 没有大事件，才轮到生日
     if (state.birthday && mo === Number(state.birthday)) return birthdayEvent(mo);
@@ -3435,6 +3437,8 @@
     if (friend && rnd() < 0.55) return localizeFriendText(friendBirthdayEvent(friend, mo, m, year));
 
     // 4. 其余普通事件
+    var poolEv = tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
+    if (poolEv) return localizeFriendText(poolEv);
     var chd = charEventFor(m, parts, stats, rnd, true);
     if (chd) return chd;
     return tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
@@ -3648,21 +3652,21 @@
 
     /* ---- 小林（学霸）剧情 ---- */
     var xl = n.chars.xl;
-    if (year === 1 && mo === 10 && !(xl && xl.flags.n1)) {
+    if (year === 1 && mo >= 10 && mo <= 12 && !(xl && xl.flags.n1)) {
       return ev('xl', 'ch-xl-1', '他把你名字报进了竞赛队', '小林没问过你，直接把你加进了报名表："你基础不差，别浪费。"', '朋友 · 小林', [
         { key: 'join', label: '那就一起干', sub: '0 元 · 信任 +2 · 学业 +0.5', cost: 0, eff: { trust: 2 }, st: { study: 0.5 }, flag: 'n1', okMsg: '他难得笑了一下："这才对。"' },
         { key: 'help', label: '我只帮你们打杂', sub: '0 元 · 亲近 +1', cost: 0, eff: { closeness: 1 }, flag: 'n1', okMsg: '"行吧，反正你也来。"他说。' },
         { key: 'no', label: '退了吧，我不去', sub: '0 元 · 信任 −1', cost: 0, eff: { trust: -1 }, flag: 'n1', okMsg: '他看了你一眼，没再说什么。' }
       ]);
     }
-    if (year === 2 && mo === 3 && !(xl && xl.flags.n2)) {
+    if (year === 2 && mo >= 3 && mo <= 5 && !(xl && xl.flags.n2)) {
       return ev('xl', 'ch-xl-2', '小林从校医院回来了', '他熬夜熬到胃疼，脸色发白，手上还攥着笔记。', '朋友 · 小林', [
         { key: 'stay', label: '陪他去食堂喝点热粥', sub: '20 元 · 信任 +2', cost: 20, pocket: 'relation', eff: { trust: 2 }, flag: 'n2', okMsg: '他慢慢喝完："好像很久没好好吃饭了。"' },
         { key: 'push', label: '劝他今天别学了', sub: '0 元 · 信任 +1', cost: 0, eff: { trust: 1 }, flag: 'n2', okMsg: '他犹豫了一下，把书合上了。' },
         { key: 'mock', label: '说"早劝过你了"', sub: '0 元 · 信任 −2', cost: 0, eff: { trust: -2 }, flag: 'n2', okMsg: '他没说话，把粥推到了一边。' }
       ]);
     }
-    if (year === 3 && mo === 9 && !(xl && xl.flags.n3)) {
+    if (year === 3 && mo >= 9 && mo <= 11 && !(xl && xl.flags.n3)) {
       return ev('xl', 'ch-xl-3', '保研名额只剩一个', '名单快定了。小林在楼道里等你："如果只能上一个，你上吧。"', '朋友 · 小林', [
         { key: 'fair', label: '公平竞争，谁强谁上', sub: '0 元 · 信任 +2 · 学业 +0.5', cost: 0, eff: { trust: 2 }, st: { study: 0.5 }, flag: 'n3', okMsg: '他点点头："好。这样我心里踏实。"' },
         { key: 'give', label: '让给他', sub: '0 元 · 信任 +3 · 学业 −0.5', cost: 0, eff: { trust: 3 }, st: { study: -0.5 }, flag: 'n3', okMsg: '他愣了很久："……我会记得的。"' },
@@ -3679,21 +3683,21 @@
 
     /* ---- 阿哲（本地人）剧情 ---- */
     var az = n.chars.az;
-    if (year === 1 && mo === 10 && !(az && az.flags.n1)) {
+    if (year === 1 && mo >= 10 && mo <= 12 && !(az && az.flags.n1)) {
       return ev('az', 'ch-az-1', '阿哲说要带你去吃一家店', '他兴奋地说那家鸭血粉丝他从小吃到大，"老板认识我。"', '朋友 · 阿哲', [
         { key: 'go', label: '去，跟着他走', sub: '40 元 · 亲近 +2 · 经历 +0.5', cost: 40, pocket: 'memory', eff: { closeness: 2 }, st: { exp: 0.5 }, flag: 'n1', okMsg: '他一路跟老板打招呼，像回到自己家。' },
         { key: 'later', label: '说下次吧', sub: '0 元 · 亲近 +0', cost: 0, flag: 'n1', okMsg: '"行，随时。"他还是笑。' },
         { key: 'ask', label: '问他"你到底多有钱"', sub: '越界 · 信任 −2', cost: 0, depth: 'cross', need: 99, failMsg: '他愣了一下："……你这话什么意思。"', flag: 'n1' }
       ]);
     }
-    if (year === 2 && mo === 5 && !(az && az.flags.n2)) {
+    if (year === 2 && mo >= 5 && mo <= 7 && !(az && az.flags.n2)) {
       return ev('az', 'ch-az-2', '阿哲的摄影展落选了', '他把相机放在桌上，第一次没笑。', '朋友 · 阿哲', [
         { key: 'sit', label: '陪他坐着，不说话', sub: '0 元 · 信任 +2', cost: 0, eff: { trust: 2 }, flag: 'n2', okMsg: '过了很久他说："我可能真的不适合。"你说"再拍一年看看"。' },
         { key: 'cheer', label: '说"你拍得真的挺好"', sub: '0 元 · 信任 +1.5', cost: 0, eff: { trust: 1.5 }, flag: 'n2', okMsg: '他笑了一下，眼里还有点红。' },
         { key: 'logic', label: '说"这就是个兴趣，别当真"', sub: '0 元 · 信任 −2', cost: 0, eff: { trust: -2 }, flag: 'n2', okMsg: '他把相机收进包里："对，就是个兴趣。"' }
       ]);
     }
-    if (year === 3 && mo === 11 && !(az && az.flags.n3)) {
+    if (year === 3 && mo >= 11 && mo <= 12 && !(az && az.flags.n3)) {
       return ev('az', 'ch-az-3', '阿哲家里让他回南京考编', '他问你："你觉得我该走吗？"这是他第一次认真问别人。', '朋友 · 阿哲', [
         { key: 'think', label: '先问他"你想要什么"', sub: '0 元 · 信任 +2.5', cost: 0, eff: { trust: 2.5 }, flag: 'n3', okMsg: '他想了很久："我想再拍两年。"' },
         { key: 'push', label: '鼓励他自己闯', sub: '0 元 · 信任 +1.5 · 经历 +0.3', cost: 0, eff: { trust: 1.5 }, st: { exp: 0.3 }, flag: 'n3', okMsg: '"好。"他说这话时声音有点抖。' },
