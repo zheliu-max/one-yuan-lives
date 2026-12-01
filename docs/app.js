@@ -3421,6 +3421,10 @@
     var th = thresholdEventFor(m, parts);
     if (th) return th;
 
+    // 宿舍角色剧情（家庭线 / 剧情点 / 群像）
+    var ch = charEventFor(m, parts, stats, rnd, false);
+    if (ch) return ch;
+
     // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
     var high = tryBuildGroup(candsFor(mo, stats, m, year, 3, 99), parts, stats, rnd, m, year);
     if (high) return high;
@@ -3431,6 +3435,8 @@
     if (friend && rnd() < 0.55) return localizeFriendText(friendBirthdayEvent(friend, mo, m, year));
 
     // 4. 其余普通事件
+    var chd = charEventFor(m, parts, stats, rnd, true);
+    if (chd) return chd;
     return tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
   }
 
@@ -3629,7 +3635,7 @@
   }
 
   /** 按月份生成角色剧情（剧情点优先，其次是日常）。 */
-  function charEventFor(m, parts, stats, rnd) {
+  function charEventFor(m, parts, stats, rnd, allowDaily) {
     var year = parts.year, mo = parts.month;
     var n = state.near;
     n.chars = n.chars || {};
@@ -3731,8 +3737,8 @@
     }
 
     /* ---- 日常（低频，避免挤占） ---- */
-    if (mo % 2 === 1 && rnd() < 0.35) {
-      var order = ['xl', 'az'];
+    if (allowDaily && mo % 3 === 0 && rnd() < 0.45) {
+      var order = m % 2 === 0 ? ['xl', 'az'] : ['az', 'xl'];
       for (var i = 0; i < order.length; i++) {
         var c = n.chars[order[i]];
         if (c && c.lastAt != null && (m - c.lastAt) < 3) continue;
