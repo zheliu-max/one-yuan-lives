@@ -638,7 +638,7 @@
       any = true;
       var last = c && c.log && c.log.length ? c.log[c.log.length - 1].text : '';
       html += '<div class="fc-item">' +
-        '<p class="fc-name">' + info.name + ' <span class="fc-role">' + info.traits + '</span></p>' +
+        '<p class="fc-name">' + charName(id) + ' <span class="fc-role">' + info.traits + '</span></p>' +
         '<p class="fc-row">亲近 <b>' + (c ? Math.round(c.closeness * 10) / 10 : 2) + '</b> · 信任 <b>' + (c ? Math.round(c.trust * 10) / 10 : 1) + '</b> · ' + (c ? charTier(c) : '点头之交') + '</p>' +
         (last ? '<p class="fc-last">最近：' + last + '</p>' : '') +
         '</div>';
@@ -775,8 +775,8 @@
 
   // 朋友：有名字、生日、关系值
   var FRIENDS = [
-    { name: '小林', role: '室友', birthday: 3, base: 2 },
-    { name: '阿哲', role: '室友', birthday: 10, base: 2 },
+    { name: '小林', role: '室友', birthday: 3, base: 2, charId: 'xl' },
+    { name: '阿哲', role: '室友', birthday: 10, base: 2, charId: 'az' },
     { name: '张姐', role: '社团', birthday: 12, base: 1 },
     { name: '老周', role: '高中同学', birthday: 5, base: 1 }
   ];
@@ -799,18 +799,44 @@
   }
 
   /** 把事件文本里的"他"换成对应人称。 */
+
+  /* ---------- 舍友名字（跟随玩家性别） ---------- */
+  var CHAR_NAMES = {
+    xl: { m: '小王', f: '小陶' },   // 学霸
+    az: { m: '小宋', f: '小徐' },   // 本地人
+    xw: { m: '小郭', f: '小杨' }    // 内敛
+  };
+
+  function charName(id) {
+    var pair = CHAR_NAMES[id];
+    if (!pair) return '室友';
+    return state.gender === 'female' ? pair.f : pair.m;
+  }
+
+  /** 把旧占位名（小林/阿哲/小王）替换成按性别选定的名字。 */
+  function localizeNames(s) {
+    if (!s) return s;
+    return String(s)
+      .split('小林').join(charName('xl'))
+      .split('阿哲').join(charName('az'))
+      .split('小王').join(charName('xw'));
+  }
+
   function localizeFriendText(ev) {
-    if (!ev || !ev.text) return ev;
-    // 舍友事件不一定带 friend 对象：按「室友」处理，跟随玩家性别
+    if (!ev) return ev;
     var f = ev.friend || ((ev.charId || /^xw-/.test(ev.key || '')) ? { role: '室友' } : null);
-    if (!f) return ev;
-    var p = friendPronoun(f);
-    if (p === '他') return ev;
-    ev.text = String(ev.text).replace(/他/g, p);
-    if (ev.title) ev.title = String(ev.title).replace(/他/g, p);
+    var p = f ? friendPronoun(f) : '他';
+    function fix(s) {
+      if (!s) return s;
+      return localizeNames(p === '他' ? String(s) : String(s).replace(/他/g, p));
+    }
+    ev.title = fix(ev.title);
+    ev.tag = fix(ev.tag);
+    ev.text = fix(ev.text);
     (ev.options || []).forEach(function (o) {
-      if (o.sub) o.sub = String(o.sub).replace(/他/g, p);
-      if (o.memory) o.memory = String(o.memory).replace(/他/g, p);
+      if (o.sub) o.sub = fix(o.sub);
+      if (o.memory) o.memory = fix(o.memory);
+      if (o.label) o.label = fix(o.label);
     });
     return ev;
   }
