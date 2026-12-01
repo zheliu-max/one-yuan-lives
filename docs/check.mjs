@@ -376,3 +376,10 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('宿舍群像事件', js.includes("ch-group-1") && js.includes("ch-group-4"))
   check('不再出现烟酒赌', !js.includes('喝酒') && !js.includes('赌一把') && !js.includes('喝一场'))
 }
+
+// v20：交通选项改为步行/单车/电动车
+{
+  check('交通选项真实：步行/单车/电动车', js.includes("label: '走过去'") && js.includes("label: '共享单车月卡'") && js.includes("label: '电动车月卡'"))
+  check('不再有打车/地铁通勤选项', !js.includes("label: '经常打车'") && !js.includes("label: '地铁 + 偶尔公交'"))
+  check('步行 0 元不会被当成未选择', js.includes("typeof p.transport === 'number' ? p.transport : 15"))
+}

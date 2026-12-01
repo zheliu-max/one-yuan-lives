@@ -2235,13 +2235,13 @@
       ]
     },
     {
-      key: 'transport', unit: 'month', scene: '第 6 天 · 出门',
-      text: '从宿舍到教学楼 1.8 公里。',
-      options: [
-        { v: 15, label: '共享单车月卡', sub: '15 元/月' },
-        { v: 60, label: '地铁 + 偶尔公交', sub: '60 元/月' },
-        { v: 150, label: '经常打车', sub: '150 元/月' }
-      ]
+    key: 'transport', unit: 'month', scene: '第 6 天 · 出门',
+    text: '从宿舍到教学楼 1.8 公里。走路二十分钟，骑车七八分钟。',
+    options: [
+      { v: 0, label: '走过去', sub: '0 元/月 · 二十分钟，顺便听两首歌' },
+      { v: 15, label: '共享单车月卡', sub: '15 元/月' },
+      { v: 40, label: '电动车月卡', sub: '40 元/月 · 充电和停车' }
+    ]
     },
     {
       key: 'social', unit: 'month', scene: '第 7 天 · 周末',
@@ -2275,7 +2275,7 @@
 
   /** 同样的画像换成最省的一档，用来做对照。 */
   function profileFixedFrugal() {
-    return (4 + 12 + 10) * 30 + 15 + DAILY_COST + TELECOM_COST + 50;
+    return (4 + 12 + 10) * 30 + 0 + DAILY_COST + TELECOM_COST + 50;
   }
 
   /**
@@ -2288,7 +2288,7 @@
     var b = Math.max(4, (p.breakfast || 0) - 2);
     var l = Math.max(12, (p.lunch || 0) - 3);
     var d = Math.max(10, (p.dinner || 0) - 2);
-    var transport = Math.min(p.transport || 15, 15);
+    var transport = Math.min(typeof p.transport === 'number' ? p.transport : 15, 15);
     var social = Math.max(50, Math.round((p.social || 0) / 2));
     return (b + l + d) * 30 + transport + DAILY_COST + TELECOM_COST + social;
   }
