@@ -807,6 +807,11 @@
     xw: { m: '小郭', f: '小杨' }    // 内敛
   };
 
+  /** 按性别选词：男生用 m，女生用 f。 */
+  function genderWord(m, f) {
+    return state.gender === 'female' ? f : m;
+  }
+
   function charName(id) {
     var pair = CHAR_NAMES[id];
     if (!pair) return '室友';
@@ -2779,10 +2784,10 @@
         return {
           key: 'intern-apply', tag: '实习', date: parts.month + ' 月', major: false, scene: 'intern',
           title: '简历投不投',
-          text: '学长在群里发了内推码。要求不低，但也不是完全没戏。',
+          text: genderWord('学长', '学姐') + '在群里发了内推码。要求不低，但也不是完全没戏。',
           options: [
             { key: 'apply', kind: 'invest', label: '改简历，投', sub: '0 元 · 经历 +1.5 · 学业 −0.3', cost: 0, st: { exp: 1.5, study: -0.3 }, memory: '投了实习简历' },
-            { key: 'ask', kind: 'relate', label: '先请学长喝杯咖啡', sub: '60 元 · 关系 +1.5 · 经历 +1', cost: 60, pocket: 'relation', rel: 1.5, st: { exp: 1 }, memory: '请学长喝咖啡问实习' },
+            { key: 'ask', kind: 'relate', label: '先请' + genderWord('学长', '学姐') + '喝杯咖啡', sub: '60 元 · 关系 +1.5 · 经历 +1', cost: 60, pocket: 'relation', rel: 1.5, st: { exp: 1 }, memory: '请学长喝咖啡问实习' },
             { key: 'skip', kind: 'save', label: '再等等', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '暂时没投实习' }
           ]
         };
@@ -3790,7 +3795,7 @@
     return 1;
   }
 
-  var REL_TIER_NAME = { 1: '点头之交', 2: '普通朋友', 3: '铁哥们' };
+  function relTierName(t) { return t === 3 ? genderWord('铁哥们', '好闺蜜') : (t === 2 ? '普通朋友' : '点头之交'); }
 
   function friendBirthdayEvent(friend, mo, monthIndex, year) {
     var n = state.near;
@@ -3805,7 +3810,7 @@
     var upgraded = prevRel != null && relTier(prevRel) < tier;
 
     var head = '';
-    if (upgraded) head = '你们的关系到了「' + REL_TIER_NAME[tier] + '」。';
+    if (upgraded) head = '你们的关系到了「' + relTierName(tier) + '」。';
 
     var yearTone = '';
     if (year <= 1) yearTone = '这是你们一起过的第一个生日。';
@@ -5204,7 +5209,7 @@
       return pick('保研（带着人脉）',
         '你保研去了另一座城市，导师是朋友介绍的',
         '成绩一直排在前头，关系也没落下。有人替你说了那句话。',
-        '十年后：你留在了那座城市，师兄成了合伙人，你们一起开了间小公司。');
+        '十年后：你留在了那座城市，' + genderWord('师兄', '师姐') + '成了合伙人，你们一起开了间小公司。');
     }
     // 学业够，但卡在六级——这是现实里最常见的一种"差一点"
     if (s.study >= 7.5 && !flags.cet6) {
