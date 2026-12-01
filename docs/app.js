@@ -801,9 +801,13 @@
   /** 把事件文本里的"他"换成对应人称。 */
   function localizeFriendText(ev) {
     if (!ev || !ev.text) return ev;
-    var p = friendPronoun(ev.friend);
+    // 舍友事件不一定带 friend 对象：按「室友」处理，跟随玩家性别
+    var f = ev.friend || ((ev.charId || /^xw-/.test(ev.key || '')) ? { role: '室友' } : null);
+    if (!f) return ev;
+    var p = friendPronoun(f);
     if (p === '他') return ev;
     ev.text = String(ev.text).replace(/他/g, p);
+    if (ev.title) ev.title = String(ev.title).replace(/他/g, p);
     (ev.options || []).forEach(function (o) {
       if (o.sub) o.sub = String(o.sub).replace(/他/g, p);
       if (o.memory) o.memory = String(o.memory).replace(/他/g, p);
@@ -3428,7 +3432,7 @@
 
     // 宿舍剧情点：大事件让路，排在大事件之后
     var ch = charEventFor(m, parts, stats, rnd, false);
-    if (ch) return ch;
+    if (ch) return localizeFriendText(ch);
     if (high) return localizeFriendText(high);
 
     // 3. 没有大事件，才轮到生日
@@ -3440,7 +3444,7 @@
     var poolEv = tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
     if (poolEv) return localizeFriendText(poolEv);
     var chd = charEventFor(m, parts, stats, rnd, true);
-    if (chd) return chd;
+    if (chd) return localizeFriendText(chd);
     return tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
   }
 
