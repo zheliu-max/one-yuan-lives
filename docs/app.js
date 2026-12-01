@@ -3688,7 +3688,7 @@
 
     /* ---- 小林（学霸）剧情 ---- */
     var xl = n.chars.xl;
-    if (year === 1 && mo >= 10 && mo <= 12 && !(xl && xl.flags.n1)) {
+    if (year === 1 && mo >= 3 && mo <= 5 && !(xl && xl.flags.n1)) {
       return ev('xl', 'ch-xl-1', '他把你名字报进了竞赛队', '小林没问过你，直接把你加进了报名表："你基础不差，别浪费。"', '朋友 · 小林', [
         { key: 'join', label: '那就一起干', sub: '0 元 · 信任 +2 · 学业 +0.5', cost: 0, eff: { trust: 2 }, st: { study: 0.5 }, flag: 'n1', okMsg: '他难得笑了一下："这才对。"' },
         { key: 'help', label: '我只帮你们打杂', sub: '0 元 · 亲近 +1', cost: 0, eff: { closeness: 1 }, flag: 'n1', okMsg: '"行吧，反正你也来。"他说。' },
@@ -3798,14 +3798,15 @@
   function relTierName(t) { return t === 3 ? genderWord('铁哥们', '好闺蜜') : (t === 2 ? '普通朋友' : '点头之交'); }
 
   function friendBirthdayEvent(friend, mo, monthIndex, year) {
+    var nm = friend.charId ? charName(friend.charId) : nm;
     var n = state.near;
-    var rel = (n.relations && n.relations[friend.name]) || 0;
+    var rel = (n.relations && n.relations[nm]) || 0;
     var tier = relTier(rel);
 
     // 去年同一个月的关系值 → 判断今年是不是"升级了"
     var prevRel = null;
-    if (n.relSnap && n.relSnap[monthIndex - 12] && typeof n.relSnap[monthIndex - 12][friend.name] === 'number') {
-      prevRel = n.relSnap[monthIndex - 12][friend.name];
+    if (n.relSnap && n.relSnap[monthIndex - 12] && typeof n.relSnap[monthIndex - 12][nm] === 'number') {
+      prevRel = n.relSnap[monthIndex - 12][nm];
     }
     var upgraded = prevRel != null && relTier(prevRel) < tier;
 
@@ -3817,39 +3818,39 @@
     else if (year >= 4) yearTone = '毕业前的最后一个生日，他说以后大概凑不齐了。';
     else yearTone = '你们已经一起过了' + year + '个生日。';
 
-    var title = friend.name + ' 过生日';
-    var text = '你的' + friend.role + friend.name + '要过生日了。' + yearTone;
+    var title = nm + ' 过生日';
+    var text = '你的' + friend.role + nm + '要过生日了。' + yearTone;
     var options = [];
 
     if (tier === 1) {
       // 还不熟：只有轻量选项
-      text = '你的' + friend.role + friend.name + '要过生日了。你们还不算熟。' + yearTone;
+      text = '你的' + friend.role + nm + '要过生日了。你们还不算熟。' + yearTone;
       options = [
-        { key: 'redpack', kind: 'save', label: '发个红包意思一下', sub: '66 元 · 关系 +0.5', cost: 66, pocket: 'relation', rel: 0.5, st: { social: 0.3 }, memory: '给' + friend.name + '发了生日红包' },
-        { key: 'gift', kind: 'relate', label: '挑个小礼物', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + friend.name + '礼物' },
-        { key: 'skip', kind: 'save', label: '装作不知道', sub: '0 元 · 关系 −2', cost: 0, rel: -2, memory: '错过了' + friend.name + '的生日' }
+        { key: 'redpack', kind: 'save', label: '发个红包意思一下', sub: '66 元 · 关系 +0.5', cost: 66, pocket: 'relation', rel: 0.5, st: { social: 0.3 }, memory: '给' + nm + '发了生日红包' },
+        { key: 'gift', kind: 'relate', label: '挑个小礼物', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + nm + '礼物' },
+        { key: 'skip', kind: 'save', label: '装作不知道', sub: '0 元 · 关系 −2', cost: 0, rel: -2, memory: '错过了' + nm + '的生日' }
       ];
     } else if (tier === 2) {
       options = [
-        { key: 'meal', kind: 'relate', label: '请他吃顿饭', sub: '200 元 · 关系 +2', cost: 200, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '给' + friend.name + '过生日' },
-        { key: 'gift', kind: 'relate', label: '送他一直想要的那本书', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + friend.name + '一本书' },
+        { key: 'meal', kind: 'relate', label: '请他吃顿饭', sub: '200 元 · 关系 +2', cost: 200, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '给' + nm + '过生日' },
+        { key: 'gift', kind: 'relate', label: '送他一直想要的那本书', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + nm + '一本书' },
         { key: 'redpack', kind: 'save', label: '发个红包', sub: '66 元 · 关系 +0.5', cost: 66, pocket: 'relation', rel: 0.5 },
-        { key: 'forget', kind: 'save', label: '忘了，第二天才想起来', sub: '0 元 · 关系 −2.5', cost: 0, rel: -2.5, st: { social: -1 }, memory: '忘了' + friend.name + '的生日' }
+        { key: 'forget', kind: 'save', label: '忘了，第二天才想起来', sub: '0 元 · 关系 −2.5', cost: 0, rel: -2.5, st: { social: -1 }, memory: '忘了' + nm + '的生日' }
       ];
     } else {
       // 铁哥们：专属情节
-      text = '你的' + friend.role + friend.name + '要过生日了。' + yearTone + '你们已经很熟，熟到不用太客气。';
+      text = '你的' + friend.role + nm + '要过生日了。' + yearTone + '你们已经很熟，熟到不用太客气。';
       options = [
-        { key: 'talk', kind: 'relate', label: '陪他走一圈操场，听他说说心里话', sub: '180 元 · 关系 +2.5 · 社交 +1', cost: 180, pocket: 'relation', rel: 2.5, st: { social: 1, body: -0.3 }, memory: '陪' + friend.name + '喝了一场，听他说了心里话' },
-        { key: 'wish', kind: 'relate', label: '把他念叨过的东西买下来', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation', rel: 2, st: { social: 0.5 }, memory: '把' + friend.name + '念叨的东西买下来了' },
-        { key: 'simple', kind: 'save', label: '就一起吃个食堂', sub: '30 元 · 关系 +1', cost: 30, pocket: 'relation', rel: 1, memory: '和' + friend.name + '在食堂过了生日' }
+        { key: 'talk', kind: 'relate', label: '陪他走一圈操场，听他说说心里话', sub: '180 元 · 关系 +2.5 · 社交 +1', cost: 180, pocket: 'relation', rel: 2.5, st: { social: 1, body: -0.3 }, memory: '陪' + nm + '喝了一场，听他说了心里话' },
+        { key: 'wish', kind: 'relate', label: '把他念叨过的东西买下来', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation', rel: 2, st: { social: 0.5 }, memory: '把' + nm + '念叨的东西买下来了' },
+        { key: 'simple', kind: 'save', label: '就一起吃个食堂', sub: '30 元 · 关系 +1', cost: 30, pocket: 'relation', rel: 1, memory: '和' + nm + '在食堂过了生日' }
       ];
     }
 
     if (upgraded) text = head + text;
 
     return {
-      key: 'friend-' + friend.name, tag: upgraded ? '生日会 · 关系升级' : '生日会',
+      key: 'friend-' + nm, tag: upgraded ? '生日会 · 关系升级' : '生日会',
       date: mo + ' 月', major: false, title: title, text: text,
       scene: 'birthday', friend: friend, tier: tier, upgraded: upgraded, options: options
     };
