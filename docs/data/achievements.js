@@ -66,7 +66,7 @@
     id: 'social-out', cat: '社交', rarity: 1, name: '班级编外人员', desc: '所有朋友的关系值加起来不到 1',
     check: function (c) { return Object.keys(c.relations || {}).length >= 2 && c.relTotal <= 1; }
   });
-  add({ id: 'social-groomsman', cat: '社交', rarity: 2, name: '婚礼上的伴郎', desc: '去给朋友当一次伴郎', check: function (c) { return c.chosen('th-social-high', 'groom'); } });
+  add({ id: 'social-groomsman', cat: '社交', rarity: 2, name: '婚礼上的那个人', desc: '去给朋友当一次伴郎或伴娘', check: function (c) { return c.chosen('th-social-high', 'groom'); } });
   add({ id: 'social-value', cat: '社交', rarity: 2, name: '情绪价值提供商', desc: '所有朋友的关系值总和达到 15', check: function (c) { return c.relTotal >= 15; } });
 
   /* ============================ 经历（10） ============================ */

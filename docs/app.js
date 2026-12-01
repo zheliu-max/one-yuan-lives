@@ -3296,12 +3296,13 @@
     {
       key: 'th-social-high', stat: 'social', test: function (v) { return v >= 8; },
       build: function (parts) {
+      var role = state.gender === 'female' ? '伴娘' : '伴郎';
         return {
           key: 'th-social-high', tag: '社交 · 人情', date: parts.month + ' 月', major: true, scene: 'birthday',
-          title: '朋友结婚，请你去当伴郎',
+          title: '朋友结婚，请你去当' + role,
           text: '高中最好的朋友结婚。他说：你要是不来，这婚礼少一半意思。',
           options: [
-            { key: 'groom', kind: 'relate', label: '去当伴郎，随 800', sub: '800 元 · 关系 +3 · 社交 +1', cost: 800, pocket: 'relation', rel: 3, st: { social: 1 }, memory: '去当了伴郎' },
+            { key: 'groom', kind: 'relate', label: '去当' + role + '，随 800', sub: '800 元 · 关系 +3 · 社交 +1', cost: 800, pocket: 'relation', rel: 3, st: { social: 1 }, memory: '去当了' + role },
             { key: 'money', kind: 'relate', label: '人到不了，随 500', sub: '500 元 · 关系 +1.5', cost: 500, pocket: 'relation', rel: 1.5, memory: '给朋友的婚礼随了份子' },
             { key: 'skip', kind: 'save', label: '说去不了，也没随', sub: '0 元 · 关系 −2', cost: 0, rel: -2, st: { social: -1 }, memory: '没去朋友的婚礼' }
           ]
