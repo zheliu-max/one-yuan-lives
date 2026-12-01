@@ -1259,6 +1259,7 @@
     n.romanceSnap = [];
     n.relSnap = [];
     n.certs = {};
+    n.debt = { family: 0, friend: 0, online: 0 };
     n.chars = {};
     n.currentEndingId = null;
     n.counters = {
@@ -1303,6 +1304,7 @@
       }
       if (d && d.plan) applyPlan(m, d.plan);
       updateCounters(m, d);
+    settleDebt();
     }
     n.done84 = monthIndex >= NEAR_MONTHS - 1;
   }
@@ -3787,6 +3789,56 @@
       }
     }
     return null;
+  }
+
+
+  /* ================= 负债：借钱、利息、还款 ================= */
+  var DEBT_LIMIT = { family: 3600, friend: 2000, online: 1000 };
+
+  function debtTotal() {
+    var d = state.near.debt || {};
+    return (d.family || 0) + (d.friend || 0) + (d.online || 0);
+  }
+
+  /** 现金和口袋都不够时借钱：家里 → 朋友 → 网贷，各有上限。 */
+  function borrowMoney(need) {
+    var n = state.near;
+    n.debt = n.debt || { family: 0, friend: 0, online: 0 };
+    var left = need;
+    var took = 0;
+    ['family', 'friend', 'online'].forEach(function (k) {
+      if (left <= 0) return;
+      var room = Math.max(0, DEBT_LIMIT[k] - (n.debt[k] || 0));
+      var take = Math.min(room, left);
+      n.debt[k] = (n.debt[k] || 0) + take;
+      left -= take;
+      took += take;
+    });
+    if (left > 0) {
+      // 借满了也还差：强制放弃（不再产生无限负现金）
+      n.flags.debtCapped = true;
+      n.cash = Math.max(0, n.cash - left);
+    }
+    return took;
+  }
+
+  /** 每月：网贷利息 + 有余钱自动还（先还利息最高的）。 */
+  function settleDebt() {
+    var n = state.near;
+    if (!n.debt) return;
+    var d = n.debt;
+    if (d.online > 0) d.online = Math.round(d.online * 1.02);   // 月息 2%
+    var total = debtTotal();
+    if (total <= 0) return;
+    if (n.cash > 0) {
+      var repay = Math.min(n.cash, Math.max(200, Math.round(total * 0.15)));
+      d.online = Math.max(0, d.online - repay);
+      repay -= (d.online === 0 ? repay : 0);
+      if (repay > 0) d.friend = Math.max(0, d.friend - repay);
+      if (repay > 0) d.family = Math.max(0, d.family - repay);
+      n.cash -= Math.min(n.cash, Math.max(200, Math.round(total * 0.15)));
+      if (n.flags.debtCapped && debtTotal() < 500) n.flags.debtCapped = false;
+    }
   }
 
   function relTier(v) {
