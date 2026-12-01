@@ -6330,7 +6330,8 @@
   readInputs(true);
   bind();
   /* 测试钩子：直接跑 N 个月，返回资金表（不依赖 UI） */
-  window.__sim = function (months) {
+  window.__sim = function (months, strategy) {
+    var spendy = strategy === 'spend';
     var rows = [];
     go('machine');
     var n = months || 84;
@@ -6339,19 +6340,19 @@
       var d = state.near.decisions[m] || (state.near.decisions[m] = {});
       var ev = eventFor(m);
       if (ev && ev.options && ev.options.length && !d.eventChoice) {
-        var cheapest = ev.options.slice().sort(function (a, b) { return (a.cost || 0) - (b.cost || 0); })[0];
+        var cheapest = ev.options.slice().sort(function (a, b) { return spendy ? (b.cost || 0) - (a.cost || 0) : (a.cost || 0) - (b.cost || 0); })[0];
         if (cheapest) d.eventChoice = cheapest.key;
         d.companion = 'solo';
       }
       var acc = accidentFor(m);
       if (acc && acc.options && acc.options.length && !d.accidentChoice) {
-        var aopt = acc.options.slice().sort(function (a, b) { return (a.cost || 0) - (b.cost || 0); })[0];
+        var aopt = acc.options.slice().sort(function (a, b) { return spendy ? (b.cost || 0) - (a.cost || 0) : (a.cost || 0) - (b.cost || 0); })[0];
         if (aopt) d.accidentChoice = aopt.key;
       }
       runNearTo(m);
       var free = monthFreeMoney(m);
-      if (free > 0) { d.plan = { money: free }; runNearTo(m); }
-      if (m % 12 === 0) rows.push({ m: m, cash: Math.round(state.near.cash), total: Math.round(nearPocketTotal()), debt: Math.round(debtTotal()), money: Math.round(state.near.money) });
+      if (free > 0) { d.plan = spendy ? { freedom: free } : { money: free }; runNearTo(m); }
+      if (m % 12 === 0) rows.push({ m: m, cash: Math.round(state.near.cash), total: Math.round(nearPocketTotal()), debt: Math.round(debtTotal()), money: Math.round(state.near.money), freedom: Math.round(state.near.freedom) });
       if (m >= n - 1) break;
       nextMonth();
     }
