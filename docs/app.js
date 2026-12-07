@@ -6332,6 +6332,7 @@
   /* 测试钩子：直接跑 N 个月，返回资金表（不依赖 UI） */
   window.__sim = function (months, strategy) {
     var spendy = strategy === 'spend';
+    var noSave = strategy === 'nosave';
     var rows = [];
     go('machine');
     var n = months || 84;
@@ -6351,7 +6352,7 @@
       }
       runNearTo(m);
       var free = monthFreeMoney(m);
-      if (free > 0) { d.plan = spendy ? { freedom: free } : { money: free }; runNearTo(m); }
+      if (free > 0 && !noSave) { d.plan = spendy ? { freedom: free } : { money: free }; runNearTo(m); }
       if (m % 12 === 0) rows.push({ m: m, cash: Math.round(state.near.cash), total: Math.round(nearPocketTotal()), debt: Math.round(debtTotal()), money: Math.round(state.near.money), freedom: Math.round(state.near.freedom) });
       if (m >= n - 1) break;
       nextMonth();
