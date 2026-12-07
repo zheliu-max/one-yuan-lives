@@ -3484,7 +3484,7 @@
 
     // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
     var high = tryBuildGroup(candsFor(mo, stats, m, year, 3, 99), parts, stats, rnd, m, year);
-    if (high) return high;
+    // (已移除未本地化的 early return)
 
     // 宿舍剧情点：大事件让路，排在大事件之后
     var ch = charEventFor(m, parts, stats, rnd, false);
