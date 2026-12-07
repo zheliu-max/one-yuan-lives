@@ -6,7 +6,7 @@
 | 文件 | 原图 | 作者 | 许可 | 来源 |
 |---|---|---|---|---|
 | `birthday.jpg` | A birthday cake in West Bengal, India.jpg | Billjones94 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:A_birthday_cake_in_West_Bengal,_India.jpg |
-| `campus.jpg` | Nanjing University Xianlin Campus West Entrance.jpg | 武铁辆玻 | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Nanjing_University_Xianlin_Campus_West_Entrance.jpg |
+| `campus.jpg` | South Gate, Sipailou Campus of Southeast University (P97336257).jpg | _初音没有来_ | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:South_Gate,_Sipailou_Campus_of_Southeast_University_(P97336257).jpg |
 | `chengdu.jpg` | Chengdu Sichuan China Panda-breeding-and-research-center-01. | CEphoto, Uwe Aranas | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Chengdu_Sichuan_China_Panda-breeding-and-research-center-01.jpg |
 | `concert.jpg` | Stage before the concert 02.jpg | Kritzolina | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Stage_before_the_concert_02.jpg |
 | `couple.jpg` | Park na Środuli, Sosnowiec, Jesień 2021.jpg | Krzysztof Popławski | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Park_na_%C5%9Aroduli,_Sosnowiec,_Jesie%C5%84_2021.jpg |

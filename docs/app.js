@@ -986,7 +986,7 @@
   // 同一场景可以有 2–3 张图，按事件+月份哈希轮换（回放一致）
   var PHOTO_FAMILY = {
     birthday: ['birthday', 'birthday-b', 'birthday-c'],
-    campus: ['campus', 'campus-b', 'campus-c'],
+    campus: ['campus'],   // 东南大学四牌楼校区南门（身份图，不轮换）
     dorm: ['dorm', 'dorm-b'],
     library: ['library', 'library-b', 'library-c'],
     qixia: ['qixia', 'qixia-b'],
@@ -1068,7 +1068,7 @@
     sanya: { a: 'Dale Preston', l: 'Public domain' },
     qingdao: { a: 'User: (WT-shared) Shoestring at wts wikivo', l: 'Public domain' },
     huangshan: { a: 'Miaulian', l: 'CC BY-SA 3.0' },
-    campus: { a: '武铁辆玻', l: 'CC BY-SA 2.0' },
+    campus: { a: '_初音没有来_', l: 'CC BY-SA 3.0' },
     library: { a: '猫猫的日记本', l: 'CC BY-SA 3.0' },
     concert: { a: 'Kritzolina', l: 'CC BY-SA 4.0' },
     station: { a: '长安街上的灯', l: 'CC BY-SA 4.0' },
