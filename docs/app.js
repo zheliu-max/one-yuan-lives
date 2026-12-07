@@ -928,7 +928,7 @@
     { month: 5, key: 'labour', kind: 'ask', tag: '五一', date: '5 月 1–5 日', title: '五一假期', text: '去扬州：高铁往返 140 + 青旅 60 + 瘦西湖学生票 50 + 吃 120 ≈ 370 元。', cost: 370, pocket: 'memory' },
     { month: 6, key: 'final', kind: 'info', tag: '期末', date: '6 月下旬', title: '期末周', text: '打印店排队，通宵，外卖涨到 25 一顿。这个月存不下什么。' },
     { month: 6, key: 'cet', kind: 'ask', tag: '四六级', date: '6 月中旬', title: '四六级报名', text: '江苏笔试 30 元/人。考不过，下次再来。', cost: 30, pocket: 'skill' },
-    { month: 6, key: 'graduation', kind: 'ask', tag: '毕业季', major: true, date: '6 月下旬', title: '毕业旅行 / 送别饭', text: '大四的六月，很多人会花掉一大笔。1,200 元。', cost: 1200, pocket: 'memory' },
+    { month: 6, key: 'graduation', kind: 'ask', tag: '毕业季', major: true, date: '6 月下旬', title: '毕业旅行 / 送别饭', text: '大四的六月，很多人会花掉一大笔。1,200 元。', cost: 3500, pocket: 'memory' },
     { month: 8, key: 'intern', kind: 'gain', tag: '实习', date: '8 月', title: '实习工资', text: '这个暑假你实习了，拿到一笔钱。', amount: 3000 },
     { month: 9, key: 'newterm2', kind: 'ask', tag: '秋季开学', date: '9 月初', title: '开学采购', text: '教材、被套、新的耳机。300 元。', cost: 300, pocket: 'skill' },
     { month: 10, key: 'autumn', kind: 'ask', tag: '国庆·秋游', date: '10 月 1–7 日', title: '栖霞山看红叶', text: '旺季门票 50 元，学生半价 25。南京的秋天只有几周。', cost: 25, pocket: 'memory' },
@@ -2675,7 +2675,7 @@
           title: '毕业季',
           text: '最后一顿饭、最后一张合照。很多人会在这个月花掉一大笔。',
           options: [
-            { key: 'trip', kind: 'relate', label: '毕业旅行', sub: '1,200 元 · 经历 +2 · 关系 +2', cost: 1200, pocket: 'memory', st: { exp: 2, social: 1 }, rel: 2, memory: '毕业旅行' },
+            { key: 'trip', kind: 'relate', label: '毕业旅行', sub: '3,500 元 · 经历 +2 · 关系 +2', cost: 3500, pocket: 'memory', st: { exp: 2, social: 1 }, rel: 2, memory: '毕业旅行' },
             { key: 'dinner', kind: 'relate', label: '送别饭', sub: '300 元 · 关系 +1.5', cost: 300, pocket: 'relation', rel: 1.5, st: { social: 1 }, memory: '请了送别饭' },
             { key: 'save', kind: 'save', label: '不花这笔钱', sub: '0 元 · 关系 −1', cost: 0, rel: -1, memory: '毕业季没花钱' }
           ]
@@ -3699,7 +3699,43 @@
   }
 
   /** 按月份生成角色剧情（剧情点优先，其次是日常）。 */
+
+  /* ---------- 大额支出：考研报班 / 租房押金 ---------- */
+  function bigEventFor(m, parts) {
+    var year = parts.year, mo = parts.month;
+    var n = state.near;
+    if (!n.flags) n.flags = {};
+    if (year === 3 && mo >= 3 && mo <= 6 && !n.flags.paidClass) {
+      return {
+        key: 'big-kaoyan', tag: '大额支出', date: parts.month + ' 月', major: true, scene: 'final',
+        title: '考研班要交钱了',
+        text: '全程班 5,800，含资料和模考。报名的人排到了走廊尽头。',
+        options: [
+          { key: 'pay', kind: 'invest', label: '报全程班，交 5,800', sub: '5,800 元 · 学业 +2', cost: 5800, pocket: 'skill', st: { study: 2 }, flag: 'paidClass', memory: '报了 5,800 的考研班' },
+          { key: 'self', kind: 'save', label: '自己啃，不报班', sub: '0 元 · 身体 −0.5', cost: 0, st: { body: -0.5 }, flag: 'paidClass', memory: '没报考研班，自己复习' },
+          { key: 'part', kind: 'invest', label: '只报线上的冲刺', sub: '1,200 元 · 学业 +0.8', cost: 1200, pocket: 'skill', st: { study: 0.8 }, flag: 'paidClass', memory: '报了 1,200 的线上冲刺' }
+        ]
+      };
+    }
+    if (year === 4 && mo >= 2 && mo <= 5 && !n.flags.rentDeposit) {
+      return {
+        key: 'big-rent', tag: '大额支出', date: parts.month + ' 月', major: true, scene: 'intern',
+        title: '签租房合同，押一付三',
+        text: '工作定了，房子也看好了。押一付三，一次性交 6,000。',
+        options: [
+          { key: 'sign', kind: 'invest', label: '签，交 6,000', sub: '6,000 元 · 经历 +1 · 身体 +0.5', cost: 6000, pocket: 'freedom', st: { exp: 1, body: 0.5 }, flag: 'rentDeposit', memory: '交了 6,000 的房租押金' },
+          { key: 'share', kind: 'save', label: '找人合租，只出 3,000', sub: '3,000 元 · 经历 +0.5 · 社交 −0.3', cost: 3000, pocket: 'freedom', st: { exp: 0.5, social: -0.3 }, flag: 'rentDeposit', memory: '合租，只出了 3,000' },
+          { key: 'later', kind: 'save', label: '先住青旅，等发工资', sub: '600 元 · 身体 −1', cost: 600, pocket: 'freedom', st: { body: -1 }, flag: 'rentDeposit', memory: '先住青旅等工资' }
+        ]
+      };
+    }
+    return null;
+  }
+
+
   function charEventFor(m, parts, stats, rnd, allowDaily) {
+    var __big = bigEventFor(m, parts);
+    if (__big) return __big;
     var year = parts.year, mo = parts.month;
     var n = state.near;
     n.chars = n.chars || {};
