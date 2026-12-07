@@ -4452,7 +4452,10 @@
 
     // 通用
     var cost2 = opt.cost || 0;
+    var __dd2 = state.near.decisions && state.near.decisions[monthIndex];
+    state.near.borrowPref = (__dd2 && __dd2.borrow) || null;
     if (cost2 > 0) spendCash(cost2, opt.pocket);
+    state.near.borrowPref = null;
     // 宿舍角色事件
     if (ev.charId) {
       var __msg = '';
@@ -4832,6 +4835,21 @@
     var month = state.slider;
     var ev = eventFor(month);
     if (!ev) return;
+    if (!(extra && extra.borrow)) {
+      var __opt0 = (ev.options || []).filter(function (o) { return o.key === key; })[0];
+      var __cost0 = eventCostFor(month, { eventChoice: key, companion: extra && extra.companion, basePrice: extra && extra.basePrice });
+      if (!__cost0 && __opt0 && __opt0.cost) __cost0 = __opt0.cost;
+      if (__cost0 > 0) {
+        var __plan0 = planSpend(__cost0, __opt0 ? __opt0.pocket : null);
+        if (__plan0.short > 0) {
+          askBorrow(__plan0, function (src) {
+            if (src === 'cancel') return;
+            decideEvent(key, { companion: extra && extra.companion, basePrice: extra && extra.basePrice, borrow: src });
+          });
+          return;
+        }
+      }
+    }
     var __before = moneySnapshot();
     var d = state.near.decisions[month] || {};
     d.eventChoice = key;
@@ -6367,8 +6385,8 @@
   bind();
   /* 测试钩子：直接跑 N 个月，返回资金表（不依赖 UI） */
   window.__sim = function (months, strategy) {
-    var spendy = strategy === 'spend';
-    var noSave = strategy === 'nosave';
+    var spendy = strategy === 'spend' || strategy === 'poor';
+    var noSave = strategy === 'nosave' || strategy === 'poor';
     var rows = [];
     go('machine');
     var n = months || 84;
