@@ -133,6 +133,13 @@
   }
 
   // 每月固定支出：按生活档案算；降档月用最省的一档；并允许真实波动（±8%）
+  /** 生活标准随生活费自然上移：不是随便加钱，而是外卖/聚餐/打车/会员这些真实开销。 */
+  function lifestyleExtraFor(budget) {
+    if (budget >= 3500) return 1350;   // 外卖常点 + 聚餐 + 打车 + 健身/视频会员
+    if (budget >= 2500) return 420;   // 每周外卖、偶尔打车、奶茶
+    if (budget >= 1800) return 120;   // 每月两三次外卖
+    return 0;                          // 1200 档基本不出门吃饭
+  }
   function monthlyBase(monthIndex) {
     var downgraded = typeof monthIndex === 'number' && state.near.gearSet && state.near.gearSet[monthIndex];
     var base = state.profile
@@ -140,6 +147,9 @@
       : Math.round(state.budget * 0.55);
     if (typeof monthIndex !== 'number' || !state.profile) return base;
   base += 150;   // 打印、快递、水电、日用品补充
+  base += lifestyleExtraFor(state.budget);   // 生活标准（外卖/聚餐/打车/会员）
+  var __cap = monthlyAllowance() - 80;
+  if (base > __cap) base = __cap;   // 固定支出不超过生活费，避免一开局就负现金
     base = base - stockpileDiscount(monthIndex);
     if (base < 300) base = 300;
     var rnd = monthRng(monthIndex);
