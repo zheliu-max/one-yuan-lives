@@ -139,6 +139,7 @@
       ? (downgraded ? profileFixedDowngraded() : profileFixed())
       : Math.round(state.budget * 0.55);
     if (typeof monthIndex !== 'number' || !state.profile) return base;
+  base += 150;   // 打印、快递、水电、日用品补充
     base = base - stockpileDiscount(monthIndex);
     if (base < 300) base = 300;
     var rnd = monthRng(monthIndex);
@@ -1202,7 +1203,7 @@
     var allowance = monthlyAllowance();
     n.cash += allowance;
     // 基础支出
-    n.cash -= monthlyBase(monthIndex);
+    spendCash(monthlyBase(monthIndex));   // 固定支出也走统一扣款：不够就借钱，不出现负现金
     // 期末周这种月份额外花销
     var ev = eventFor(monthIndex);
 
@@ -2261,8 +2262,8 @@
   /* ---------- 生活建档：首月过一遍日子 ---------- */
 
   // 固定项（不在建档里问，直接计入）
-  var DAILY_COST = 80;    // 洗护、纸巾、杂项
-  var TELECOM_COST = 39;  // 校园套餐
+  var DAILY_COST = 180;    // 洗护、纸巾、杂项
+  var TELECOM_COST = 49;  // 校园套餐
 
   // 五个微场景：每项选出来的数字要么是"每天"，要么是"每月"
   var ARCHIVE_QUESTIONS = [
