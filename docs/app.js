@@ -3032,7 +3032,7 @@
         return {
           key: 'meet', tag: '遇见', date: parts.month + ' 月', major: true, scene: 'dating',
           title: '有个人挺有意思',
-          text: '活动散场后你们顺路走了一段。' + name + '说话时习惯看着人的眼睛。',
+          text: '活动散了，你们顺路走了一段。' + name + '说话的时候不看路，看着人。',
           options: [
             { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '40 元 · 社交越高越稳', cost: 40, pocket: 'relation',
               win: rnd() < pTalk, love: { op: 'crush', name: name }, st: { social: 0.5 },
@@ -3057,7 +3057,7 @@
         return {
           key: 'crush-confess', tag: '暧昧', date: parts.month + ' 月', major: true, scene: 'dating',
           title: '要不要说开',
-          text: r.name + '最近总在晚上回你消息。你想说点什么，又怕说破。',
+          text: r.name + '到了一点还在回你消息。一条一条，都是「嗯」。',
           options: [
             { key: 'confess', kind: 'relate', label: '直接说开', sub: '0 元 · 社交越高越稳',
               love: { op: 'start', name: r.name, love: 6 }, memory: '和' + r.name + '说开了' },
@@ -3080,7 +3080,7 @@
         return {
           key: 'love-friction', tag: '磨合', date: parts.month + ' 月', major: true, scene: 'dating',
           title: '第一次真的吵架',
-          text: '为了很小的事。你发现' + r.name + '和你对钱、对时间的想法不太一样。',
+          text: '为了很碎的事吵了一架。你发现' + r.name + '花钱的样子，跟你想的不一样。',
           options: [
             { key: 'talk', kind: 'relate', label: '坐下来认真聊一次', sub: '0 元 · 关系 +2 · 学业 −0.3', cost: 0,
               love: { op: 'love', n: 2 }, st: { study: -0.3 }, memory: '和' + r.name + '认真聊了一次' },
@@ -3152,7 +3152,7 @@
         return {
           key: 'love-after', tag: '空窗', date: parts.month + ' 月', major: false, scene: 'dorm',
           title: '分开后的第一个月',
-          text: r.name + '的头像还在置顶聊天里。你没删，也没点开。',
+          text: r.name + '还在置顶。你没删，也没点开。',
           options: [
             { key: 'walk', kind: 'save', label: '一个人出去走走', sub: '0 元 · 身体 +1 · 经历 +0.5', cost: 0,
               st: { body: 1, exp: 0.5 }, memory: '分开后一个人出去走了走' },
@@ -3204,7 +3204,7 @@
         return {
           key: 'xw-talk', tag: '朋友 · 小王', date: parts.month + ' 月', major: false, scene: 'dorm',
           title: '熄灯前，小王在打游戏',
-          text: '他戴着耳机，屏幕上一直在输。你想说点什么，又怕打扰。',
+          text: '熄灯前他还在打，一局一局，都在输。耳机没摘。',
           options: [
             { key: 'small', kind: 'relate', label: '寒暄一句：「今天打得怎么样」', sub: '安全 · 亲近 +1', cost: 0, st: { social: 0.2 }, memory: '和小王寒暄了几句' },
             { key: 'deep', kind: 'relate', label: '问他：「你最近是不是不太对劲」', sub: '交心 · 看你们够不够熟', cost: 0, memory: '问小王最近怎么了' },
@@ -3224,7 +3224,7 @@
         return {
           key: 'xw-1', tag: '朋友 · 小王', date: '11 月 · 深夜', major: false, scene: 'dorm',
           title: '熄灯了，小王还没回',
-          text: '十一点半，他的床是空的。你们宿舍楼十点锁门。',
+          text: '十一点半。床上是空的。楼门十点就锁了。',
           options: [
             { key: 'wait', kind: 'relate', label: '下楼等他', sub: '0 元 · 亲近 +1.5 · 信任 +0.5', cost: 0, st: { body: -0.3 }, memory: '在楼下等小王回来' },
             { key: 'msg', kind: 'relate', label: '发消息问一句「到哪了」', sub: '0 元 · 信任 +1', cost: 0, memory: '发消息问小王到哪了' },
@@ -3243,7 +3243,7 @@
         return {
           key: 'xw-2', tag: '朋友 · 小王', date: '5 月', major: true, scene: 'dorm',
           title: '小王说他想退学',
-          text: '他挂了两门课，坐在床沿上：「我不想念了，没意思。」',
+          text: '他坐在床沿，脚边一双没洗的袜子。「不想念了。」',
           options: [
             { key: 'talk', kind: 'relate', label: '陪他把话说完', sub: '0 元 · 信任 +2', cost: 0, memory: '陪小王聊了一整晚' },
             { key: 'tutor', kind: 'invest', label: '帮他补课，一起过', sub: '200 元 · 信任 +1.5 · 学业 +0.5', cost: 200, pocket: 'skill', st: { study: 0.5 }, memory: '帮小王补课' },
@@ -3262,7 +3262,7 @@
         return {
           key: 'xw-3', tag: '朋友 · 小王', date: '4 月', major: true, scene: 'dorm',
           title: '小王开口借三千块',
-          text: '他第一次跟你提家里的情况。说完就不看你了：「算了，当我没说。」',
+          text: '他第一次提家里的事。说完把脸转开：「算了。当我没说。」',
           options: [
             { key: 'lend', kind: 'relate', label: '借他 3,000', sub: '3,000 元 · 信任 +3', cost: 3000, pocket: 'freedom', memory: '借给小王 3,000' },
             { key: 'half', kind: 'relate', label: '借 1,500，剩下一起想办法', sub: '1,500 元 · 信任 +2', cost: 1500, pocket: 'freedom', memory: '借给小王 1,500' },
@@ -3590,14 +3590,14 @@
   function xwTalk(key) {
     var c = xw();
     var msg = '';
-    if (key === 'small') { c.closeness += 1; msg = '"还行吧。"他头都没抬。你也没再问。'; }
+    if (key === 'small') { c.closeness += 1; msg = '"还行。"耳机没摘。'; }
     else if (key === 'deep') {
-      if (c.trust >= 3) { c.trust += 2; c.closeness += 1; msg = '他摘了耳机，沉默了一会儿："其实……我有点撑不住了。"'; }
-      else { c.trust = Math.max(0, c.trust - 1); msg = '"没什么。"他把耳机又戴上了。你感觉他把门关上了。'; }
+      if (c.trust >= 3) { c.trust += 2; c.closeness += 1; msg = '他把耳机摘了。"其实……"没说完。'; }
+      else { c.trust = Math.max(0, c.trust - 1); msg = '"没什么。"耳机又戴回去了。'; }
     } else if (key === 'cross') {
-      if (c.trust >= 5) { c.trust += 3; c.closeness += 2; c.flags.deepTalk = true; msg = '他愣了一下，然后笑了："……好。"那天你们聊到三点。'; }
-      else { c.trust = Math.max(0, c.trust - 2); c.closeness = Math.max(0, c.closeness - 1); msg = '他一下子站起来："我不用你可怜我。"宿舍安静了很久。'; }
-    } else if (key === 'ball') { c.closeness += 2; msg = '球场上他没怎么说话，但最后一场他投进了绝杀，回头冲你笑了一下。'; }
+      if (c.trust >= 5) { c.trust += 3; c.closeness += 2; c.flags.deepTalk = true; msg = '他愣了半天，笑了一下。"……行。"那天聊到三点。'; }
+      else { c.trust = Math.max(0, c.trust - 2); c.closeness = Math.max(0, c.closeness - 1); msg = '他站起来，很有声。"我不用你可怜。"'; }
+    } else if (key === 'ball') { c.closeness += 2; msg = '球场上话不多。最后一场他投进一个，回头冲你笑。'; }
     c.lastAt = state.slider;
     c.log.push({ m: state.slider, text: msg });
     if (c.log.length > 6) c.log.shift();
@@ -3684,11 +3684,11 @@
       return {
         key: 'ch-xl-talk', charId: 'xl', tag: '朋友 · 小林', major: false, scene: 'final',
         title: '熄灯前，小林的台灯还亮着',
-        text: '他面前摊着三本笔记，字小得像蚂蚁。你路过时他头都没抬。',
+        text: '台灯还亮着。三本笔记摊开，字小得挤在一起。他没抬头。',
         options: [
           { key: 'small', label: '问一句"还不睡？"', sub: '安全 · 亲近 +1', cost: 0, eff: { closeness: 1 }, okMsg: '"再写两道。"他头都没抬。' },
-          { key: 'deep', label: '问他"你是不是太拼了"', sub: '交心 · 看你们够不够熟', cost: 0, depth: 'deep', need: 3, okMsg: '他停了笔："我家里……算了，没什么。"', failMsg: '"没事。"他把台灯转向另一边。' },
-          { key: 'cross', label: '直接说"你这样下去会垮的"', sub: '越界 · 可能更近，也可能翻脸', cost: 0, depth: 'cross', need: 5, okMsg: '他沉默很久："……我怕考不上。"', failMsg: '他猛地合上书："你懂什么。"' },
+          { key: 'deep', label: '问他"你是不是太拼了"', sub: '交心 · 看你们够不够熟', cost: 0, depth: 'deep', need: 3, okMsg: '他停了笔。"我家……"停了停，"算了。"', failMsg: '"没事。"他把台灯转向另一边。' },
+          { key: 'cross', label: '直接说"你这样下去会垮的"', sub: '越界 · 可能更近，也可能翻脸', cost: 0, depth: 'cross', need: 5, okMsg: '很久。"我怕考不上。"', failMsg: '他把书合上，很响。"你懂什么。"' },
           { key: 'food', label: '帮他带份夜宵', sub: '30 元 · 亲近 +2', cost: 30, pocket: 'relation', eff: { closeness: 2 }, okMsg: '他愣了一下，说了句谢谢，继续写。' }
         ]
       };
@@ -3697,11 +3697,11 @@
       return {
         key: 'ch-az-talk', charId: 'az', tag: '朋友 · 阿哲', major: false, scene: 'dorm',
         title: '阿哲在阳台调相机',
-        text: '他蹲在阳台上对着楼下的梧桐按快门，嘴里哼着歌。',
+        text: '他蹲在阳台上，对着楼下那排梧桐按快门。嘴里哼着歌，跑调。',
         options: [
           { key: 'small', label: '凑过去看他的照片', sub: '安全 · 亲近 +1', cost: 0, eff: { closeness: 1 }, okMsg: '"这张光好。"他把相机递给你看。' },
-          { key: 'deep', label: '问他"你家里到底什么情况"', sub: '交心 · 看你们够不够熟', cost: 0, depth: 'deep', need: 3, okMsg: '他笑了："我爸妈不管我考多少，就让我别学坏。"', failMsg: '"问这个干嘛。"他把相机收起来了。' },
-          { key: 'cross', label: '说"你是不是不打算努力了"', sub: '越界 · 可能更近，也可能翻脸', cost: 0, depth: 'cross', need: 5, okMsg: '他愣了一下："……我怕我配不上他们的宽容。"', failMsg: '他脸沉下来："你觉得我很差是吧。"' },
+          { key: 'deep', label: '问他"你家里到底什么情况"', sub: '交心 · 看你们够不够熟', cost: 0, depth: 'deep', need: 3, okMsg: '他笑了一下。"我爸妈不问我考多少。"顿了顿，"就让我别学坏。"', failMsg: '"问这个干嘛。"他把相机收起来了。' },
+          { key: 'cross', label: '说"你是不是不打算努力了"', sub: '越界 · 可能更近，也可能翻脸', cost: 0, depth: 'cross', need: 5, okMsg: '他愣住。"……我怕我配不上。"', failMsg: '"你觉得我很差，是吧。"' },
           { key: 'eat', label: '让他带你去吃点地道的小吃', sub: '60 元 · 亲近 +2 · 经历 +0.5', cost: 60, pocket: 'memory', eff: { closeness: 2 }, st: { exp: 0.5 }, okMsg: '他一路讲哪家店开了二十年，眼睛是亮的。' }
         ]
       };
@@ -3760,28 +3760,28 @@
     /* ---- 小林（学霸）剧情 ---- */
     var xl = n.chars.xl;
     if (year === 1 && mo >= 3 && mo <= 5 && !(xl && xl.flags.n1)) {
-      return ev('xl', 'ch-xl-1', '他把你名字报进了竞赛队', '小林没问过你，直接把你加进了报名表："你基础不差，别浪费。"', '朋友 · 小林', [
+      return ev('xl', 'ch-xl-1', '他把你名字报进了竞赛队', '"报名表我填了。"他没抬头。"你要是不去，我自己去。"', '朋友 · 小林', [
         { key: 'join', label: '那就一起干', sub: '0 元 · 信任 +2 · 学业 +0.5', cost: 0, eff: { trust: 2 }, st: { study: 0.5 }, flag: 'n1', okMsg: '他难得笑了一下："这才对。"' },
         { key: 'help', label: '我只帮你们打杂', sub: '0 元 · 亲近 +1', cost: 0, eff: { closeness: 1 }, flag: 'n1', okMsg: '"行吧，反正你也来。"他说。' },
         { key: 'no', label: '退了吧，我不去', sub: '0 元 · 信任 −1', cost: 0, eff: { trust: -1 }, flag: 'n1', okMsg: '他看了你一眼，没再说什么。' }
       ]);
     }
     if (year === 2 && mo >= 3 && mo <= 5 && !(xl && xl.flags.n2)) {
-      return ev('xl', 'ch-xl-2', '小林从校医院回来了', '他熬夜熬到胃疼，脸色发白，手上还攥着笔记。', '朋友 · 小林', [
+      return ev('xl', 'ch-xl-2', '小林从校医院回来了', '脸色白。手里还攥着那本笔记。', '朋友 · 小林', [
         { key: 'stay', label: '陪他去食堂喝点热粥', sub: '20 元 · 信任 +2', cost: 20, pocket: 'relation', eff: { trust: 2 }, flag: 'n2', okMsg: '他慢慢喝完："好像很久没好好吃饭了。"' },
         { key: 'push', label: '劝他今天别学了', sub: '0 元 · 信任 +1', cost: 0, eff: { trust: 1 }, flag: 'n2', okMsg: '他犹豫了一下，把书合上了。' },
         { key: 'mock', label: '说"早劝过你了"', sub: '0 元 · 信任 −2', cost: 0, eff: { trust: -2 }, flag: 'n2', okMsg: '他没说话，把粥推到了一边。' }
       ]);
     }
     if (year === 3 && mo >= 9 && mo <= 11 && !(xl && xl.flags.n3)) {
-      return ev('xl', 'ch-xl-3', '保研名额只剩一个', '名单快定了。小林在楼道里等你："如果只能上一个，你上吧。"', '朋友 · 小林', [
+      return ev('xl', 'ch-xl-3', '保研名额只剩一个', '楼道里。"名单快定了。"他靠着墙，"只能上一个的话……你上。"', '朋友 · 小林', [
         { key: 'fair', label: '公平竞争，谁强谁上', sub: '0 元 · 信任 +2 · 学业 +0.5', cost: 0, eff: { trust: 2 }, st: { study: 0.5 }, flag: 'n3', okMsg: '他点点头："好。这样我心里踏实。"' },
         { key: 'give', label: '让给他', sub: '0 元 · 信任 +3 · 学业 −0.5', cost: 0, eff: { trust: 3 }, st: { study: -0.5 }, flag: 'n3', okMsg: '他愣了很久："……我会记得的。"' },
         { key: 'grab', label: '自己去争，不告诉他', sub: '0 元 · 学业 +0.5 · 信任 −3', cost: 0, st: { study: 0.5 }, eff: { trust: -3 }, flag: 'n3', okMsg: '名单出来后，他再没跟你一起吃过饭。' }
       ], { major: true, scene: 'final' });
     }
     if (year === 2 && mo === 12 && !(xl && xl.flags.fam)) {
-      return ev('xl', 'ch-xl-fam', '小林在楼道打电话', '声音压得很低："这次排名掉了两名，我知道……我没有不努力。"', '家人 · 小林', [
+      return ev('xl', 'ch-xl-fam', '小林在楼道打电话', '声音压得很低。"……掉了两名，我知道。""我没有不努力。"', '家人 · 小林', [
         { key: 'listen', label: '站在旁边，等他说完', sub: '0 元 · 信任 +2', cost: 0, eff: { trust: 2 }, flag: 'fam', okMsg: '挂了电话他冲你笑了笑："让你听见了。"' },
         { key: 'warm', label: '说"你不用考第一"', sub: '0 元 · 信任 +1.5', cost: 0, eff: { trust: 1.5 }, flag: 'fam', okMsg: '他低头站了很久，说了句"谢谢"。' },
         { key: 'leave', label: '装作没听见', sub: '0 元', cost: 0, flag: 'fam', okMsg: '你走开了。他一个人站在楼道里。' }
@@ -3791,28 +3791,28 @@
     /* ---- 阿哲（本地人）剧情 ---- */
     var az = n.chars.az;
     if (year === 1 && mo >= 10 && mo <= 12 && !(az && az.flags.n1)) {
-      return ev('az', 'ch-az-1', '阿哲说要带你去吃一家店', '他兴奋地说那家鸭血粉丝他从小吃到大，"老板认识我。"', '朋友 · 阿哲', [
+      return ev('az', 'ch-az-1', '阿哲说要带你去吃一家店', '"有家店，我从小吃到大。"他说着就往外走，"老板认得我。"', '朋友 · 阿哲', [
         { key: 'go', label: '去，跟着他走', sub: '40 元 · 亲近 +2 · 经历 +0.5', cost: 40, pocket: 'memory', eff: { closeness: 2 }, st: { exp: 0.5 }, flag: 'n1', okMsg: '他一路跟老板打招呼，像回到自己家。' },
         { key: 'later', label: '说下次吧', sub: '0 元 · 亲近 +0', cost: 0, flag: 'n1', okMsg: '"行，随时。"他还是笑。' },
         { key: 'ask', label: '问他"你到底多有钱"', sub: '越界 · 信任 −2', cost: 0, depth: 'cross', need: 99, failMsg: '他愣了一下："……你这话什么意思。"', flag: 'n1' }
       ]);
     }
     if (year === 2 && mo >= 5 && mo <= 7 && !(az && az.flags.n2)) {
-      return ev('az', 'ch-az-2', '阿哲的摄影展落选了', '他把相机放在桌上，第一次没笑。', '朋友 · 阿哲', [
+      return ev('az', 'ch-az-2', '阿哲的摄影展落选了', '相机放在桌上。没开。', '朋友 · 阿哲', [
         { key: 'sit', label: '陪他坐着，不说话', sub: '0 元 · 信任 +2', cost: 0, eff: { trust: 2 }, flag: 'n2', okMsg: '过了很久他说："我可能真的不适合。"你说"再拍一年看看"。' },
         { key: 'cheer', label: '说"你拍得真的挺好"', sub: '0 元 · 信任 +1.5', cost: 0, eff: { trust: 1.5 }, flag: 'n2', okMsg: '他笑了一下，眼里还有点红。' },
         { key: 'logic', label: '说"这就是个兴趣，别当真"', sub: '0 元 · 信任 −2', cost: 0, eff: { trust: -2 }, flag: 'n2', okMsg: '他把相机收进包里："对，就是个兴趣。"' }
       ]);
     }
     if (year === 3 && mo >= 11 && mo <= 12 && !(az && az.flags.n3)) {
-      return ev('az', 'ch-az-3', '阿哲家里让他回南京考编', '他问你："你觉得我该走吗？"这是他第一次认真问别人。', '朋友 · 阿哲', [
+      return ev('az', 'ch-az-3', '阿哲家里让他回南京考编', '"我该走吗。"他说得很轻，像怕被人听见。', '朋友 · 阿哲', [
         { key: 'think', label: '先问他"你想要什么"', sub: '0 元 · 信任 +2.5', cost: 0, eff: { trust: 2.5 }, flag: 'n3', okMsg: '他想了很久："我想再拍两年。"' },
         { key: 'push', label: '鼓励他自己闯', sub: '0 元 · 信任 +1.5 · 经历 +0.3', cost: 0, eff: { trust: 1.5 }, st: { exp: 0.3 }, flag: 'n3', okMsg: '"好。"他说这话时声音有点抖。' },
         { key: 'advice', label: '说"你家里条件好，稳妥点"', sub: '0 元 · 信任 −1.5', cost: 0, eff: { trust: -1.5 }, flag: 'n3', okMsg: '他没说话。你知道这不是他想听的。' }
       ], { major: true });
     }
     if (year === 2 && mo === 8 && !(az && az.flags.fam)) {
-      return ev('az', 'ch-az-fam', '阿哲妈妈打来电话', '他开着免提，那边只问一句："最近开不开心？"', '家人 · 阿哲', [
+      return ev('az', 'ch-az-fam', '阿哲妈妈打来电话', '免提开着。那边只问："最近开心吗。"', '家人 · 阿哲', [
         { key: 'listen', label: '听他们聊完', sub: '0 元 · 信任 +1.5', cost: 0, eff: { trust: 1.5 }, flag: 'fam', okMsg: '他挂了电话说："我妈从不问我考多少。"' },
         { key: 'joke', label: '笑他"你家真佛系"', sub: '0 元 · 信任 −1', cost: 0, eff: { trust: -1 }, flag: 'fam', okMsg: '他笑了笑，没接话。' }
       ]);
@@ -3823,7 +3823,7 @@
       return {
         key: 'ch-group-1', charId: '_group', tag: '宿舍 · 夜谈', date: '12 月 · 熄灯后', major: false, scene: 'dorm',
         title: '熄灯后，三个人都在说',
-        text: '小林在说保研，阿哲在说今天拍到的光，小王一直没出声。熄灯了，谁也没睡。',
+        text: '小林在说保研，阿哲在说今天那束光。小王一直没出声。灯灭了，谁也没睡着。',
         options: [
           { key: 'xl', label: '接小林的话，聊以后', sub: '0 元 · 小林亲近 +1.5 · 小王 −0.5', cost: 0, group: { xl: { closeness: 1.5 }, xw: { closeness: -0.5 } }, okMsg: '小林说得很起劲，小王翻了个身。' },
           { key: 'az', label: '让阿哲讲讲那张照片', sub: '0 元 · 阿哲亲近 +1.5 · 小林 −0.5', cost: 0, group: { az: { closeness: 1.5 }, xl: { closeness: -0.5 } }, okMsg: '阿哲讲得眉飞色舞，小林叹了口气。' },
@@ -3837,7 +3837,7 @@
       return {
         key: 'ch-group-4', charId: '_group', tag: '宿舍 · 散伙饭', date: '6 月 · 毕业前', major: false, scene: 'graduation',
         title: '最后一次坐在一起',
-        text: '四个人在小馆子里坐着。谁都没先说"以后"。',
+        text: '小馆子里挤了四个人。菜单传了一圈，谁都没点。',
         options: [
           { key: 'toast', label: '先说一句"这四年谢谢你们"', sub: '0 元 · 三人信任各 +2', cost: 0, group: { xl: { trust: 2 }, az: { trust: 2 }, xw: { trust: 2 } }, okMsg: '小林低头喝水，阿哲笑着骂你肉麻，小王说了句"我也是"。' },
           { key: 'plan', label: '聊以后去哪', sub: '0 元 · 三人亲近 +1', cost: 0, group: { xl: { closeness: 1 }, az: { closeness: 1 }, xw: { closeness: 1 } }, okMsg: '你们说了一堆"以后一定"。' },
