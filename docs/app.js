@@ -212,43 +212,54 @@
   function romancePartnerGender() {
     if (state.gender === 'female') return 'male';
     if (state.gender === 'male') return 'female';
-    return state.near.romancePartnerGender || (state.near.romancePartnerGender = Math.random() < 0.5 ? "male" : "female");
+    return 'none';   // 不指定：不随机、不隐藏，文案用 TA
   }
 
   function applyLoveEffect(monthIndex, opt) {
     var n = state.near;
     var eff = opt.love || {};
     var parts = monthParts(monthIndex);
+    var prev = n.romance || {};
+    var base = {
+      name: eff.name || prev.name || 'TA',
+      charId: eff.charId || prev.charId || null,
+      gender: prev.gender || romancePartnerGender(),
+      flags: prev.flags || {},
+      gapBonus: prev.gapBonus || 0
+    };
     if (eff.op === 'crush') {
-      n.romance = {
-        name: eff.name || '小白', charId: eff.charId || null, stage: 'crush', love: 3,
-        since: monthIndex, month: parts.month, year: parts.year
-      };
-      n.romance.charId = eff.charId || null;
-      n.romance.gender = romancePartnerGender();
       if (!n.romanceMet) n.romanceMet = {};
       if (eff.charId) n.romanceMet[eff.charId] = true;
+      n.romance = Object.assign({}, base, {
+        stage: 'crush', love: 3,
+        since: monthIndex, metAt: monthIndex, month: parts.month, year: parts.year
+      });
       loveLog(monthIndex, '遇见了' + n.romance.name + '，你们聊了很久', 'meet');
       n.memories.push({ text: '遇见了' + n.romance.name, y: parts.year, m: parts.month, heart: true });
     } else if (eff.op === 'start') {
-      n.romance = {
-        name: eff.name || (n.romance && n.romance.name) || '阿青',
+      n.romance = Object.assign({}, base, {
         stage: 'dating', love: eff.love || 6,
-        since: monthIndex, month: parts.month, year: parts.year
-      };
+        since: monthIndex, metAt: prev.since != null ? prev.since : monthIndex,
+        month: parts.month, year: parts.year
+      });
       loveLog(monthIndex, '你和' + n.romance.name + '在一起了', 'start');
       n.memories.push({ text: '和' + n.romance.name + '在一起', y: parts.year, m: parts.month, heart: true });
     } else if (eff.op === 'end') {
       if (n.romance) {
         loveLog(monthIndex, eff.reason || ('你和' + n.romance.name + '分开了'), 'end');
-        n.romance = {
-          name: n.romance.name, stage: 'ended', love: 0,
-          since: n.romance.since, endedAt: monthIndex, month: parts.month, year: parts.year
-        };
+        n.lastEx = { name: n.romance.name, charId: n.romance.charId || null, gender: n.romance.gender || 'none', endedAt: monthIndex };
+        n.romance = Object.assign({}, n.romance, {
+          stage: 'ended', love: 0,
+          endedAt: monthIndex, endedMonth: parts.month, endedYear: parts.year
+        });
         n.memories.push({ text: '和' + n.romance.name + '分开', y: parts.year, m: parts.month });
       }
     } else if (eff.op === 'none') {
       loveLog(monthIndex, eff.text || '有些话最后没说出口', 'near');
+      if (n.romance && n.romance.stage === 'crush') {
+        n.slowId = n.romance.charId || n.slowId || null;
+        n.romance = null;
+      }
     } else if (eff.op === 'love') {
       if (n.romance && n.romance.stage === 'dating') {
         n.romance.love = Math.max(0, Math.min(10, n.romance.love + (eff.n || 0)));
@@ -2781,7 +2792,7 @@
       months: [3, 4, 5, 9, 10, 11, 12, 1, 2, 6, 7, 8], priority: 2,
       when: function (s) { var r = curRomance(); return !!r && r.stage === 'dating'; },
       build: function (parts) {
-        var name = (curRomance() && curRomance().name) || '阿青';
+        var name = (curRomance() && curRomance().name) || 'TA';
         return {
           key: 'dating', tag: '恋爱', date: parts.month + ' 月', major: false, scene: 'birthday',
           title: '这个月的约会',
@@ -3547,10 +3558,10 @@
   /* ================= 恋爱线：钱观事件 / 分歧 / 分手 ================= */
   function partnerGenderNow() {
     var r = curRomance();
-    return (r && r.gender) || 'female';
+    return (r && r.gender) || 'none';
   }
-  function partnerPronoun() { return partnerGenderNow() === 'male' ? '他' : '她'; }
-  function partnerTitle() { return partnerGenderNow() === 'male' ? '男朋友' : '女朋友'; }
+  function partnerPronoun() { var g = partnerGenderNow(); return g === 'male' ? '他' : (g === 'female' ? '她' : 'TA'); }
+  function partnerTitle() { var g = partnerGenderNow(); return g === 'male' ? '男朋友' : (g === 'female' ? '女朋友' : '对象'); }
   function playerMoneyView() {
     var v = state.near.moneyView;
     return typeof v === 'number' ? v : 5;
@@ -3654,7 +3665,7 @@
               love: { op: 'love', n: 1 }, flag: 'aa', memory: '坚持把这顿饭钱转给了' + P2 },
             { key: 'next', kind: 'save', label: '「那下次我请。」', sub: '0 元', cost: 0, mv: 0, gap: 0,
               love: { op: 'love', n: 1 }, flag: 'aa', memory: '说下次我请' },
-            { key: 'accept', kind: 'save', label: '没说，让他付了', sub: '0 元', cost: 0, mv: -1, gap: 1,
+            { key: 'accept', kind: 'save', label: '没说，让' + P2 + '付了', sub: '0 元', cost: 0, mv: -1, gap: 1,
               love: { op: 'love', n: 0 }, flag: 'aa', memory: '这顿饭让' + P2 + '付了' }
           ]
         };
@@ -4970,7 +4981,10 @@
       html += '<div class="rel-row"><span>' + name + ' · ' + mood + '</span><b>' + v.toFixed(1) + '</b></div>';
     });
     if (romance) {
-      html += '<div class="rel-row"><span>阿青 · 恋爱中（第 ' + romance.year + ' 年 ' + romance.month + ' 月起）</span><b>恋爱中</b></div>';
+      var stageLabel = romance.stage === 'dating' ? '恋爱中' : (romance.stage === 'ended' ? '已分开' : '暧昧中');
+      var when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起';
+      if (romance.stage === 'ended' && romance.endedYear) when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起 · 第 ' + romance.endedYear + ' 年 ' + romance.endedMonth + ' 月分开';
+      html += '<div class="rel-row"><span>' + (romance.name || 'TA') + ' · ' + stageLabel + '（' + when + '）</span><b>' + stageLabel + '</b></div>';
     }
     list.innerHTML = html;
   }
