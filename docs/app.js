@@ -3073,7 +3073,7 @@
               win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
               failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
             { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
-              love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话' }
+              love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id }
           ]
         };
       }
@@ -3525,7 +3525,7 @@
           win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
           failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
         { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
-          love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话' }
+          love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id }
       ]
     };
   }
@@ -3563,6 +3563,8 @@
     // 恋爱机会：独立于大事件，按概率触发
     var rm = romanceMeetEvent(m, parts, stats, rnd);
     if (rm) return rm;
+    var rme = romanceEventFor(m, parts, stats, rnd);
+    if (rme) return rme;
 
 
     // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
@@ -6497,8 +6499,9 @@
     return rows;
   };
   /* 调试钩子 */
-  window.__dbgBuild = function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } };
-  window.__dbgEvent = function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title } : null; } catch (err) { return { error: String(err) }; } };
-  window.__dbgPick = function () { var p = pickRomanceChar({ study: 3, social: 5, exp: 3 }, function () { return 0.3; }); return { roster: (window.ROMANCE_CHARS || []).length, pick: p && p.name }; };
   if (!deepLink()) go('cover');
 })();
+
+    if (typeof opt.mv === 'number') shiftMoneyView(opt.mv);
+    if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
+    if (opt.slowId) state.near.slowId = opt.slowId;
