@@ -102,7 +102,7 @@
   add({ id: 'love-longdist', cat: '恋爱', rarity: 1, name: '异地恋存活报告', desc: '毕业时选择先异地', check: function (c) { return c.chosen('love-graduation', 'apart'); } });
   add({ id: 'love-solo', cat: '恋爱', rarity: 1, name: 'solo 一整局', desc: '七年里没有进入恋爱关系', check: function (c) { return (c.counters.months || 0) >= 84 && logHas(c, 'start') === false; } });
   add({ id: 'love-near', cat: '恋爱', rarity: 1, name: '差点爱上', desc: '记录三次"差点"', check: function (c) { return c.nearCount() >= 3; } });
-  add({ id: 'love-brain', cat: '恋爱', rarity: 1, name: '恋爱脑', desc: '恋爱期间学业掉了 2 点以上', check: function (c) { return ctr(c, 'loveStudyDrop') >= 2; } });
+  add({ id: 'love-brain', cat: '恋爱', rarity: 1, name: '全情投入', desc: '恋爱期间学业掉了 2 点以上', check: function (c) { return ctr(c, 'loveStudyDrop') >= 2; } });
   add({ id: 'love-mature', cat: '恋爱', rarity: 2, name: '成熟的恋爱', desc: '恋爱期间学业没有退步', check: function (c) { return logHas(c, 'start') && ctr(c, 'loveStudyDrop') === 0 && (c.counters.months || 0) >= 24; } });
   add({ id: 'love-both', cat: '恋爱', rarity: 3, name: '双向奔赴', desc: '好感 8 以上且毕业去同一个城市', check: function (c) { return !!(c.romance && c.romance.love >= 8) && c.chosen('love-graduation', 'together'); } });
 

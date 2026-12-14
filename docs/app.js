@@ -6101,22 +6101,22 @@
       var label = rows[r][0];
       var value = rows[r][1];
       ctx.fillStyle = '#6b5f54';
-      ctx.font = '400 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.font = '400 22px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.fillText(label, 60, y);
 
       ctx.fillStyle = '#241f1b';
-      ctx.font = '600 25px "Songti SC", "STSong", serif';
+      ctx.font = '600 23px "Songti SC", "STSong", serif';
       var vw = ctx.measureText(value).width;
       ctx.fillText(value, W - 60 - vw, y);
 
       ctx.strokeStyle = 'rgba(220, 203, 178, .8)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(60, y + 21);
-      ctx.lineTo(W - 60, y + 21);
+      ctx.moveTo(60, y + 17);
+      ctx.lineTo(W - 60, y + 17);
       ctx.stroke();
 
-      y += 56;
+      y += 46;
     }
 
     var quote = cardQuote();
@@ -6918,5 +6918,19 @@
     return rows;
   };
   /* 调试钩子 */
+  if ((location.search || '').indexOf('debug') >= 0) {
+    window.__oyl = {
+      event: function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title } : null; } catch (err) { return { error: String(err) }; } },
+      build: function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } },
+      state: function () {
+        var r = curRomance();
+        return {
+          romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
+          focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider
+        };
+      }
+    };
+  }
   if (!deepLink()) go('cover');
 })();
