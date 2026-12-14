@@ -3712,6 +3712,62 @@
           ]
         };
       }
+      /* G1 价值观冲突：以后去哪（关系满 12 个月） */
+      if (!f.future && (m - (r.since || 0)) >= 12 && r.love >= 6) {
+        f.future = true;
+        return {
+          key: 'love-future', tag: '以后', date: mo + ' 月', major: true, scene: 'dating',
+          title: '以后去哪',
+          text: '毕业去哪，你们第一次认真谈。' + P2 + '说：「我想留在南京。」你说：「我想回去。」',
+          options: [
+            { key: 'stay', kind: 'relate', label: '留南京，一起', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, flag: 'future', memory: '说好一起留在南京' },
+            { key: 'home', kind: 'save', label: '各回各家', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, gap: 1, flag: 'future', memory: '说好各回各家' },
+            { key: 'follow', kind: 'relate', label: '跟' + P2 + '去同一个城市', sub: '0 元 · 经历 +0.5', cost: 0, st: { exp: 0.5 }, love: { op: 'love', n: 2 }, flag: 'future', memory: '决定跟' + P2 + '去同一个城市' },
+            { key: 'gap', kind: 'save', label: '先各自 gap 一年', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, flag: 'future', memory: '说好先各自 gap 一年' }
+          ]
+        };
+      }
+      
+      /* G2 家庭冲突：每人一条，关系满 10 个月，固定触发 */
+      if (!f.fam && (m - (r.since || 0)) >= 10 && __cs) {
+        f.fam = true;
+        var __FAM = {
+          xz: { t: 'TA 妈妈住院了', x: '小紫接了个电话，回来坐下，什么也没说。你看见 TA 眼睛红。', o: [
+            ['「需要我做什么？」', '0 元 · 好感 +2', 0, 2, 0, '问TA要不要帮忙'],
+            ['陪 TA 去医院', '0 元 · 好感 +2 · 身体 −0.5', 0, 2, 0, '陪TA去了医院'],
+            ['装作没看见', '0 元 · 好感 −1', 0, -1, 0, '没问TA家里的事'] ] },
+          xj: { t: '家里想让 TA 回去', x: '小金的电话讲了很久。挂了以后说：「我爸想让我回去接店。」', o: [
+            ['「你想回去吗？」', '0 元 · 好感 +2', 0, 2, 0, '问TA自己想不想回去'],
+            ['「留在南京，我陪你。」', '0 元 · 好感 +2', 0, 2, 0, '让TA留在南京'],
+            ['「回去也挺好。」', '0 元 · 好感 −1', 0, -1, 0, '劝TA回老家'] ] },
+          xq: { t: 'TA 想 gap 一年', x: '小青说想去西北一年。「趁年轻。」TA 看着你。', o: [
+            ['「去吧，我等你。」', '0 元 · 好感 +2', 0, 2, 0, '支持TA去gap一年'],
+            ['一起算一遍钱', '0 元 · 好感 +1', 0, 1, 0, '和TA一起算gap的账'],
+            ['「太不稳了。」', '0 元 · 好感 −2', 0, -1, 1, '劝TA别gap'] ] },
+          xb: { t: '过年去谁家', x: '小白问：「过年……你回哪边？」TA 爸妈在外地打工，一年就见这一回。', o: [
+            ['去 TA 家', '300 元 · 好感 +2', 300, 2, 0, '过年去了TA家'],
+            ['各回各家', '0 元 · 好感 0', 0, 0, 0, '过年各回各家'],
+            ['让 TA 来你家', '0 元 · 好感 +1', 0, 1, 0, '让TA来自己家过年'] ] },
+          xl: { t: 'TA 的花呗被家里发现了', x: '小蓝的妈妈打来电话，声音很大。TA 把手机拿远了一点。', o: [
+            ['帮 TA 理一遍账单', '0 元 · 好感 +2', 0, 2, 0, '帮TA理清了账单'],
+            ['陪 TA 跟家里说清楚', '0 元 · 好感 +1', 0, 1, 0, '陪TA跟家里说清楚'],
+            ['先替 TA 还上', '600 元 · 好感 +1 · 分歧 +1', 600, 1, 1, '替TA还了花呗'] ] }
+        };
+        var __f = __FAM[__cs.id];
+        if (__f) {
+          var __opts = __f.o.map(function (a) {
+            var oo = { key: 'fam-' + a[5], kind: 'relate', label: a[0], sub: a[1], cost: a[2], love: { op: 'love', n: a[3] }, flag: 'fam', memory: a[5] };
+            if (a[4]) oo.gap = a[4];
+            if (a[2] > 0) oo.pocket = 'relation';
+            return oo;
+          });
+          return {
+            key: 'love-family', tag: '家里', date: mo + ' 月', major: true, scene: 'dating',
+            title: __f.t, text: __f.x, options: __opts
+          };
+        }
+      }
+      
       if (!f.mine && r.love >= 6 && __cs && (m - (r.since || 0)) >= 3 && rnd() < 0.22) {
         f.mine = true;
         return {
