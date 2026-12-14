@@ -202,9 +202,12 @@
     var rest = all.filter(function (c) { return !met[c.id]; });
     if (!rest.length) return null;
     var s = stats || {};
-    var prefer = (s.study || 0) >= (s.social || 0) && (s.study || 0) >= (s.exp || 0)
-      ? '图书馆' : ((s.social || 0) >= (s.exp || 0) ? '社团' : '旅行 / 看展 / 演出');
-    var hit = rest.filter(function (c) { return c.scene === prefer; })[0];
+    var top = 'study';
+    if ((s.social || 0) > (s[top] || 0)) top = 'social';
+    if ((s.exp || 0) > (s[top] || 0)) top = 'exp';
+    var want = top === 'study' ? ['study', 'library', 'exam'] : (top === 'social' ? ['social', 'club'] : ['travel', 'exp']);
+    if (state.budget && state.budget <= 1500) want = want.concat(['parttime', 'budget']);
+    var hit = rest.filter(function (c) { return (c.tags || []).some(function (t) { return want.indexOf(t) >= 0; }); })[0];
     if (hit) return hit;
     return rest[Math.floor((rnd ? rnd() : 0.5) * rest.length)];
   }
@@ -3634,7 +3637,7 @@
           options: [
             { key: 'eat', kind: 'relate', label: '一起走一段', sub: '0 元 · 关系 +', cost: 0,
               love: { op: 'crush', name: sc.name, charId: sc.id }, st: { social: 0.5 }, mv: 0,
-              memory: '又遇到' + sc.name + '，请了顿饭' },
+              memory: '又遇到' + sc.name + '，一起走了一段' },
             { key: 'help', kind: 'save', label: '帮' + P + '个小忙', sub: '0 元',
               love: { op: 'crush', name: sc.name, charId: sc.id }, mv: 1,
               memory: '又遇到' + sc.name + '，帮了个忙' },
@@ -3650,9 +3653,11 @@
       var f = loveFlags();
       var P2 = P;
       var __cs = romanceCharById(r.charId);
-      if (__cs && __cs.stories && !f.story && r.love >= 7) {
-        f.story = true;
-        var __st = __cs.stories[0];
+      var __done = f.storyDone || 0;
+      var __mon = m - (r.since != null ? r.since : m);
+      if (__cs && __cs.stories && __cs.stories[__done] && ((__done === 0 && __mon >= 2) || (__done === 1 && __mon >= 8) || (__done === 2 && __mon >= 16))) {
+        f.storyDone = __done + 1;
+        var __st = __cs.stories[__done];
         return {
           key: 'love-story', tag: '关系', date: mo + ' 月', major: true, scene: 'dating',
           title: __st.title,
@@ -3664,6 +3669,32 @@
               memory: '给' + P2 + '买了点东西' },
             { key: 'none', kind: 'save', label: '什么也没做', sub: '0 元 · 好感 −1', cost: 0, mv: 0, gap: 1, love: { op: 'love', n: -1 },
               memory: '那段时间什么也没做' }
+          ]
+        };
+      }
+      if (!f.mine && r.love >= 6 && __cs && rnd() < 0.35) {
+        f.mine = true;
+        return {
+          key: 'love-mine', tag: '关系', date: mo + ' 月', major: true, scene: 'dating',
+          title: '一句话说重了',
+          text: '你顺口说了一句。' + P2 + '没接话，低头看手机。' + P2 + '最在意的，是' + (__cs.minefield || '有些话') + '。',
+          options: [
+            { key: 'apologize', kind: 'relate', label: '先道个歉', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, flag: 'mine', memory: '说错话后道了歉' },
+            { key: 'explain', kind: 'save', label: '解释一下', sub: '0 元 · 好感 +1', cost: 0, love: { op: 'love', n: 1 }, flag: 'mine', memory: '说错话后解释了一下' },
+            { key: 'ignore', kind: 'save', label: '装作没说过', sub: '0 元 · 好感 −2', cost: 0, gap: 1, love: { op: 'love', n: -2 }, flag: 'mine', memory: '说错话，装作没说过' }
+          ]
+        };
+      }
+      if (!f.time && r.love >= 6 && (stats.study || 0) >= 7 && rnd() < 0.4) {
+        f.time = true;
+        return {
+          key: 'love-time', tag: '关系', date: mo + ' 月', major: true, scene: 'dating',
+          title: '你又在图书馆',
+          text: P2 + '说：「你这周都没空。」你看了看摊开的书，还剩两章。',
+          options: [
+            { key: 'stay', kind: 'invest', label: '把这两章看完', sub: '0 元 · 学业 +0.5 · 好感 −1', cost: 0, st: { study: 0.5 }, love: { op: 'love', n: -1 }, flag: 'time', memory: '为了看完书没去见面' },
+            { key: 'go', kind: 'relate', label: '合上书，去找' + P2, sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, flag: 'time', memory: '合上书去找' + P2 },
+            { key: 'half', kind: 'relate', label: '再看半小时', sub: '0 元 · 学业 +0.2 · 好感 +1', cost: 0, st: { study: 0.2 }, love: { op: 'love', n: 1 }, flag: 'time', memory: '看了半小时才走' }
           ]
         };
       }
@@ -3685,8 +3716,8 @@
       if (!f.gift && (mo === 11 || mo === 4)) {
         return {
           key: 'money-gift', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
-          title: '生日礼物',
-          text: P2 + '生日。你打开购物车。一双' + P2 + '念叨过的鞋，489。一支很好写的笔，89。',
+          title: '挑个礼物',
+          text: P2 + '快过生日了。你打开购物车。一双' + P2 + '念叨过的鞋，489。一支很好写的笔，89。',
           options: [
             { key: 'shoe', kind: 'relate', label: '买那双鞋', sub: '489 元 · 好感 +2', cost: 489, pocket: 'relation', mv: -1, gap: 1,
               love: { op: 'love', n: 2 }, flag: 'gift', memory: '给' + P2 + '买了双鞋' },
