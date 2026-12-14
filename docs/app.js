@@ -235,10 +235,6 @@
     if (__newRel) { base.gender = romancePartnerGender(); base.flags = {}; base.gapBonus = 0; }
     if (eff.op === 'crush') {
       if (!n.romanceMet) n.romanceMet = {};
-      n.focus = null;
-      n.focusSlots = {};
-      n.slowId = null;
-      n.lastEx = null;
       if (eff.charId) n.romanceMet[eff.charId] = true;
       n.romance = Object.assign({}, base, {
         stage: 'crush', love: 3,
@@ -1342,6 +1338,10 @@
     n.romance = null;
     n.romanceLog = [];
     n.romanceMet = {};
+  n.focus = null;
+  n.focusSlots = {};
+  n.slowId = null;
+  n.lastEx = null;
     n.moneyView = null;   // 隐藏钱观：0 省 — 10 花
     n.romanceSnap = [];
     n.relSnap = [];
@@ -6858,4 +6858,4 @@
   };
   /* 调试钩子 */
   if (!deepLink()) go('cover');
-})();
+})();
