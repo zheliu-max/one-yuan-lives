@@ -2734,7 +2734,7 @@
     },
     {
       months: [6], priority: 3,
-      when: function (s, m, year) { return year === 4; },
+      when: function (s, m, year) { return year === 4 && !(curRomance() && curRomance().stage === 'dating'); },
       build: function (parts) {
         return {
           key: 'graduation', tag: '毕业季', date: '6 月下旬', major: true, scene: 'graduation',
@@ -3151,7 +3151,7 @@
       months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], priority: 4,
       when: function (s, m, year) {
         var r = curRomance();
-        return !!r && r.stage === 'dating' && year >= 3 && m >= r.since + 8 && m <= r.since + 11;   // 满 8 个月，4 个月内有效
+        return !!r && r.stage === 'dating' && year >= 3 && m >= r.since + 8 && m <= r.since + 11 && !(state.near.flags && state.near.flags['r_distance_' + (r.charId || 'x')]);   // 满 8 个月，4 个月内有效
       },
       build: function (parts) {
         var r = curRomance();
@@ -3605,7 +3605,12 @@
     if (!c) return r.gap || 0;
     return Math.min(2, Math.max(0, Math.abs(playerMoneyView() - c.moneyView) - 1)) + (r.gapBonus || 0);   // 小差异从 0 起算，靠事件累积
   }
-  function loveFlags() {     var r = curRomance();     var cid = (r && r.charId) || 'x';     var store = state.near.flags || (state.near.flags = {});     var o = {};     ['aa','gift','rent','warnMoney','parents','saveTogether','story','storyDone','mine','time','fam','future'].forEach(function (k) {       Object.defineProperty(o, k, { get: function () { return store['r_' + k + '_' + cid]; }, set: function (v) { store['r_' + k + '_' + cid] = v; } });     });     return o;   }
+
+    function gapLevel() {
+      var g = loveGap();
+      return g >= 3 ? 2 : (g >= 2 ? 1 : 0);
+    }
+  function loveFlags() {     var r = curRomance();     var cid = (r && r.charId) || 'x';     var store = state.near.flags || (state.near.flags = {});     var o = {};     ['aa','gift','rent','warnMoney','parents','saveTogether','story','storyDone','mine','time','fam','future','distance'].forEach(function (k) {       Object.defineProperty(o, k, { get: function () { return store['r_' + k + '_' + cid]; }, set: function (v) { store['r_' + k + '_' + cid] = v; } });     });     return o;   }
   /** 钱观事件：每次给 2–3 个方向，没有标准答案。 */
   function romanceEventFor(m, parts, stats, rnd) {
     var n = state.near;
@@ -3713,9 +3718,9 @@
         return {
           key: 'love-future', tag: '以后', date: mo + ' 月', major: true, scene: 'dating',
           title: '以后去哪',
-          text: '毕业去哪，你们第一次认真谈。' + P2 + '说：「我想留在南京。」你说：「我想回去。」',
+          text: '毕业去哪，你们第一次认真谈。' + P2 + '说：「我想留在这座城市。」你说：「我想回去。」',
           options: [
-            { key: 'stay', kind: 'relate', label: '留南京，一起', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, flag: 'future', memory: '说好一起留在南京' },
+            { key: 'stay', kind: 'relate', label: '留在这座城市，一起', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, flag: 'future', memory: '说好一起留在这座城市' },
             { key: 'home', kind: 'save', label: '各回各家', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, gap: 1, flag: 'future', memory: '说好各回各家' },
             { key: 'follow', kind: 'relate', label: '跟' + P2 + '去同一个城市', sub: '0 元 · 经历 +0.5', cost: 0, st: { exp: 0.5 }, love: { op: 'love', n: 2 }, flag: 'future', memory: '决定跟' + P2 + '去同一个城市' },
             { key: 'gap', kind: 'save', label: '先各自 gap 一年', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, flag: 'future', memory: '说好先各自 gap 一年' }
@@ -4999,11 +5004,11 @@
       if (accidentRng(monthIndex + 900)() <= opt.gamblePass) n.flags[opt.clearFlag || 'delay'] = false;
     }
     if (opt.flag) n.flags[opt.flag] = true;
-    if (opt.flag && ['aa','gift','rent','warnMoney','parents','saveTogether','mine','time','fam','future'].indexOf(opt.flag) >= 0) { var __rr0 = curRomance(); if (__rr0) n.flags['r_' + opt.flag + '_' + (__rr0.charId || 'x')] = true; }
+    if (opt.flag && ['aa','gift','rent','warnMoney','parents','saveTogether','mine','time','fam','future','distance'].indexOf(opt.flag) >= 0) { var __rr0 = curRomance(); if (__rr0) n.flags['r_' + opt.flag + '_' + (__rr0.charId || 'x')] = true; }
     if (opt.clearFlag) n.flags[opt.clearFlag] = false;
     if (opt.focus) state.near.focus = opt.focus;
     if (opt.slowId) state.near.slowId = opt.slowId;
-    var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
+    var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
     if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
     if (__RM[ev.key]) loveLog(monthIndex, __RM[ev.key], 'note');
     if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
@@ -5151,7 +5156,8 @@
     if (romance) {
       var stageLabel = romance.stage === 'dating' ? '恋爱中' : (romance.stage === 'ended' ? '已分开' : '暧昧中');
       var __g = loveGap();
-      var moneyLine = __g >= 3 ? '你们对钱：需要谈谈' : (__g >= 2 ? '你们对钱：有分歧' : '你们对钱：同频');
+      var __lv = gapLevel();
+      var moneyLine = __lv >= 2 ? '你们对钱：需要谈谈' : (__lv >= 1 ? '你们对钱：有分歧' : '你们对钱：同频');
       html += '<div class="rel-row"><span>' + moneyLine + '</span><b></b></div>';
       var when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起';
       if (romance.stage === 'ended' && romance.endedYear) when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起 · 第 ' + romance.endedYear + ' 年 ' + romance.endedMonth + ' 月分开';
@@ -5830,6 +5836,14 @@
 
     // 恋爱线收束
     // 恋爱线：在一起 / 谈过但分开
+    var nearMisses = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
+    if ((!romance || (romance && romance.stage === 'ended')) && flags.noRomance) {
+      var __hadEx = !!(romance && romance.stage === 'ended');
+      return pick('独行的四年', __hadEx ? '后来你选择了一个人' : '你选择了不谈恋爱',
+        __hadEx ? '你谈过一次，后来发现一个人更自在。不是失败，是选择。' : '不是没人追，也不是错过——是你把时间留给了自己，把日子过成了自己的。',
+        '十年后：你不觉得少了什么。');
+    }
+
     if (romance && romance.stage === 'dating') {
       var nm = romance.name || '那个人';
       if (romance.love >= 6) {
@@ -5879,13 +5893,6 @@
     }
 
     // 单身：不是缺失，是另一种过法
-    var nearMisses = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
-    if ((!romance || (romance && romance.stage === 'ended')) && flags.noRomance) {
-      var __hadEx = !!(romance && romance.stage === 'ended');
-      return pick('独行的四年', __hadEx ? '后来你选择了一个人' : '你选择了不谈恋爱',
-        __hadEx ? '你谈过一次，后来发现一个人更自在。不是失败，是选择。' : '不是没人追，也不是错过——是你把时间留给了自己，把日子过成了自己的。',
-        '十年后：你不觉得少了什么。');
-    }
     if (!romance && nearMisses > 0) {
       return pick('一个人也很好',
         '有人走近过，你没让那一步发生',
@@ -5913,7 +5920,7 @@
       return '关系：这七年你一个人走过' + (near > 0 ? '，有几次差一点。' : '。');
     }
     if (r.stage === 'dating') {
-      return '关系：还和' + r.name + '在一起。' + (loveGap() >= 3 ? '你们对钱，还需要谈谈。' : '你们对钱，算合得来。');
+      return '关系：还和' + r.name + '在一起。' + (gapLevel() === 2 ? '你们对钱，还需要谈谈。' : (gapLevel() === 1 ? '你们对钱，有些分歧，还在磨合。' : '你们对钱，算合得来。'));
     }
     if (r.stage === 'crush') return '关系：和' + r.name + '还在暧昧里。';
     return '关系：和' + (r.name || 'TA') + '分开了。';
