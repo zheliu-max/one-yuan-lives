@@ -772,7 +772,7 @@
     host.className = 'pay-confirm';
     host.setAttribute('role', 'dialog');
     var d = state.near.debt || { family: 0, friend: 0, online: 0 };
-    function room(k) { return Math.max(0, DEBT_LIMIT[k] - (d[k] || 0)); }
+    function room(k) { return k === 'friend' ? Math.max(0, Math.min(DEBT_LIMIT.friend, maxFriendTrust() * 500) - (d[k] || 0)) : Math.max(0, DEBT_LIMIT[k] - (d[k] || 0)); }
     host.innerHTML = '<div class="pay-confirm-panel">' +
       '<p class="pay-confirm-kicker">钱不够了</p>' +
       '<p class="pay-confirm-text">还差 <b>' + fmtMoney(plan.short) + '</b>，只能借。</p>' +
@@ -1504,6 +1504,19 @@
       if (d && d.plan) applyPlan(m, d.plan);
       updateCounters(m, d);
     settleDebt();
+    // 朋友关系衰减：2 个月没联系掉亲近，4 个月掉信任（各掉一次）
+    (function () {
+      var n6 = state.near;
+      var fr = n6.friends || {};
+      Object.keys(fr).forEach(function (id) {
+        var f = fr[id];
+        if (!f.lastAt) return;
+        var gap = m - f.lastAt;
+        if (gap === 2) f.closeness = Math.max(1, (f.closeness || 1) - 1);
+        if (gap === 4) f.trust = Math.max(0, (f.trust || 0) - 1);
+      });
+    })();
+    
     // 负债提醒 / 逾期
     (function () {
       var n3 = state.near;
@@ -4599,6 +4612,12 @@
 
   /* ================= 负债：借钱、利息、还款 ================= */
   var DEBT_LIMIT = { family: 3600, friend: 2000, online: 1000 };
+  function maxFriendTrust() {
+    var fr = (state.near && state.near.friends) || {};
+    var mx = 0;
+    Object.keys(fr).forEach(function (k) { if ((fr[k].trust || 0) > mx) mx = fr[k].trust || 0; });
+    return mx;
+  }
 
   function debtTotal() {
     var d = state.near.debt || {};
@@ -4615,7 +4634,7 @@
     var __order = __pref ? [__pref].concat(['family', 'friend', 'online'].filter(function (x) { return x !== __pref; })) : ['family', 'friend', 'online'];
     __order.forEach(function (k) {
       if (left <= 0) return;
-      var room = Math.max(0, DEBT_LIMIT[k] - (n.debt[k] || 0));
+      var room = k === 'friend' ? Math.max(0, Math.min(DEBT_LIMIT.friend, maxFriendTrust() * 500) - (n.debt[k] || 0)) : Math.max(0, DEBT_LIMIT[k] - (n.debt[k] || 0));
       var take = Math.min(room, left);
       n.debt[k] = (n.debt[k] || 0) + take;
       left -= take;
