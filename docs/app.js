@@ -273,6 +273,8 @@
     } else if (eff.op === 'end') {
       if (n.romance) {
         loveLog(monthIndex, eff.reason || ('你和' + n.romance.name + '分开了'), 'end');
+        stopLoveRecurring();
+        if (state.near.joint > 0) { var __half = Math.floor(state.near.joint / 2); state.near.money = (state.near.money || 0) + __half; state.near.cash += __half; state.near.joint = 0; }
         n.lastEx = { name: n.romance.name, charId: n.romance.charId || null, gender: n.romance.gender || 'none', endedAt: monthIndex };
         n.romance = Object.assign({}, n.romance, {
           stage: 'ended', love: 0,
@@ -1276,6 +1278,22 @@
   }
 
   // 近期推进一个月（rnd 为固定种子随机数，保证回看时意外稳定）
+  /** 持续承诺：每月固定扣款/共同储蓄。 */
+  function addRecurring(def) {
+    var n = state.near;
+    if (!n.recurring) n.recurring = [];
+    for (var i = 0; i < n.recurring.length; i++) if (n.recurring[i].key === def.key) return;
+    n.recurring.push(def);
+  }
+  function recurringTotal() {
+    var n = state.near;
+    return (n.recurring || []).reduce(function (s, x) { return s + (x.amount || 0); }, 0);
+  }
+  function stopLoveRecurring() {
+    var n = state.near;
+    n.recurring = (n.recurring || []).filter(function (x) { return x.key.indexOf('love-') !== 0; });
+  }
+  
   function advanceNearMonth(monthIndex, rnd) {
     var n = state.near;
     // 生活费流入
@@ -1283,6 +1301,20 @@
     n.cash += allowance;
     // 基础支出
     spendCash(monthlyBase(monthIndex));   // 固定支出也走统一扣款：不够就借钱，不出现负现金
+    // 持续承诺：每月固定扣款 / 共同储蓄
+    (function () {
+      var n2 = state.near;
+      (n2.recurring || []).slice().forEach(function (rc) {
+        if (rc.kind === 'joint') {
+          if (n2.cash >= rc.amount) { n2.cash -= rc.amount; } else { spendCash(rc.amount); }
+          n2.joint = (n2.joint || 0) + rc.amount;
+        } else {
+          spendCash(rc.amount);
+        }
+        var pp = monthParts(monthIndex);
+        n2.events.push({ t: rc.label, y: pp.year, m: pp.month, amt: rc.kind === 'joint' ? -rc.amount : -rc.amount, note: rc.kind === 'joint' ? '共同储蓄' : '固定承诺', special: rc.key });
+      });
+    })();
     // 期末周这种月份额外花销
     var ev = eventFor(monthIndex);
 
@@ -1362,6 +1394,8 @@
   n.focusSlots = {};
   n.slowId = null;
   n.afterGrad = null;
+  n.recurring = [];
+  n.joint = 0;
   n.lastEx = null;
     n.moneyView = null;   // 隐藏钱观：0 省 — 10 花
     n.romanceSnap = [];
@@ -1502,7 +1536,8 @@
     var extra = monthGain(monthIndex);
     var habitCut = state.amount * 30;
     var spent = eventCostFor(monthIndex, state.near.decisions[monthIndex]) + accidentCostFor(monthIndex);
-    return Math.max(0, allowance + extra - base - habitCut - spent);
+    var __rc = recurringTotal();
+    return Math.max(0, allowance + extra - base - habitCut - spent - __rc);
   }
 
   function nearPocketTotal() {
@@ -3181,7 +3216,7 @@
           title: '一个要考研，一个要工作',
           text: '你们第一次认真谈"以后"。方向不一样，谁也不肯先松口。',
           options: [
-            { key: 'travel', kind: 'relate', label: '每月见一次，先扛着', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation',
+            { key: 'travel', kind: 'relate', label: '每月见一次，先扛着', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation', recurring: { key: 'love-distance', label: '每月见一次（车票）', amount: 300, kind: 'spend' },
               love: { op: 'love', n: 2 }, flag: 'distance', memory: '为了' + r.name + '每月往回跑' },
             { key: 'less', kind: 'save', label: '减少见面，各自忙', sub: '0 元 · 关系 −2',
               love: { op: 'love', n: -2 }, flag: 'distance', memory: '和' + r.name + '见面越来越少了' },
@@ -3727,7 +3762,7 @@
           title: '要不要一起存钱',
           text: P2 + '把手机递过来：「我们每月各存 500 试试？」',
           options: [
-            { key: 'yes', kind: 'save', label: '好，一起存', sub: '每月 500 · 好感 +2 · 分歧 −1', cost: 0, mv: 0, gap: -1, love: { op: 'love', n: 2 }, flag: 'saveTogether', memory: '和' + P2 + '开始每月各存 500' },
+            { key: 'yes', kind: 'save', label: '好，一起存', sub: '每月 500 · 好感 +2 · 分歧 −1', cost: 0, mv: 0, gap: -1, love: { op: 'love', n: 2 }, flag: 'saveTogether', memory: '和' + P2 + '开始每月各存 500', recurring: { key: 'love-save', label: '和 TA 每月各存 500', amount: 500, kind: 'joint' } },
             { key: 'half', kind: 'save', label: '先各存各的', sub: '0 元', cost: 0, love: { op: 'love', n: 0 }, flag: 'saveTogether', memory: '存钱的事各存各的' },
             { key: 'no', kind: 'save', label: '「现在不想被绑住。」', sub: '0 元 · 好感 −1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, flag: 'saveTogether', memory: '没答应一起存钱' }
           ]
@@ -5050,6 +5085,7 @@
     if (opt.clearFlag) n.flags[opt.clearFlag] = false;
     if (opt.focus) state.near.focus = opt.focus;
     if (opt.afterGrad) state.near.afterGrad = opt.afterGrad;
+    if (opt.recurring) addRecurring(opt.recurring);
     if (opt.slowId) state.near.slowId = opt.slowId;
     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
     if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
@@ -6973,7 +7009,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, income: monthlyAllowance(state.slider)
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, income: monthlyAllowance(state.slider)
     
         };
       },
@@ -6982,7 +7018,7 @@
     /** 程序化跑 N 个月：优先选恋爱/关系选项，其余选第一个。返回每月事件日志。 */
     auto: function (months) {
       var log = [];
-      var pref = ['talk', 'confess', 'with', 'half', 'pen', 'cook', 'help', 'yes', 'go', 'adjust', 'apologize', 'explain', 'stay', 'library', 'club'];
+      var pref = ['talk', 'confess', 'with', 'yes', 'go', 'pen', 'cook', 'help', 'adjust', 'apologize', 'explain', 'stay', 'library', 'club', 'half'];
       for (var m = 0; m < months; m++) {
         state.slider = m;
         var ev = eventFor(m);
