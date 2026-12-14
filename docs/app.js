@@ -4064,20 +4064,51 @@
   /** 大额消费：换手机（一次性 / 12 期 / 二手）。 */
   function bigSpendEventFor(m, parts) {
     var n = state.near;
-    if (yearIndex(m) + 1 !== 2) return null;
-    if ([4, 5, 9, 10].indexOf(parts.month) < 0) return null;   // 大二上/下学期，避开被门槛事件挤掉
-    if (n.flags && n.flags.bigPhone) return null;
-    return {
-      key: 'big-phone', tag: '大额消费', date: '4 月', major: true, scene: 'intern',
-      title: '手机不太行了',
-      text: '屏幕摔过，电池一天要充两次。' + '换新的 4,500，分 12 期每期 420（含手续费）。',
-      options: [
-        { key: 'full', kind: 'relate', label: '一次性买新的', sub: '4,500 元 · 一次付清', cost: 4500, pocket: 'relation', flag: 'bigPhone', memory: '一次性换了新手机' },
-        { key: 'inst', kind: 'relate', label: '分 12 期', sub: '每月 420 × 12 · 共 5,040', cost: 0, installment: { key: 'phone', label: '手机分期', monthly: 420, left: 12 }, flag: 'bigPhone', memory: '分期换了新手机' },
-        { key: 'second', kind: 'save', label: '买台二手的', sub: '1,200 元', cost: 1200, pocket: 'relation', flag: 'bigPhone', memory: '买了台二手手机' },
-        { key: 'keep', kind: 'save', label: '还能用，先不换', sub: '0 元', cost: 0, flag: 'bigPhone', memory: '手机凑合着用' }
-      ]
-    };
+    var yr = yearIndex(m) + 1;
+    var mo = parts.month;
+    var f = n.flags || (n.flags = {});
+    // 手机：大二 4/5/9/10 月
+    if (yr === 2 && [4, 5, 9, 10].indexOf(mo) >= 0 && !f.bigPhone) {
+      return {
+        key: 'big-phone', tag: '大额消费', date: mo + ' 月', major: true, scene: 'intern',
+        title: '手机不太行了',
+        text: '屏幕摔过，电池一天要充两次。换新的 4,500，分 12 期每期 420（含手续费）。',
+        options: [
+          { key: 'full', kind: 'relate', label: '一次性买新的', sub: '4,500 元 · 一次付清', cost: 4500, pocket: 'relation', flag: 'bigPhone', memory: '一次性换了新手机' },
+          { key: 'inst', kind: 'relate', label: '分 12 期', sub: '每月 420 × 12 · 共 5,040', cost: 0, installment: { key: 'phone', label: '手机分期', monthly: 420, left: 12 }, flag: 'bigPhone', memory: '分期换了新手机' },
+          { key: 'second', kind: 'save', label: '买台二手的', sub: '1,200 元', cost: 1200, pocket: 'relation', flag: 'bigPhone', memory: '买了台二手手机' },
+          { key: 'keep', kind: 'save', label: '还能用，先不换', sub: '0 元', cost: 0, flag: 'bigPhone', memory: '手机凑合着用' }
+        ]
+      };
+    }
+    // 电脑：大二 10/11 月、大三 3 月
+    if (((yr === 2 && [10, 11].indexOf(mo) >= 0) || (yr === 3 && mo === 3)) && !f.bigPc) {
+      return {
+        key: 'big-pc', tag: '大额消费', date: mo + ' 月', major: true, scene: 'intern',
+        title: '电脑跑不动了',
+        text: '专业课要跑软件，旧电脑风扇一直响。新的 6,500；分 12 期每期 600（共 7,200）；二手的 4,000。',
+        options: [
+          { key: 'new', kind: 'invest', label: '买新的', sub: '6,500 元 · 学业 +1', cost: 6500, pocket: 'skill', flag: 'bigPc', st: { study: 1 }, memory: '换了台新电脑' },
+          { key: 'inst', kind: 'invest', label: '分 12 期', sub: '每月 600 × 12 · 共 7,200', cost: 0, installment: { key: 'pc', label: '电脑分期', monthly: 600, left: 12 }, flag: 'bigPc', memory: '分期买了新电脑' },
+          { key: 'second', kind: 'save', label: '买二手的', sub: '4,000 元 · 学业 +0.5', cost: 4000, pocket: 'skill', flag: 'bigPc', st: { study: 0.5 }, memory: '买了台二手电脑' },
+          { key: 'fix', kind: 'save', label: '修一修继续用', sub: '1,500 元', cost: 1500, pocket: 'skill', flag: 'bigPc', memory: '把旧电脑修了修' }
+        ]
+      };
+    }
+    // 相机：大三 4/5/10/11 月
+    if (yr === 3 && [4, 5, 10, 11].indexOf(mo) >= 0 && !f.bigCam) {
+      return {
+        key: 'big-camera', tag: '大额消费', date: mo + ' 月', major: true, scene: 'qingming',
+        title: '想买台相机',
+        text: '你越来越常拍照。新的 5,000；二手的 3,000。买了，周末就坐不住了。',
+        options: [
+          { key: 'new', kind: 'relate', label: '买新的', sub: '5,000 元 · 经历 +1', cost: 5000, pocket: 'memory', flag: 'bigCam', st: { exp: 1 }, memory: '买了台新相机' },
+          { key: 'second', kind: 'save', label: '买二手的', sub: '3,000 元 · 经历 +0.5', cost: 3000, pocket: 'memory', flag: 'bigCam', st: { exp: 0.5 }, memory: '买了台二手相机' },
+          { key: 'no', kind: 'save', label: '手机拍拍就行', sub: '0 元', cost: 0, flag: 'bigCam', memory: '没买相机' }
+        ]
+      };
+    }
+    return null;
   }
 
 
