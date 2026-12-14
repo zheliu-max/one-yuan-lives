@@ -205,7 +205,8 @@
     var top = 'study';
     if ((s.social || 0) > (s[top] || 0)) top = 'social';
     if ((s.exp || 0) > (s[top] || 0)) top = 'exp';
-    var want = top === 'study' ? ['study', 'library', 'exam'] : (top === 'social' ? ['social', 'club'] : ['travel', 'exp']);
+    var __fm = { library: ['study', 'library'], club: ['social', 'club'], parttime: ['parttime', 'budget'], travel: ['travel', 'exp'] };
+    var want = (state.near.focus && __fm[state.near.focus]) ? __fm[state.near.focus].slice() : (top === 'study' ? ['study', 'library', 'exam'] : (top === 'social' ? ['social', 'club'] : ['travel', 'exp']));
     if (state.budget && state.budget <= 1500) want = want.concat(['parttime', 'budget']);
     var hit = rest.filter(function (c) { return (c.tags || []).some(function (t) { return want.indexOf(t) >= 0; }); })[0];
     if (hit) return hit;
@@ -3087,7 +3088,9 @@
               win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
               failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
             { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
-              love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id }
+              love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id },
+            { key: 'notalk', kind: 'save', label: '现在不想谈', sub: '0 元 · 把时间留给自己', cost: 0, flag: 'noRomance',
+              love: { op: 'none', text: '你把话岔开了，心里想的是：现在不想谈' }, memory: '现在更想一个人' }
           ]
         };
       }
@@ -3539,7 +3542,7 @@
           win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
           failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
         { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
-          love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id }
+          love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id },
       ]
     };
   }
@@ -3547,13 +3550,14 @@
   /** 独立机会：符合条件的月份按概率遇到一个人。 */
   function romanceMeetEvent(m, parts, stats, rnd) {
     if (hasCurrentRomance()) return null;
+    if (state.near.flags && state.near.flags.noRomance) return null;
     if (curRomance() && curRomance().stage === 'ended' && curRomance().endedAt != null && (m - curRomance().endedAt) < 3) return null;
     var year = yearIndex(m) + 1;
     if (year < 2) return null;   // 大一不谈：先适应大学生活（第 2–7 年都可以）
     if (stats.social < 3) return null;
     var mo = parts.month;
     if ([3, 4, 9, 10].indexOf(mo) < 0) return null;   // 3/4/9/10 月：春秋学期中段，避开大事件
-    if (rnd() >= 0.18) return null;
+    if (rnd() >= (state.near.focus === 'alone' ? 0.06 : 0.18)) return null;
     var pick = pickRomanceChar(stats, rnd);
     if (!pick) return null;
     return buildMeetEvent(pick, parts, stats, rnd);
@@ -3672,6 +3676,32 @@
           ]
         };
       }
+      if (year >= 5 && !f.parents && mo === 10 && r.love >= 6) {
+        f.parents = true;
+        return {
+          key: 'love-parents', tag: '见家长', date: mo + ' 月', major: true, scene: 'dating',
+          title: '见家长',
+          text: P2 + '说：「我妈想见见你。」你查了一下：高铁往返 420，礼物 500 起。',
+          options: [
+            { key: 'go', kind: 'relate', label: '去', sub: '800 元 · 好感 +3', cost: 800, pocket: 'relation', love: { op: 'love', n: 3 }, flag: 'parents', memory: '去见了' + P2 + '的家长' },
+            { key: 'wait', kind: 'save', label: '「等毕业吧」', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, flag: 'parents', memory: '见家长的事往后推了' },
+            { key: 'host', kind: 'relate', label: '让' + P2 + '先来你家', sub: '0 元', cost: 0, love: { op: 'love', n: 1 }, flag: 'parents', memory: '让' + P2 + '先来自己家' }
+          ]
+        };
+      }
+      if (year >= 5 && !f.saveTogether && mo === 3 && r.love >= 6) {
+        f.saveTogether = true;
+        return {
+          key: 'love-save', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
+          title: '要不要一起存钱',
+          text: P2 + '把手机递过来：「我们每月各存 500 试试？」',
+          options: [
+            { key: 'yes', kind: 'save', label: '好，一起存', sub: '每月 500 · 好感 +2 · 分歧 −1', cost: 0, mv: 0, gap: -1, love: { op: 'love', n: 2 }, flag: 'saveTogether', memory: '和' + P2 + '开始每月各存 500' },
+            { key: 'half', kind: 'save', label: '先各存各的', sub: '0 元', cost: 0, love: { op: 'love', n: 0 }, flag: 'saveTogether', memory: '存钱的事各存各的' },
+            { key: 'no', kind: 'save', label: '「现在不想被绑住。」', sub: '0 元 · 好感 −1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, flag: 'saveTogether', memory: '没答应一起存钱' }
+          ]
+        };
+      }
       if (!f.mine && r.love >= 6 && __cs && rnd() < 0.35) {
         f.mine = true;
         return {
@@ -3787,7 +3817,10 @@
           title: '在食堂看见' + ec.name,
           text: ec.name + '端着餐盘，从你旁边走过去。' + P + '没看见你。',
           options: [
-            { key: 'hi', kind: 'relate', label: '叫住' + P, sub: '0 元', cost: 0, memory: '在食堂和前一个人打了招呼' },
+            { key: 'back', kind: 'relate', label: '「要不要再试试。」', sub: '0 元 · 重新开始', cost: 0,
+              love: { op: 'start', name: ec.name, charId: ec.id, love: 5 }, memory: '在食堂和' + ec.name + '说要不要再试试' },
+            { key: 'bye', kind: 'relate', label: '叫住' + P + '，好好说声再见', sub: '0 元', cost: 0,
+              love: { op: 'none', text: '在食堂叫住了' + ec.name + '，把话说开了' }, memory: '在食堂好好告了个别' },
             { key: 'pass', kind: 'save', label: '低头吃饭', sub: '0 元', cost: 0, memory: '在食堂装作没看见' }
           ]
         };
@@ -3795,6 +3828,31 @@
     }
     return null;
   }
+
+  /** 每学期初：这学期你更常去哪 —— 决定遇见谁。 */
+  function focusEventFor(m, parts, stats) {
+    var n = state.near;
+    var mo = parts.month;
+    var year = yearIndex(m) + 1;
+    if (mo !== 2 && mo !== 9) return null;
+    var slot = year + '-' + (mo === 9 ? 'a' : 'b');
+    if (!n.focusSlots) n.focusSlots = {};
+    if (n.focusSlots[slot]) return null;
+    n.focusSlots[slot] = true;
+    return {
+      key: 'focus', tag: '这学期', date: mo + ' 月', major: false, scene: 'newterm',
+      title: '这学期，你更常去哪',
+      text: '课表排好了。空出来的时间，总得有个去处。',
+      options: [
+        { key: 'library', kind: 'invest', label: '图书馆', sub: '0 元 · 学业 +0.3', cost: 0, st: { study: 0.3 }, focus: 'library', memory: '这学期常去图书馆' },
+        { key: 'club', kind: 'relate', label: '社团', sub: '0 元 · 社交 +0.3', cost: 0, st: { social: 0.3 }, focus: 'club', memory: '这学期常去社团' },
+        { key: 'parttime', kind: 'invest', label: '兼职', sub: '0 元 · 经历 +0.3', cost: 0, st: { exp: 0.3 }, focus: 'parttime', memory: '这学期在做兼职' },
+        { key: 'travel', kind: 'relate', label: '往外走', sub: '0 元 · 经历 +0.3', cost: 0, st: { exp: 0.3 }, focus: 'travel', memory: '这学期常往外走' },
+        { key: 'alone', kind: 'save', label: '一个人待着', sub: '0 元', cost: 0, focus: 'alone', memory: '这学期想一个人待着' }
+      ]
+    };
+  }
+
 
   function buildEvent(m) {
     state.near.buildingMonth = m;
@@ -3823,6 +3881,8 @@
     // 宿舍剧情点：大事件让路，排在大事件之后
     if (high) return localizeFriendText(high);
     // 恋爱机会：独立于大事件，按概率触发
+    var fo = focusEventFor(m, parts, stats);
+    if (fo) return fo;
     var rm = romanceMeetEvent(m, parts, stats, rnd);
     if (rm) return rm;
     var ch = charEventFor(m, parts, stats, rnd, false);
@@ -5751,6 +5811,11 @@
 
     // 单身：不是缺失，是另一种过法
     var nearMisses = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
+    if (!romance && flags.noRomance) {
+      return pick('独行的四年', '你选择了不谈恋爱',
+        '不是没人追，也不是错过——是你把时间留给了自己，把日子过成了自己的。',
+        '十年后：你不觉得少了什么。');
+    }
     if (!romance && nearMisses > 0) {
       return pick('一个人也很好',
         '有人走近过，你没让那一步发生',
@@ -6777,6 +6842,7 @@
   if (!deepLink()) go('cover');
 })();
 
-    if (typeof opt.mv === 'number') shiftMoneyView(opt.mv);
+    // mv 仅用于文案说明，不再暗中改全局钱观
+    if (opt.focus) state.near.focus = opt.focus;
     if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
     if (opt.slowId) state.near.slowId = opt.slowId;
