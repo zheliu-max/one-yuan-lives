@@ -4177,6 +4177,23 @@
         ]
       };
     }
+    // 人情到期：2 个月后对方来找你
+    var __fv = (n.favors || []).filter(function (x) { return x.owed && (m - x.at) >= 2; })[0];
+    if (__fv) {
+      var __ff = fr[__fv.from] || {};
+      var __fn = __ff.name || '朋友';
+      return {
+        key: 'friend-favor', tag: '人情', date: mo + ' 月', major: true, scene: 'newterm',
+        title: '该还人情了',
+        text: __fn + '找你帮个小忙。上次' + __fv.text + '的事，你还没表示。',
+        options: [
+          { key: 'help', kind: 'relate', label: '帮这个忙', sub: '0 元 · 信任 +1 · 身体 −0.3', cost: 0, st: { body: -0.3 }, clearFavor: true, friend: { id: __fv.from, closeness: 1, trust: 1 }, memory: '帮' + __fn + '还了个人情' },
+          { key: 'treat', kind: 'relate', label: '请吃顿饭', sub: '150 元 · 信任 +2 · 亲近 +1', cost: 150, pocket: 'relation', clearFavor: true, friend: { id: __fv.from, closeness: 1, trust: 2 }, memory: '请' + __fn + '吃了顿饭，还了人情' },
+          { key: 'later', kind: 'save', label: '「下次吧。」', sub: '0 元 · 信任 −1 · 亲近 −1', cost: 0, clearFavor: true, friend: { id: __fv.from, closeness: -1, trust: -1 }, memory: '拖着没还' + __fn + '的人情' }
+        ]
+      };
+    }
+    
     return null;
   }
 
@@ -5284,6 +5301,7 @@
     if (opt.installment) addInstallment(opt.installment);
     if (opt.friend) { var __fr0 = state.near.friends && state.near.friends[opt.friend.id]; if (__fr0) { __fr0.closeness = Math.max(0, Math.min(10, (__fr0.closeness || 0) + (opt.friend.closeness || 0))); __fr0.trust = Math.max(0, Math.min(10, (__fr0.trust || 0) + (opt.friend.trust || 0))); __fr0.lastAt = monthIndex; } }
     if (opt.favor) { (state.near.favors || (state.near.favors = [])).push({ from: opt.favor.from, text: opt.favor.text, owed: true, at: monthIndex }); }
+    if (opt.clearFavor) { var __fc = (state.near.favors || []).filter(function (x) { return x.owed && x.from === (opt.friend && opt.friend.id); })[0]; if (__fc) __fc.owed = false; }
     if (opt.slowId) state.near.slowId = opt.slowId;
     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
     if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
