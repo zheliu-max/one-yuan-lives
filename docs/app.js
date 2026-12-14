@@ -3139,7 +3139,7 @@
       months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], priority: 4,
       when: function (s, m, year) {
         var r = curRomance();
-        return !!r && r.stage === 'dating' && year >= 3 && m === r.since + 8;
+        return !!r && r.stage === 'dating' && year >= 3 && m >= r.since + 8 && m <= r.since + 11;   // 满 8 个月，4 个月内有效
       },
       build: function (parts) {
         var r = curRomance();
@@ -3162,7 +3162,7 @@
       months: [6], priority: 4,
       when: function (s, m, year) {
         var r = curRomance();
-        return !!r && r.stage === 'dating' && year >= 4;
+        return !!r && r.stage === 'dating' && year === 4 && m === 6;   // 大四 6 月，只出现一次
       },
       build: function (parts) {
         var r = curRomance();
@@ -3543,9 +3543,10 @@
 
   /** 独立机会：符合条件的月份按概率遇到一个人。 */
   function romanceMeetEvent(m, parts, stats, rnd) {
-    if (curRomance()) return null;
+    if (hasCurrentRomance()) return null;
+    if (curRomance() && curRomance().stage === 'ended' && curRomance().endedAt != null && (m - curRomance().endedAt) < 3) return null;
     var year = yearIndex(m) + 1;
-    if (year < 2 || year > 3) return null;   // 大一不谈：先适应大学生活
+    if (year < 2) return null;   // 大一不谈：先适应大学生活（第 2–7 年都可以）
     if (stats.social < 3) return null;
     var mo = parts.month;
     if ([3, 4, 9, 10].indexOf(mo) < 0) return null;   // 3/4/9/10 月：春秋学期中段，避开大事件
@@ -3556,6 +3557,10 @@
   }
 
   /* ================= 恋爱线：钱观事件 / 分歧 / 分手 ================= */
+    function hasCurrentRomance() {
+    var r = curRomance();
+    return !!(r && (r.stage === 'dating' || r.stage === 'crush'));
+  }
   function partnerGenderNow() {
     var r = curRomance();
     return (r && r.gender) || 'none';
@@ -3563,8 +3568,15 @@
   function partnerPronoun() { var g = partnerGenderNow(); return g === 'male' ? '他' : (g === 'female' ? '她' : 'TA'); }
   function partnerTitle() { var g = partnerGenderNow(); return g === 'male' ? '男朋友' : (g === 'female' ? '女朋友' : '对象'); }
   function playerMoneyView() {
-    var v = state.near.moneyView;
-    return typeof v === 'number' ? v : 5;
+    var n = state.near;
+    if (typeof n.moneyView === 'number') return n.moneyView;
+    var mv = 5;
+    if (state.profile && state.budget) {
+      var ratio = profileFixed() / state.budget;
+      mv = ratio < 0.68 ? 3 : (ratio > 0.82 ? 7 : 5);   // 花得省 / 均衡 / 花得多
+    }
+    n.moneyView = mv;
+    return mv;
   }
   function shiftMoneyView(d) {
     state.near.moneyView = Math.max(0, Math.min(10, playerMoneyView() + d));
@@ -3574,7 +3586,7 @@
     if (!r) return 0;
     var c = romanceCharById(r.charId);
     if (!c) return r.gap || 0;
-    return Math.abs(playerMoneyView() - c.moneyView) + (r.gapBonus || 0);
+    return Math.max(0, Math.abs(playerMoneyView() - c.moneyView) - 3) + (r.gapBonus || 0);   // 小差异从 0 起算，靠事件累积
   }
   function loveFlags() {
     var r = curRomance();
@@ -3769,9 +3781,6 @@
     var th = thresholdEventFor(m, parts);
     if (th) return th;
 
-    // 恋爱机会：独立于大事件，按概率触发
-    var rm = romanceMeetEvent(m, parts, stats, rnd);
-    if (rm) return rm;
     var rme = romanceEventFor(m, parts, stats, rnd);
     if (rme) return rme;
 
@@ -3782,6 +3791,9 @@
 
     // 宿舍剧情点：大事件让路，排在大事件之后
     if (high) return localizeFriendText(high);
+    // 恋爱机会：独立于大事件，按概率触发
+    var rm = romanceMeetEvent(m, parts, stats, rnd);
+    if (rm) return rm;
     var ch = charEventFor(m, parts, stats, rnd, false);
     if (ch) return localizeFriendText(ch);
 
@@ -4982,6 +4994,9 @@
     });
     if (romance) {
       var stageLabel = romance.stage === 'dating' ? '恋爱中' : (romance.stage === 'ended' ? '已分开' : '暧昧中');
+      var __g = loveGap();
+      var moneyLine = __g >= 3 ? '你们对钱：需要谈谈' : (__g >= 2 ? '你们对钱：有分歧' : '你们对钱：同频');
+      html += '<div class="rel-row"><span>' + moneyLine + '</span><b></b></div>';
       var when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起';
       if (romance.stage === 'ended' && romance.endedYear) when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起 · 第 ' + romance.endedYear + ' 年 ' + romance.endedMonth + ' 月分开';
       html += '<div class="rel-row"><span>' + (romance.name || 'TA') + ' · ' + stageLabel + '（' + when + '）</span><b>' + stageLabel + '</b></div>';
