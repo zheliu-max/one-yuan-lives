@@ -4065,7 +4065,7 @@
   function bigSpendEventFor(m, parts) {
     var n = state.near;
     if (yearIndex(m) + 1 !== 2) return null;
-    if (parts.month !== 4) return null;
+    if ([4, 5, 9, 10].indexOf(parts.month) < 0) return null;   // 大二上/下学期，避开被门槛事件挤掉
     if (n.flags && n.flags.bigPhone) return null;
     return {
       key: 'big-phone', tag: '大额消费', date: '4 月', major: true, scene: 'intern',
@@ -7112,7 +7112,7 @@
     /** 程序化跑 N 个月：优先选恋爱/关系选项，其余选第一个。返回每月事件日志。 */
     auto: function (months) {
       var log = [];
-      var pref = ['talk', 'confess', 'with', 'yes', 'go', 'pen', 'cook', 'help', 'adjust', 'apologize', 'explain', 'stay', 'library', 'club', 'half'];
+      var pref = ['inst', 'talk', 'confess', 'with', 'yes', 'go', 'pen', 'cook', 'help', 'adjust', 'apologize', 'explain', 'stay', 'library', 'club', 'half'];
       for (var m = 0; m < months; m++) {
         state.slider = m;
         var ev = eventFor(m);
