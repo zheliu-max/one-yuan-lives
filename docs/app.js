@@ -3073,7 +3073,7 @@
               win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
               failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
             { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
-              love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话' }
+              love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id }
           ]
         };
       }
@@ -3525,7 +3525,7 @@
           win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
           failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
         { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
-          love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话' }
+          love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id }
       ]
     };
   }
@@ -3542,6 +3542,182 @@
     var pick = pickRomanceChar(stats, rnd);
     if (!pick) return null;
     return buildMeetEvent(pick, parts, stats, rnd);
+  }
+
+  /* ================= 恋爱线：钱观事件 / 分歧 / 分手 ================= */
+  function partnerGenderNow() {
+    var r = curRomance();
+    return (r && r.gender) || 'female';
+  }
+  function partnerPronoun() { return partnerGenderNow() === 'male' ? '他' : '她'; }
+  function partnerTitle() { return partnerGenderNow() === 'male' ? '男朋友' : '女朋友'; }
+  function playerMoneyView() {
+    var v = state.near.moneyView;
+    return typeof v === 'number' ? v : 5;
+  }
+  function shiftMoneyView(d) {
+    state.near.moneyView = Math.max(0, Math.min(10, playerMoneyView() + d));
+  }
+  function loveGap() {
+    var r = curRomance();
+    if (!r) return 0;
+    var c = romanceCharById(r.charId);
+    if (!c) return r.gap || 0;
+    return Math.abs(playerMoneyView() - c.moneyView) + (r.gapBonus || 0);
+  }
+  function loveFlags() {
+    var r = curRomance();
+    if (!r) return {};
+    if (!r.flags) r.flags = {};
+    return r.flags;
+  }
+  /** 钱观事件：每次给 2–3 个方向，没有标准答案。 */
+  function romanceEventFor(m, parts, stats, rnd) {
+    var n = state.near;
+    var r = curRomance();
+    var mo = parts.month;
+    var year = yearIndex(m) + 1;
+    var P = partnerPronoun();
+
+    /* 1) 单身：被追求 */
+    if (!r && stats.social >= 6 && [3, 4, 9, 10].indexOf(mo) >= 0 && rnd() < 0.12) {
+      var pickCh = pickRomanceChar(stats, rnd);
+      if (pickCh) {
+        return {
+          key: 'pursued', tag: '被追求', date: mo + ' 月', major: true, scene: 'dating',
+          title: '有人先开口了',
+          text: pickCh.name + '加了你微信，第一句是：「在吗。」',
+          options: [
+            { key: 'yes', kind: 'relate', label: '聊聊看', sub: '0 元 · 也许能开始', cost: 0,
+              love: { op: 'crush', name: pickCh.name, charId: pickCh.id }, st: { social: 0.5 },
+              memory: '和' + pickCh.name + '聊了起来' },
+            { key: 'no', kind: 'save', label: '回了个「在」，就没下文', sub: '0 元',
+              love: { op: 'none', text: '有人先开了口，你没接下去' }, memory: '没接住那句「在吗」' }
+          ]
+        };
+      }
+    }
+
+    /* 2) 单身：慢热（上次错过的人又出现） */
+    if (!r && n.slowId && [3, 4, 5, 10].indexOf(mo) >= 0 && rnd() < 0.3) {
+      var sc = romanceCharById(n.slowId);
+      n.slowId = null;
+      if (sc) {
+        return {
+          key: 'slow', tag: '又遇到', date: mo + ' 月', major: true, scene: 'dating',
+          title: '又碰到了',
+          text: sc.scene + '，又看见' + sc.name + '。' + P + '先看见的你：「上次那本书，我看完了。」',
+          options: [
+            { key: 'eat', kind: 'relate', label: '请' + P + '吃顿饭', sub: '120 元 · 关系 +', cost: 120, pocket: 'relation',
+              love: { op: 'crush', name: sc.name, charId: sc.id }, st: { social: 0.5 }, mv: -1,
+              memory: '又遇到' + sc.name + '，请了顿饭' },
+            { key: 'help', kind: 'save', label: '帮' + P + '个小忙', sub: '0 元',
+              love: { op: 'crush', name: sc.name, charId: sc.id }, mv: 1,
+              memory: '又遇到' + sc.name + '，帮了个忙' },
+            { key: 'nod', kind: 'save', label: '点了下头就走', sub: '0 元',
+              love: { op: 'none', text: '又碰到了，你点了下头' }, memory: '又碰到，只是点了下头' }
+          ]
+        };
+      }
+    }
+
+    /* 3) 恋爱中：钱观事件 */
+    if (r && r.stage === 'dating') {
+      var f = loveFlags();
+      var P2 = P;
+      if (!f.aa && [3, 4, 5].indexOf(mo) >= 0) {
+        return {
+          key: 'money-aa', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
+          title: '这顿饭谁付',
+          text: '吃完饭，' + P2 + '先付了。你说：「我转你。」' + P2 + '说：「不用。」',
+          options: [
+            { key: 'half', kind: 'relate', label: '坚持转一半', sub: '0 元 · 各付各的', cost: 0, mv: 1, gap: -1,
+              love: { op: 'love', n: 1 }, flag: 'aa', memory: '坚持把这顿饭钱转给了' + P2 },
+            { key: 'next', kind: 'save', label: '「那下次我请。」', sub: '0 元', cost: 0, mv: 0, gap: 0,
+              love: { op: 'love', n: 1 }, flag: 'aa', memory: '说下次我请' },
+            { key: 'accept', kind: 'save', label: '没说，让他付了', sub: '0 元', cost: 0, mv: -1, gap: 1,
+              love: { op: 'love', n: 0 }, flag: 'aa', memory: '这顿饭让' + P2 + '付了' }
+          ]
+        };
+      }
+      if (!f.gift && mo === 11) {
+        return {
+          key: 'money-gift', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
+          title: '生日礼物',
+          text: P2 + '生日。你打开购物车。一双' + P2 + '念叨过的鞋，489。一支很好写的笔，89。',
+          options: [
+            { key: 'shoe', kind: 'relate', label: '买那双鞋', sub: '489 元 · 好感 +2', cost: 489, pocket: 'relation', mv: -1, gap: 1,
+              love: { op: 'love', n: 2 }, flag: 'gift', memory: '给' + P2 + '买了双鞋' },
+            { key: 'pen', kind: 'relate', label: '买那支笔', sub: '89 元 · 好感 +1', cost: 89, pocket: 'relation', mv: 1, gap: -1,
+              love: { op: 'love', n: 1 }, flag: 'gift', memory: '给' + P2 + '买了支笔' },
+            { key: 'cook', kind: 'save', label: '自己做顿饭', sub: '60 元 · 好感 +2', cost: 60, pocket: 'relation', mv: 1, gap: -1,
+              love: { op: 'love', n: 2 }, flag: 'gift', memory: '给' + P2 + '做了顿饭' }
+          ]
+        };
+      }
+      if (!f.rent && year >= 4 && mo === 6) {
+        return {
+          key: 'money-rent', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
+          title: '押一付三',
+          text: '房子看好了。押一付三，8,000。' + P2 + '说：「一人一半。」',
+          options: [
+            { key: 'together', kind: 'relate', label: '一起租', sub: '4,000 元 · 一起过', cost: 4000, pocket: 'freedom', mv: 0, gap: 0,
+              love: { op: 'love', n: 3 }, flag: 'rent', memory: '和' + P2 + '一起租了房子' },
+            { key: 'longdist', kind: 'save', label: '先异地', sub: '0 元 · 各住各的', cost: 0, mv: 1, gap: 1,
+              love: { op: 'love', n: -1 }, flag: 'rent', memory: '和' + P2 + '先异地' },
+            { key: 'end', kind: 'save', label: '「算了吧。」', sub: '0 元', cost: 0, mv: 0, gap: 0,
+              love: { op: 'end', reason: '距离没解决，你们还是散了' }, flag: 'rent', memory: '和' + P2 + '在租房前分开了' }
+          ]
+        };
+      }
+      /* 分歧警告 / 分手 */
+      if (loveGap() >= 4) {
+        if (!f.warnMoney) {
+          return {
+            key: 'money-warn', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
+            title: '你们对钱的看法差得有点远',
+            text: '为了很碎的事吵起来。' + P2 + '说：「不就一顿饭钱。」你没接话。',
+            options: [
+              { key: 'adjust', kind: 'relate', label: '试着各让一步', sub: '0 元 · 钱观靠近一点', cost: 0,
+                mv: playerMoneyView() > 5 ? -2 : 2, gap: -2, love: { op: 'love', n: 1 }, flag: 'warnMoney',
+                memory: '为了钱吵过，后来各让了一步' },
+              { key: 'avoid', kind: 'save', label: '不说了', sub: '0 元', cost: 0, gap: 1,
+                love: { op: 'love', n: -1 }, flag: 'warnMoney', memory: '为了钱吵过，没谈下去' }
+            ]
+          };
+        }
+        return {
+          key: 'money-break', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
+          title: '差得越来越远',
+          text: P2 + '说：「我们分开吧。」你张了张嘴，没说出话。',
+          options: [
+            { key: 'over', kind: 'save', label: '「好。」', sub: '0 元', cost: 0,
+              love: { op: 'end', reason: '不是因为不喜欢，是对钱的看法差得太远' },
+              memory: '和' + P2 + '分开了，因为钱观' },
+            { key: 'try', kind: 'relate', label: '「再试一次。」', sub: '0 元 · 各让一步', cost: 0,
+              mv: playerMoneyView() > 5 ? -2 : 2, gap: -2, love: { op: 'love', n: -1 },
+              memory: '差点分开，又试了一次' }
+          ]
+        };
+      }
+    }
+
+    /* 4) 分手后的偶遇 */
+    if (r && r.stage === 'ended' && year >= 3 && rnd() < 0.18) {
+      var ec = romanceCharById(r.charId);
+      if (ec) {
+        return {
+          key: 'ex-meet', tag: '偶遇', date: mo + ' 月', major: false, scene: 'dating',
+          title: '在食堂看见' + ec.name,
+          text: ec.name + '端着餐盘，从你旁边走过去。' + P + '没看见你。',
+          options: [
+            { key: 'hi', kind: 'relate', label: '叫住' + P, sub: '0 元', cost: 0, memory: '在食堂和前一个人打了招呼' },
+            { key: 'pass', kind: 'save', label: '低头吃饭', sub: '0 元', cost: 0, memory: '在食堂装作没看见' }
+          ]
+        };
+      }
+    }
+    return null;
   }
 
   function buildEvent(m) {
@@ -3563,6 +3739,8 @@
     // 恋爱机会：独立于大事件，按概率触发
     var rm = romanceMeetEvent(m, parts, stats, rnd);
     if (rm) return rm;
+    var rme = romanceEventFor(m, parts, stats, rnd);
+    if (rme) return rme;
 
 
     // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
@@ -6497,8 +6675,9 @@
     return rows;
   };
   /* 调试钩子 */
-  window.__dbgBuild = function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } };
-  window.__dbgEvent = function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title } : null; } catch (err) { return { error: String(err) }; } };
-  window.__dbgPick = function () { var p = pickRomanceChar({ study: 3, social: 5, exp: 3 }, function () { return 0.3; }); return { roster: (window.ROMANCE_CHARS || []).length, pick: p && p.name }; };
   if (!deepLink()) go('cover');
 })();
+
+    if (typeof opt.mv === 'number') shiftMoneyView(opt.mv);
+    if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
+    if (opt.slowId) state.near.slowId = opt.slowId;
