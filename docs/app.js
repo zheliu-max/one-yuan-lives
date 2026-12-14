@@ -3581,7 +3581,8 @@
 
     /* 1) 单身：被追求 */
     if (!r && stats.social >= 6 && [3, 4, 9, 10].indexOf(mo) >= 0 && rnd() < 0.12) {
-      var pickCh = pickRomanceChar(stats, rnd);
+      var __pool = (romanceRoster() || []).filter(function (c) { return !(state.near.romanceMet || {})[c.id]; });
+      var pickCh = __pool.length ? __pool[Math.floor(rnd() * __pool.length)] : null;
       if (pickCh) {
         return {
           key: 'pursued', tag: '被追求', date: mo + ' 月', major: true, scene: 'dating',
@@ -3625,7 +3626,25 @@
     if (r && r.stage === 'dating') {
       var f = loveFlags();
       var P2 = P;
-      if (!f.aa && [3, 4, 5].indexOf(mo) >= 0) {
+      var __cs = romanceCharById(r.charId);
+      if (__cs && __cs.stories && !f.story && r.love >= 7) {
+        f.story = true;
+        var __st = __cs.stories[0];
+        return {
+          key: 'love-story', tag: '关系', date: mo + ' 月', major: true, scene: 'dating',
+          title: __st.title,
+          text: __st.text + ' ' + __cs.name + '：' + __cs.lines[1],
+          options: [
+            { key: 'with', kind: 'relate', label: '陪着' + P2, sub: '0 元 · 好感 +2', cost: 0, mv: 0, love: { op: 'love', n: 2 },
+              memory: '陪' + P2 + '走过一段难的时候' },
+            { key: 'gift', kind: 'relate', label: '买点东西送' + P2, sub: '200 元 · 好感 +3', cost: 200, pocket: 'relation', mv: -1, love: { op: 'love', n: 3 },
+              memory: '给' + P2 + '买了点东西' },
+            { key: 'none', kind: 'save', label: '什么也没做', sub: '0 元 · 好感 −1', cost: 0, mv: 0, gap: 1, love: { op: 'love', n: -1 },
+              memory: '那段时间什么也没做' }
+          ]
+        };
+      }
+      if (!f.aa && [3, 4, 5, 9, 10].indexOf(mo) >= 0) {
         return {
           key: 'money-aa', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
           title: '这顿饭谁付',
@@ -3640,7 +3659,7 @@
           ]
         };
       }
-      if (!f.gift && mo === 11) {
+      if (!f.gift && (mo === 11 || mo === 4)) {
         return {
           key: 'money-gift', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
           title: '生日礼物',
@@ -3655,7 +3674,7 @@
           ]
         };
       }
-      if (!f.rent && year >= 4 && mo === 6) {
+      if (!f.rent && year >= 4 && (mo === 5 || mo === 6 || mo === 7)) {
         return {
           key: 'money-rent', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
           title: '押一付三',
@@ -3671,7 +3690,7 @@
         };
       }
       /* 分歧警告 / 分手 */
-      if (loveGap() >= 4) {
+      if (loveGap() >= 3) {
         if (!f.warnMoney) {
           return {
             key: 'money-warn', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
@@ -3681,6 +3700,9 @@
               { key: 'adjust', kind: 'relate', label: '试着各让一步', sub: '0 元 · 钱观靠近一点', cost: 0,
                 mv: playerMoneyView() > 5 ? -2 : 2, gap: -2, love: { op: 'love', n: 1 }, flag: 'warnMoney',
                 memory: '为了钱吵过，后来各让了一步' },
+              { key: 'persuade', kind: 'relate', label: '试着说服' + P2 + '每月存一点', sub: '0 元 · 钱观靠近', cost: 0,
+                mv: 0, gap: -1, love: { op: 'love', n: 1 }, flag: 'warnMoney',
+                memory: '为了钱吵过，试着说服' + P2 + '一起存钱' },
               { key: 'avoid', kind: 'save', label: '不说了', sub: '0 元', cost: 0, gap: 1,
                 love: { op: 'love', n: -1 }, flag: 'warnMoney', memory: '为了钱吵过，没谈下去' }
             ]
