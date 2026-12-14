@@ -126,8 +126,20 @@
   /* ---------- 近期账本（按月） ---------- */
 
   // 生活费流入（随年级/身份变化）
-  function monthlyAllowance() {
-    // 研究生有补贴
+  /** 毕业后的过日子方案：收入、房租、通勤、社保。 */
+  function afterGradPlan() {
+    var ag = state.near && state.near.afterGrad;
+    var plans = {
+      work: { label: '工作', income: 6200, rent: 1800, transit: 200, social: 500 },
+      grad: { label: '读研', income: 2000, rent: 0, dorm: 200 },
+      exam: { label: '备考', income: 1500, rent: 0 }
+    };
+    return plans[ag] || null;
+  }
+  function monthlyAllowance(monthIndex) {
+    var m = typeof monthIndex === 'number' ? monthIndex : state.slider;
+    var plan = yearIndex(m) >= 4 ? afterGradPlan() : null;
+    if (plan) return plan.income;
     if (state.grade === 'grad') return state.budget + 800;
     return state.budget;
   }
@@ -148,7 +160,15 @@
     if (typeof monthIndex !== 'number' || !state.profile) return base;
   base += 150;   // 打印、快递、水电、日用品补充
   base += lifestyleExtraFor(state.budget);   // 生活标准（外卖/聚餐/打车/会员）
-  var __cap = monthlyAllowance() - 80;
+  var __plan = yearIndex(monthIndex) >= 4 ? afterGradPlan() : null;
+  if (__plan) {
+    if (__plan.rent) base += __plan.rent;
+    if (__plan.transit) base += __plan.transit;
+    if (__plan.dorm) base += __plan.dorm;
+    if (__plan.social) base += __plan.social;
+    if (__plan.label === '备考') base = Math.min(base, 1050);   // 住家里，吃家里
+  }
+  var __cap = monthlyAllowance(monthIndex) - 80;
   if (base > __cap) base = __cap;   // 固定支出不超过生活费，避免一开局就负现金
     base = base - stockpileDiscount(monthIndex);
     if (base < 300) base = 300;
@@ -1259,7 +1279,7 @@
   function advanceNearMonth(monthIndex, rnd) {
     var n = state.near;
     // 生活费流入
-    var allowance = monthlyAllowance();
+    var allowance = monthlyAllowance(monthIndex);
     n.cash += allowance;
     // 基础支出
     spendCash(monthlyBase(monthIndex));   // 固定支出也走统一扣款：不够就借钱，不出现负现金
@@ -1341,6 +1361,7 @@
   n.focus = null;
   n.focusSlots = {};
   n.slowId = null;
+  n.afterGrad = null;
   n.lastEx = null;
     n.moneyView = null;   // 隐藏钱观：0 省 — 10 花
     n.romanceSnap = [];
@@ -1476,7 +1497,7 @@
 
   /** 本月可自由分配的闲钱（先扣掉事件和意外的花费）。 */
   function monthFreeMoney(monthIndex) {
-    var allowance = monthlyAllowance();
+    var allowance = monthlyAllowance(monthIndex);
     var base = monthlyBase(monthIndex);
     var extra = monthGain(monthIndex);
     var habitCut = state.amount * 30;
@@ -3921,6 +3942,25 @@
   }
 
 
+  /** 大四 7 月：毕业去向（决定第 5 年起的收入与固定支出）。 */
+  function afterGradEventFor(m, parts) {
+    var n = state.near;
+    if (yearIndex(m) + 1 !== 4) return null;
+    if (parts.month !== 7) return null;
+    if (n.afterGrad) return null;
+    return {
+      key: 'after-grad', tag: '毕业去向', date: '7 月', major: true, scene: 'graduation',
+      title: '毕业去向',
+      text: '毕业证拿到了。接下来去哪，得自己定。',
+      options: [
+        { key: 'work', kind: 'relate', label: '工作', sub: '起薪 6,200 · 房租、通勤、社保自己扛', cost: 0, afterGrad: 'work', memory: '毕业后去工作' },
+        { key: 'grad', kind: 'invest', label: '读研', sub: '补贴 + 家里 · 住宿舍', cost: 0, afterGrad: 'grad', memory: '毕业后读研' },
+        { key: 'exam', kind: 'save', label: '再考一年', sub: '家里给 1,500 · 住家里', cost: 0, afterGrad: 'exam', memory: '毕业后先备考' }
+      ]
+    };
+  }
+
+
   function buildEvent(m) {
     state.near.buildingMonth = m;
     var parts = monthParts(m);
@@ -3947,6 +3987,8 @@
 
     // 宿舍剧情点：大事件让路，排在大事件之后
     if (high) return localizeFriendText(high);
+    var ag = afterGradEventFor(m, parts);
+    if (ag) return ag;
     // 恋爱机会：独立于大事件，按概率触发
     var rm = romanceMeetEvent(m, parts, stats, rnd);
     if (rm) return rm;
@@ -5007,6 +5049,7 @@
     if (opt.flag && ['aa','gift','rent','warnMoney','parents','saveTogether','mine','time','fam','future','distance'].indexOf(opt.flag) >= 0) { var __rr0 = curRomance(); if (__rr0) n.flags['r_' + opt.flag + '_' + (__rr0.charId || 'x')] = true; }
     if (opt.clearFlag) n.flags[opt.clearFlag] = false;
     if (opt.focus) state.near.focus = opt.focus;
+    if (opt.afterGrad) state.near.afterGrad = opt.afterGrad;
     if (opt.slowId) state.near.slowId = opt.slowId;
     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
     if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
@@ -6930,7 +6973,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, income: monthlyAllowance(state.slider)
     
         };
       },
