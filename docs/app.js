@@ -764,6 +764,32 @@
   }
 
   /** 通用确认：复用应急金那块面板。 */
+  /** 借钱来源选择：家里 / 朋友 / 网贷 / 算了。 */
+  function askBorrow(plan, onPick) {
+    var host = document.createElement('div');
+    host.className = 'pay-confirm';
+    host.setAttribute('role', 'dialog');
+    var d = state.near.debt || { family: 0, friend: 0, online: 0 };
+    function room(k) { return Math.max(0, DEBT_LIMIT[k] - (d[k] || 0)); }
+    host.innerHTML = '<div class="pay-confirm-panel">' +
+      '<p class="pay-confirm-kicker">钱不够了</p>' +
+      '<p class="pay-confirm-text">还差 <b>' + fmtMoney(plan.short) + '</b>，只能借。</p>' +
+      '<p class="pay-confirm-note">网贷每月 2% 利息；借家里的不用利息，但会被记住。</p>' +
+      '<div class="pay-confirm-actions" style="flex-wrap:wrap">' +
+      '<button class="btn" data-b="family">找家里（可借 ' + fmtMoney(room('family')) + '）</button>' +
+      '<button class="btn" data-b="friend">找朋友（可借 ' + fmtMoney(room('friend')) + '）</button>' +
+      '<button class="btn btn-ghost" data-b="online">网贷（可借 ' + fmtMoney(room('online')) + '）</button>' +
+      '<button class="btn btn-ghost" data-b="cancel">算了，不买了</button>' +
+      '</div></div>';
+    document.body.appendChild(host);
+    function done(v) { if (host.parentNode) host.parentNode.removeChild(host); onPick(v); }
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-b]');
+      if (b) done(b.getAttribute('data-b'));
+    });
+  }
+
+
   function askConfirmText(html, onYes) {
     var el = $('#payConfirm');
     if (!el) { onYes(); return; }
@@ -1447,6 +1473,21 @@
       if (d && d.plan) applyPlan(m, d.plan);
       updateCounters(m, d);
     settleDebt();
+    // 负债提醒 / 逾期
+    (function () {
+      var n3 = state.near;
+      var dt = debtTotal();
+      if (dt <= 0) return;
+      var p3 = monthParts(monthIndex);
+      var dd = n3.debt || {};
+      if (dd.online > 0 && n3.cash < 200) {
+        dd.online = Math.round(dd.online * 1.05);   // 逾期加收 5%
+        n3.flags.debtOverdue = true;
+        n3.events.push({ t: '网贷逾期', y: p3.year, m: p3.month, amt: 0, note: '加收 5%，共欠 ' + fmtMoney(debtTotal()), special: 'debt-overdue' });
+      } else {
+        n3.events.push({ t: '待还负债', y: p3.year, m: p3.month, amt: 0, note: '家里 ' + fmtMoney(dd.family || 0) + ' · 朋友 ' + fmtMoney(dd.friend || 0) + ' · 网贷 ' + fmtMoney(dd.online || 0), special: 'debt-due' });
+      }
+    })();
     }
     n.done84 = monthIndex >= NEAR_MONTHS - 1;
   }
@@ -4405,7 +4446,9 @@
     n.debt = n.debt || { family: 0, friend: 0, online: 0 };
     var left = need;
     var took = 0;
-    ['family', 'friend', 'online'].forEach(function (k) {
+    var __pref = state.near.borrowPref || null;
+    var __order = __pref ? [__pref].concat(['family', 'friend', 'online'].filter(function (x) { return x !== __pref; })) : ['family', 'friend', 'online'];
+    __order.forEach(function (k) {
       if (left <= 0) return;
       var room = Math.max(0, DEBT_LIMIT[k] - (n.debt[k] || 0));
       var take = Math.min(room, left);
@@ -4426,18 +4469,22 @@
     var n = state.near;
     if (!n.debt) return;
     var d = n.debt;
-    if (d.online > 0) d.online = Math.round(d.online * 1.02);   // 月息 2%
+    if (d.online > 0) d.online = Math.round(d.online * 1.02);   // 网贷月息 2%
     var total = debtTotal();
     if (total <= 0) return;
-    if (n.cash > 0) {
-      var repay = Math.min(n.cash, Math.max(200, Math.round(total * 0.15)));
-      d.online = Math.max(0, d.online - repay);
-      repay -= (d.online === 0 ? repay : 0);
-      if (repay > 0) d.friend = Math.max(0, d.friend - repay);
-      if (repay > 0) d.family = Math.max(0, d.family - repay);
-      n.cash -= Math.min(n.cash, Math.max(200, Math.round(total * 0.15)));
-      if (n.flags.debtCapped && debtTotal() < 500) n.flags.debtCapped = false;
+    var avail = Math.max(0, n.cash - 200);   // 留 200 生活费
+    if (avail > 0) {
+      var pay = Math.min(avail, Math.max(200, Math.round(total * 0.15)));
+      var left = pay;
+      ['online', 'friend', 'family'].forEach(function (k) {
+        if (left <= 0) return;
+        var take = Math.min(d[k] || 0, left);
+        d[k] = (d[k] || 0) - take;
+        left -= take;
+      });
+      n.cash -= (pay - left);
     }
+    if (n.flags.debtCapped && debtTotal() < 500) n.flags.debtCapped = false;
   }
 
   function relTier(v) {
@@ -5394,7 +5441,7 @@
       if (!__cost0 && __opt0 && __opt0.cost) __cost0 = __opt0.cost;
       if (__cost0 > 0) {
         var __plan0 = planSpend(__cost0, __opt0 ? __opt0.pocket : null);
-        if (false && __plan0.short > 0) {   // askBorrow UI 暂缺：交给 spendCash 自动借
+        if (__plan0.short > 0) {   // askBorrow UI 暂缺：交给 spendCash 自动借
           askBorrow(__plan0, function (src) {
             if (src === 'cancel') return;
             decideEvent(key, { companion: extra && extra.companion, basePrice: extra && extra.basePrice, borrow: src });
@@ -7009,7 +7056,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, income: monthlyAllowance(state.slider)
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider)
     
         };
       },
