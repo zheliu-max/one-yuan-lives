@@ -100,7 +100,7 @@
   add({ id: 'love-split', cat: '恋爱', rarity: 1, name: '好聚好散', desc: '经历一次分手', check: function (c) { return logHas(c, 'end'); } });
   add({ id: 'love-same-city', cat: '恋爱', rarity: 2, name: '同城恋', desc: '毕业时选择去同一个城市', check: function (c) { return c.chosen('love-graduation', 'together'); } });
   add({ id: 'love-longdist', cat: '恋爱', rarity: 1, name: '异地恋存活报告', desc: '毕业时选择先异地', check: function (c) { return c.chosen('love-graduation', 'apart'); } });
-  add({ id: 'love-solo', cat: '恋爱', rarity: 1, name: 'solo 一整局', desc: '七年里没有进入恋爱关系', check: function (c) { return (c.counters.months || 0) >= 48 && logHas(c, 'start') === false; } });
+  add({ id: 'love-solo', cat: '恋爱', rarity: 1, name: 'solo 一整局', desc: '七年里没有进入恋爱关系', check: function (c) { return (c.counters.months || 0) >= 84 && logHas(c, 'start') === false; } });
   add({ id: 'love-near', cat: '恋爱', rarity: 1, name: '差点爱上', desc: '记录三次"差点"', check: function (c) { return c.nearCount() >= 3; } });
   add({ id: 'love-brain', cat: '恋爱', rarity: 1, name: '恋爱脑', desc: '恋爱期间学业掉了 2 点以上', check: function (c) { return ctr(c, 'loveStudyDrop') >= 2; } });
   add({ id: 'love-mature', cat: '恋爱', rarity: 2, name: '成熟的恋爱', desc: '恋爱期间学业没有退步', check: function (c) { return logHas(c, 'start') && ctr(c, 'loveStudyDrop') === 0 && (c.counters.months || 0) >= 24; } });
@@ -119,7 +119,7 @@
   /* ============================ 元游戏（4，含隐藏） ============================ */
   add({ id: 'meta-video', cat: '元游戏', rarity: 1, name: '导演', desc: '生成一次回顾视频', check: function (c) { return c.flags.videoDone === true; } });
   add({ id: 'meta-end5', cat: '元游戏', rarity: 2, name: '收藏家', desc: '解锁 5 个结局', check: function (c) { return ends(c) >= 5; } });
-  add({ id: 'meta-end16', cat: '元游戏', rarity: 3, name: '人生图鉴', desc: '解锁全部 16 个结局', check: function (c) { return ends(c) >= 16; } });
+  add({ id: 'meta-end16', cat: '元游戏', rarity: 3, name: '人生图鉴', desc: '解锁全部 17 个结局', check: function (c) { return ends(c) >= 17; } });
   add({ id: 'meta-manual', cat: '元游戏', rarity: 3, name: '慢生活', desc: '84 个月全部亲手决定，不快进、不用学年模式', check: function (c) { return ctr(c, 'manual') >= 84 && ctr(c, 'auto') === 0; } });
 
   /* ============================ 隐藏成就（3） ============================ */

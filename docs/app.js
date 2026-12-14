@@ -231,8 +231,14 @@
       flags: prev.flags || {},
       gapBonus: prev.gapBonus || 0
     };
+    var __newRel = eff.op === 'crush' && ((eff.charId && prev.charId && eff.charId !== prev.charId) || prev.stage === 'ended');
+    if (__newRel) { base.gender = romancePartnerGender(); base.flags = {}; base.gapBonus = 0; }
     if (eff.op === 'crush') {
       if (!n.romanceMet) n.romanceMet = {};
+      n.focus = null;
+      n.focusSlots = {};
+      n.slowId = null;
+      n.lastEx = null;
       if (eff.charId) n.romanceMet[eff.charId] = true;
       n.romance = Object.assign({}, base, {
         stage: 'crush', love: 3,
@@ -1336,7 +1342,7 @@
     n.romance = null;
     n.romanceLog = [];
     n.romanceMet = {};
-    n.moneyView = 5;   // 隐藏钱观：0 省 — 10 花
+    n.moneyView = null;   // 隐藏钱观：0 省 — 10 花
     n.romanceSnap = [];
     n.relSnap = [];
     n.certs = {};
@@ -2728,7 +2734,7 @@
     },
     {
       months: [6], priority: 3,
-      when: function (s, m, year) { return year >= 4; },
+      when: function (s, m, year) { return year === 4; },
       build: function (parts) {
         return {
           key: 'graduation', tag: '毕业季', date: '6 月下旬', major: true, scene: 'graduation',
@@ -3155,17 +3161,17 @@
           text: '你们第一次认真谈"以后"。方向不一样，谁也不肯先松口。',
           options: [
             { key: 'travel', kind: 'relate', label: '每月见一次，先扛着', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation',
-              love: { op: 'love', n: 2 }, memory: '为了' + r.name + '每月往回跑' },
+              love: { op: 'love', n: 2 }, flag: 'distance', memory: '为了' + r.name + '每月往回跑' },
             { key: 'less', kind: 'save', label: '减少见面，各自忙', sub: '0 元 · 关系 −2',
-              love: { op: 'love', n: -2 }, memory: '和' + r.name + '见面越来越少了' },
+              love: { op: 'love', n: -2 }, flag: 'distance', memory: '和' + r.name + '见面越来越少了' },
             { key: 'split', kind: 'save', label: '谈分开吧', sub: '0 元 · 身体 −1 · 社交 −1',
-              love: { op: 'end', reason: '你们的计划里放不下对方' }, st: { body: -1, social: -1 }, memory: '和' + r.name + '分开了' }
+              love: { op: 'end', reason: '你们的计划里放不下对方' }, st: { body: -1, social: -1 }, flag: 'distance', memory: '和' + r.name + '分开了' }
           ]
         };
       }
     },
     {
-      months: [6], priority: 4,
+      months: [6], priority: 9,   // 优先于通用毕业季
       when: function (s, m, year) {
         var r = curRomance();
         return !!r && r.stage === 'dating' && year === 4 && m === 6;   // 大四 6 月，只出现一次
@@ -3543,6 +3549,10 @@
           failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
         { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
           love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话', slowId: pick.id },
+          { key: 'notalk', kind: 'save', label: '这学期不想谈', sub: '0 元 · 先把时间留给自己', cost: 0, focus: 'alone',
+            love: { op: 'none', text: '你把话岔开了' }, memory: '这学期更想一个人' },
+          { key: 'never', kind: 'save', label: '大学里不谈恋爱', sub: '0 元 · 自己选的', cost: 0, flag: 'noRomance',
+            love: { op: 'none', text: '你想了想，还是一个人好' }, memory: '决定大学里不谈恋爱' }
       ]
     };
   }
@@ -3593,7 +3603,7 @@
     if (!r) return 0;
     var c = romanceCharById(r.charId);
     if (!c) return r.gap || 0;
-    return Math.max(0, Math.abs(playerMoneyView() - c.moneyView) - 3) + (r.gapBonus || 0);   // 小差异从 0 起算，靠事件累积
+    return Math.min(2, Math.max(0, Math.abs(playerMoneyView() - c.moneyView) - 1)) + (r.gapBonus || 0);   // 小差异从 0 起算，靠事件累积
   }
   function loveFlags() {
     var r = curRomance();
@@ -3610,7 +3620,7 @@
     var P = partnerPronoun();
 
     /* 1) 单身：被追求 */
-    if (!r && stats.social >= 6 && [3, 4, 9, 10].indexOf(mo) >= 0 && rnd() < 0.12) {
+    if (!hasCurrentRomance() && stats.social >= 6 && [3, 4, 9, 10].indexOf(mo) >= 0 && rnd() < 0.12) {
       var __pool = (romanceRoster() || []).filter(function (c) { return !(state.near.romanceMet || {})[c.id]; });
       var pickCh = __pool.length ? __pool[Math.floor(rnd() * __pool.length)] : null;
       if (pickCh) {
@@ -3630,7 +3640,7 @@
     }
 
     /* 2) 单身：慢热（上次错过的人又出现） */
-    if (!r && n.slowId && [3, 4, 5, 10].indexOf(mo) >= 0 && rnd() < 0.3) {
+    if (!hasCurrentRomance() && n.slowId && [3, 4, 5, 10].indexOf(mo) >= 0 && rnd() < 0.3) {
       var sc = romanceCharById(n.slowId);
       n.slowId = null;
       if (sc) {
@@ -3676,7 +3686,7 @@
           ]
         };
       }
-      if (year >= 5 && !f.parents && mo === 10 && r.love >= 6) {
+      if (year >= 5 && !f.parents && mo === 10 && r.love >= 6 && (m - (r.since || 0)) >= 12) {
         f.parents = true;
         return {
           key: 'love-parents', tag: '见家长', date: mo + ' 月', major: true, scene: 'dating',
@@ -3689,7 +3699,7 @@
           ]
         };
       }
-      if (year >= 5 && !f.saveTogether && mo === 3 && r.love >= 6) {
+      if (year >= 5 && !f.saveTogether && mo === 3 && r.love >= 6 && (m - (r.since || 0)) >= 6) {
         f.saveTogether = true;
         return {
           key: 'love-save', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
@@ -3702,7 +3712,7 @@
           ]
         };
       }
-      if (!f.mine && r.love >= 6 && __cs && rnd() < 0.35) {
+      if (!f.mine && r.love >= 6 && __cs && (m - (r.since || 0)) >= 3 && rnd() < 0.22) {
         f.mine = true;
         return {
           key: 'love-mine', tag: '关系', date: mo + ' 月', major: true, scene: 'dating',
@@ -3715,7 +3725,7 @@
           ]
         };
       }
-      if (!f.time && r.love >= 6 && (stats.study || 0) >= 7 && rnd() < 0.4) {
+      if (!f.time && r.love >= 6 && (stats.study || 0) >= 7 && (m - (r.since || 0)) >= 4 && rnd() < 0.25) {
         f.time = true;
         return {
           key: 'love-time', tag: '关系', date: mo + ' 月', major: true, scene: 'dating',
@@ -3758,7 +3768,7 @@
           ]
         };
       }
-      if (!f.rent && year >= 4 && (mo === 5 || mo === 6 || mo === 7)) {
+      if (!f.rent && year >= 4 && (mo === 5 || mo === 6 || mo === 7) && (m - (r.since || 0)) >= 6) {
         return {
           key: 'money-rent', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
           title: '押一付三',
@@ -4305,7 +4315,7 @@
   function relTierName(t) { return t === 3 ? genderWord('铁哥们', '好闺蜜') : (t === 2 ? '普通朋友' : '点头之交'); }
 
   function friendBirthdayEvent(friend, mo, monthIndex, year) {
-    var nm = friend.charId ? charName(friend.charId) : nm;
+    var nm = friend.charId ? charName(friend.charId) : friend.name;
     var n = state.near;
     var rel = (n.relations && n.relations[nm]) || 0;
     var tier = relTier(rel);
@@ -4938,7 +4948,10 @@
     }
     if (opt.flag) n.flags[opt.flag] = true;
     if (opt.clearFlag) n.flags[opt.clearFlag] = false;
-    if (opt.memory && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st)) {
+    if (opt.focus) state.near.focus = opt.focus;
+    if (opt.slowId) state.near.slowId = opt.slowId;
+    if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
+    if (opt.memory && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st || opt.focus)) {
       n.memories.push({ text: opt.memory, y: y, m: mo });
     }
     n.events.push({
@@ -5959,8 +5972,13 @@
     var school = SCHOOLS[state.school] ? SCHOOLS[state.school].label : '—';
     var grade = GRADES[state.grade] ? GRADES[state.grade].label : '—';
     rows.push(['身份', school + ' · ' + grade]);
+    var __r = state.near.romance;
+    var __rel = !__r ? (state.near.flags && state.near.flags.noRomance ? '一个人（自己选的）' : '一个人')
+      : __r.stage === 'dating' ? '恋爱中（' + __r.name + '）'
+      : __r.stage === 'ended' ? '谈过，后来分开' : '暧昧中（' + __r.name + '）';
+    rows.push(['关系', __rel]);
     rows.push(['每月生活费', fmtMoney(state.budget) + ' / 月']);
-    rows.push(['每天随手花掉', fmtMoney(state.amount) + ' 元']);
+    rows.push(['每天随手花掉', fmtMoney(state.amount)]);
     rows.push(['七年后五口袋合计', fmtMoney(nearPocketTotal())]);
     rows.push(['其中·钱袋', fmtMoney(state.near.money)]);
     rows.push(['其中·能力袋', fmtMoney(state.near.skill)]);
@@ -6840,9 +6858,4 @@
   };
   /* 调试钩子 */
   if (!deepLink()) go('cover');
-})();
-
-    // mv 仅用于文案说明，不再暗中改全局钱观
-    if (opt.focus) state.near.focus = opt.focus;
-    if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
-    if (opt.slowId) state.near.slowId = opt.slowId;
+})();
