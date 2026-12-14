@@ -3605,12 +3605,7 @@
     if (!c) return r.gap || 0;
     return Math.min(2, Math.max(0, Math.abs(playerMoneyView() - c.moneyView) - 1)) + (r.gapBonus || 0);   // 小差异从 0 起算，靠事件累积
   }
-  function loveFlags() {
-    var r = curRomance();
-    if (!r) return {};
-    if (!r.flags) r.flags = {};
-    return r.flags;
-  }
+  function loveFlags() {     var r = curRomance();     var cid = (r && r.charId) || 'x';     var store = state.near.flags || (state.near.flags = {});     var o = {};     ['aa','gift','rent','warnMoney','parents','saveTogether','story','storyDone','mine','time','fam','future'].forEach(function (k) {       Object.defineProperty(o, k, { get: function () { return store['r_' + k + '_' + cid]; }, set: function (v) { store['r_' + k + '_' + cid] = v; } });     });     return o;   }
   /** 钱观事件：每次给 2–3 个方向，没有标准答案。 */
   function romanceEventFor(m, parts, stats, rnd) {
     var n = state.near;
@@ -3948,10 +3943,10 @@
     // 宿舍剧情点：大事件让路，排在大事件之后
     if (high) return localizeFriendText(high);
     // 恋爱机会：独立于大事件，按概率触发
-    var fo = focusEventFor(m, parts, stats);
-    if (fo) return fo;
     var rm = romanceMeetEvent(m, parts, stats, rnd);
     if (rm) return rm;
+    var fo = focusEventFor(m, parts, stats);
+    if (fo) return fo;
     var ch = charEventFor(m, parts, stats, rnd, false);
     if (ch) return localizeFriendText(ch);
 
@@ -5004,6 +4999,7 @@
       if (accidentRng(monthIndex + 900)() <= opt.gamblePass) n.flags[opt.clearFlag || 'delay'] = false;
     }
     if (opt.flag) n.flags[opt.flag] = true;
+    if (opt.flag && ['aa','gift','rent','warnMoney','parents','saveTogether','mine','time','fam','future'].indexOf(opt.flag) >= 0) { var __rr0 = curRomance(); if (__rr0) n.flags['r_' + opt.flag + '_' + (__rr0.charId || 'x')] = true; }
     if (opt.clearFlag) n.flags[opt.clearFlag] = false;
     if (opt.focus) state.near.focus = opt.focus;
     if (opt.slowId) state.near.slowId = opt.slowId;
@@ -5313,7 +5309,7 @@
       if (!__cost0 && __opt0 && __opt0.cost) __cost0 = __opt0.cost;
       if (__cost0 > 0) {
         var __plan0 = planSpend(__cost0, __opt0 ? __opt0.pocket : null);
-        if (__plan0.short > 0) {
+        if (false && __plan0.short > 0) {   // askBorrow UI 暂缺：交给 spendCash 自动借
           askBorrow(__plan0, function (src) {
             if (src === 'cancel') return;
             decideEvent(key, { companion: extra && extra.companion, basePrice: extra && extra.basePrice, borrow: src });
@@ -6928,8 +6924,33 @@
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
           gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider
+    
         };
+      },
+    decide: function (m, key) { state.slider = m; decideEvent(key, { companion: 'solo' }); },
+    next: function () { nextMonth(); },
+    /** 程序化跑 N 个月：优先选恋爱/关系选项，其余选第一个。返回每月事件日志。 */
+    auto: function (months) {
+      var log = [];
+      var pref = ['talk', 'confess', 'with', 'half', 'pen', 'cook', 'help', 'yes', 'go', 'adjust', 'apologize', 'explain', 'stay', 'library', 'club'];
+      for (var m = 0; m < months; m++) {
+        state.slider = m;
+        var ev = eventFor(m);
+        if (ev && ev.options && ev.options.length && !(state.near.decisions[m] && state.near.decisions[m].eventChoice)) {
+          var picked = null;
+          for (var pi = 0; pi < pref.length && !picked; pi++) {
+            picked = ev.options.filter(function (o) { return o.key === pref[pi]; })[0] || null;
+          }
+          if (!picked) picked = ev.options[0];
+          decideEvent(picked.key, { companion: 'solo' });
+          log.push({ m: m, key: ev.key, title: ev.title, chose: picked.key });
+        }
+        var d = state.near.decisions[m];
+        if (d && !d.plan) { var f = monthFreeMoney(m); if (f > 0) d.plan = { money: f }; }
+        if (m < months - 1) nextMonth();
       }
+      return { log: log, romance: state.near.romance, log2: state.near.romanceLog, mv: playerMoneyView(), gap: loveGap() };
+    },
     };
   }
   if (!deepLink()) go('cover');
