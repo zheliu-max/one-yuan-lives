@@ -1988,6 +1988,34 @@
     return NEAR_MONTHS;
   }
 
+  /** 本月账单：收入 / 固定 / 承诺 / 分期 / 事件 / 结余 / 负债。 */
+  function renderBill() {
+    var box = $('#monthBill');
+    if (!box) return;
+    var m = state.slider;
+    var n = state.near;
+    var inc = monthlyAllowance(m) + monthGain(m);
+    var fixed = monthlyBase(m);
+    var rc = recurringTotal();
+    var ins = installmentMonthly();
+    var one = eventCostFor(m, n.decisions[m]) + accidentCostFor(m);
+    var bal = inc - fixed - rc - ins - one;
+    var debt = debtTotal();
+    var rows = [
+      ['收入', fmtMoney(inc)],
+      ['固定支出', '−' + fmtMoney(fixed)],
+      ['持续承诺', '−' + fmtMoney(rc)],
+      ['分期', '−' + fmtMoney(ins)],
+      ['本月事件', '−' + fmtMoney(one)],
+      ['本月结余', (bal >= 0 ? '+' : '') + fmtMoney(bal)],
+      ['负债', fmtMoney(debt)]
+    ];
+    box.innerHTML = '<span class="bill-title">本月账单</span>' + rows.map(function (r) {
+      return '<span class="bill-item">' + r[0] + ' <b>' + r[1] + '</b></span>';
+    }).join('');
+  }
+
+
   function renderNear() {
     var month = Math.max(0, Math.min(NEAR_MONTHS - 1, state.slider));
     state.slider = month;
@@ -2239,6 +2267,7 @@
     $('#valueUnit').textContent = parts.unit;
     var __dt = debtTotal();
     $('#ghostLine').textContent = '五口袋 ' + fmtMoney(total) + ' · 手上现金 ' + fmtMoney(state.near.cash) + (__dt > 0 ? ' · 负债 ' + fmtMoney(__dt) : '');
+    renderBill();
 
     renderPockets();
     renderRelations();
