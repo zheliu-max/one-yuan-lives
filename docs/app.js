@@ -4641,21 +4641,17 @@
     }
 
     var near = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
-    if (near > 0) {
-      out.push({
-        t: '如果那次有人和你顺路时，你多说了那一句',
-        d: '你在 ' + near + ' 次擦肩里都没有开口。也许结局会不一样，也许不会。'
-      });
-    } else if (!n.romance) {
-      out.push({
-        t: '如果四年里你主动过一次',
-        d: '你把时间留给了自己。这不是遗憾，只是另一种答案。'
-      });
+    var rr = n.romance;
+    if (!rr) {
+      if (near > 0) out.push({ t: '如果那次有人和你顺路时，你多说了那一句', d: '你在 ' + near + ' 次擦肩里都没有开口。也许结局会不一样，也许不会。' });
+      else out.push({ t: '如果这七年里你主动过一次', d: '你把时间留给了自己。这不是遗憾，只是另一种答案。' });
+    } else if (rr.stage === 'ended') {
+      out.push({ t: '如果当时你们没有分开', d: '（' + (rr.name || 'TA') + '）不是因为不喜欢，是对钱的看法差得太远。' });
+    } else if (rr.stage === 'dating') {
+      out.push({ t: '如果毕业时你们选了同一个城市', d: '（' + (rr.name || 'TA') + '）你们试过靠近，也试过放下。' });
+      if (near > 0) out.push({ t: '如果第一次见面时你多说了一句', d: '有些话当时没说，后来也就不说了。' });
     } else {
-      out.push({
-        t: '如果毕业时你们选了同一个城市',
-        d: '（' + ((n.romance && n.romance.name) || '那个人') + '）你们试过靠近，也试过放下。'
-      });
+      out.push({ t: '如果当时你说出口', d: '（' + (rr.name || 'TA') + '）你们停在了一次又一次「嗯」里。' });
     }
 
     if (out.length < 3) {
@@ -5614,7 +5610,7 @@
    * 根据最后的状态层 + 意外标记，算出"人生走向"。
    * 这是让前面 84 次选择真正有意义的地方：钱只是结果之一，状态决定你去哪。
    */
-  function lifePath() {
+  function lifePathBase() {
     var s = state.near.stats || blankStats();
     var n = state.near;
     var flags = n.flags || {};
@@ -5774,6 +5770,26 @@
       '十年后：你有了一份普通的工作、一间租来的房子，和几个还能约出来的朋友。');
   }
 
+  /** 关系副线：无论主结局是什么，都补一行"关系怎样了"。 */
+  function romanceEpilogueText() {
+    var r = state.near.romance;
+    if (!r) {
+      var near = (state.near.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
+      return '关系：这七年你一个人走过' + (near > 0 ? '，有几次差一点。' : '。');
+    }
+    if (r.stage === 'dating') {
+      return '关系：还和' + r.name + '在一起。' + (loveGap() >= 3 ? '你们对钱，还需要谈谈。' : '你们对钱，算合得来。');
+    }
+    if (r.stage === 'crush') return '关系：和' + r.name + '还在暧昧里。';
+    return '关系：和' + (r.name || 'TA') + '分开了。';
+  }
+  function lifePath() {
+    var p = lifePathBase();
+    p.later = (p.later || '') + ' ' + romanceEpilogueText();
+    return p;
+  }
+
+
   function renderEnding() {
     var seed = state.near.money;
     var actual = farLineActual();
@@ -5810,7 +5826,8 @@
     // 情感年表：谈过的、差点谈的，都记下来
     var tl = $('#loveTimeline');
     if (tl) {
-      var rows = (state.near.romanceLog || []).slice(0, 6);
+      var __log = state.near.romanceLog || [];
+        var rows = __log.length <= 8 ? __log : __log.slice(0, 2).concat(__log.slice(-6));
       if (!rows.length) {
         tl.hidden = true;
       } else {

@@ -100,7 +100,7 @@
   add({ id: 'love-split', cat: '恋爱', rarity: 1, name: '好聚好散', desc: '经历一次分手', check: function (c) { return logHas(c, 'end'); } });
   add({ id: 'love-same-city', cat: '恋爱', rarity: 2, name: '同城恋', desc: '毕业时选择去同一个城市', check: function (c) { return c.chosen('love-graduation', 'together'); } });
   add({ id: 'love-longdist', cat: '恋爱', rarity: 1, name: '异地恋存活报告', desc: '毕业时选择先异地', check: function (c) { return c.chosen('love-graduation', 'apart'); } });
-  add({ id: 'love-solo', cat: '恋爱', rarity: 1, name: 'solo 一整年', desc: '全程没有进入恋爱关系', check: function (c) { return (c.counters.months || 0) >= 48 && logHas(c, 'start') === false; } });
+  add({ id: 'love-solo', cat: '恋爱', rarity: 1, name: 'solo 一整局', desc: '七年里没有进入恋爱关系', check: function (c) { return (c.counters.months || 0) >= 48 && logHas(c, 'start') === false; } });
   add({ id: 'love-near', cat: '恋爱', rarity: 1, name: '差点爱上', desc: '记录三次"差点"', check: function (c) { return c.nearCount() >= 3; } });
   add({ id: 'love-brain', cat: '恋爱', rarity: 1, name: '恋爱脑', desc: '恋爱期间学业掉了 2 点以上', check: function (c) { return ctr(c, 'loveStudyDrop') >= 2; } });
   add({ id: 'love-mature', cat: '恋爱', rarity: 2, name: '成熟的恋爱', desc: '恋爱期间学业没有退步', check: function (c) { return logHas(c, 'start') && ctr(c, 'loveStudyDrop') === 0 && (c.counters.months || 0) >= 24; } });
@@ -153,7 +153,7 @@
     { id: 'firstpot', name: '带着第一桶金', hint: '攒下一笔钱毕业' },
     { id: 'network', name: '人脉很厚', hint: '社交极高' },
     { id: 'single-near', name: '一个人也很好', hint: '有几次差点，但都没走那一步' },
-    { id: 'single', name: '独行的四年', hint: '没恋爱，但四年没白过' },
+    { id: 'single', name: '独行的四年', hint: '没恋爱，但七年没白过' },
     { id: 'normal', name: '普通地毕业', hint: '和大多数人一样' }
   ];
 })();
