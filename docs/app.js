@@ -1305,6 +1305,16 @@
 
   // 近期推进一个月（rnd 为固定种子随机数，保证回看时意外稳定）
   /** 持续承诺：每月固定扣款/共同储蓄。 */
+  function addInstallment(def) {
+    var n = state.near;
+    if (!n.installments) n.installments = [];
+    if (n.installments.some(function (x) { return x.key === def.key; })) return;
+    n.installments.push(def);
+  }
+  function installmentMonthly() {
+    return (state.near.installments || []).reduce(function (s, x) { return s + (x.left > 0 ? x.monthly : 0); }, 0);
+  }
+  
   function addRecurring(def) {
     var n = state.near;
     if (!n.recurring) n.recurring = [];
@@ -1341,6 +1351,19 @@
         n2.events.push({ t: rc.label, y: pp.year, m: pp.month, amt: rc.kind === 'joint' ? -rc.amount : -rc.amount, note: rc.kind === 'joint' ? '共同储蓄' : '固定承诺', special: rc.key });
       });
     })();
+
+        // 分期付款：每月扣款，直到还完
+        (function () {
+          var n4 = state.near;
+          (n4.installments || []).slice().forEach(function (it) {
+            if (it.left <= 0) return;
+            spendCash(it.monthly);
+            it.left -= 1;
+            var p4 = monthParts(monthIndex);
+            n4.events.push({ t: it.label + '（分期）', y: p4.year, m: p4.month, amt: -it.monthly, note: it.left > 0 ? '还剩 ' + it.left + ' 期' : '最后一期', special: 'installment' });
+          });
+          n4.installments = (n4.installments || []).filter(function (it) { return it.left > 0; });
+        })();
     // 期末周这种月份额外花销
     var ev = eventFor(monthIndex);
 
@@ -1422,6 +1445,7 @@
   n.afterGrad = null;
   n.recurring = [];
   n.joint = 0;
+  n.installments = [];
   n.lastEx = null;
     n.moneyView = null;   // 隐藏钱观：0 省 — 10 花
     n.romanceSnap = [];
@@ -1577,7 +1601,7 @@
     var extra = monthGain(monthIndex);
     var habitCut = state.amount * 30;
     var spent = eventCostFor(monthIndex, state.near.decisions[monthIndex]) + accidentCostFor(monthIndex);
-    var __rc = recurringTotal();
+    var __rc = recurringTotal() + installmentMonthly();
     return Math.max(0, allowance + extra - base - habitCut - spent - __rc);
   }
 
@@ -4037,6 +4061,26 @@
   }
 
 
+  /** 大额消费：换手机（一次性 / 12 期 / 二手）。 */
+  function bigSpendEventFor(m, parts) {
+    var n = state.near;
+    if (yearIndex(m) + 1 !== 2) return null;
+    if (parts.month !== 4) return null;
+    if (n.flags && n.flags.bigPhone) return null;
+    return {
+      key: 'big-phone', tag: '大额消费', date: '4 月', major: true, scene: 'intern',
+      title: '手机不太行了',
+      text: '屏幕摔过，电池一天要充两次。' + '换新的 4,500，分 12 期每期 420（含手续费）。',
+      options: [
+        { key: 'full', kind: 'relate', label: '一次性买新的', sub: '4,500 元 · 一次付清', cost: 4500, pocket: 'relation', flag: 'bigPhone', memory: '一次性换了新手机' },
+        { key: 'inst', kind: 'relate', label: '分 12 期', sub: '每月 420 × 12 · 共 5,040', cost: 0, installment: { key: 'phone', label: '手机分期', monthly: 420, left: 12 }, flag: 'bigPhone', memory: '分期换了新手机' },
+        { key: 'second', kind: 'save', label: '买台二手的', sub: '1,200 元', cost: 1200, pocket: 'relation', flag: 'bigPhone', memory: '买了台二手手机' },
+        { key: 'keep', kind: 'save', label: '还能用，先不换', sub: '0 元', cost: 0, flag: 'bigPhone', memory: '手机凑合着用' }
+      ]
+    };
+  }
+
+
   function buildEvent(m) {
     state.near.buildingMonth = m;
     var parts = monthParts(m);
@@ -4063,6 +4107,8 @@
 
     // 宿舍剧情点：大事件让路，排在大事件之后
     if (high) return localizeFriendText(high);
+    var bp = bigSpendEventFor(m, parts);
+    if (bp) return bp;
     var ag = afterGradEventFor(m, parts);
     if (ag) return ag;
     // 恋爱机会：独立于大事件，按概率触发
@@ -5133,6 +5179,7 @@
     if (opt.focus) state.near.focus = opt.focus;
     if (opt.afterGrad) state.near.afterGrad = opt.afterGrad;
     if (opt.recurring) addRecurring(opt.recurring);
+    if (opt.installment) addInstallment(opt.installment);
     if (opt.slowId) state.near.slowId = opt.slowId;
     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
     if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
@@ -7056,7 +7103,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider)
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider)
     
         };
       },
