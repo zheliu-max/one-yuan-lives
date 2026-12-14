@@ -168,13 +168,15 @@
     if (__plan.social) base += __plan.social;
     if (__plan.label === '备考') base = Math.min(base, 1050);   // 住家里，吃家里
   }
-  var __cap = monthlyAllowance(monthIndex) - 80;
+  var __cap = monthlyAllowance(monthIndex) - ((state.budget <= 1200 && !__plan) ? 30 : 80);   // 1200 档几乎月光
   if (base > __cap) base = __cap;   // 固定支出不超过生活费，避免一开局就负现金
     base = base - stockpileDiscount(monthIndex);
     if (base < 300) base = 300;
     var rnd = monthRng(monthIndex);
     var wave = 1 + (rnd() - 0.5) * 0.16;   // 0.92 ~ 1.08
-    return Math.round(base * wave / 10) * 10;
+    var out = Math.round(base * wave / 10) * 10;
+    if (out > __cap) out = __cap;   // 波动后也不超过生活费
+    return out;
   }
 
   /* ---------- 状态层：钱之外的四个维度 ---------- */
@@ -7134,7 +7136,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider)
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal()
     
         };
       },
