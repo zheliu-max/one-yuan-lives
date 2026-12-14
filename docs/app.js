@@ -3105,7 +3105,7 @@
       months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], priority: 4,
       when: function (s, m) {
         var r = curRomance();
-        return !!r && r.stage === 'crush' && m === r.since + 1;
+        return !!r && r.stage === 'crush' && m >= r.since + 1 && m <= r.since + 3;   // 遇见后 1~3 个月内说开（被大事件挤掉也能补上）
       },
       build: function (parts, stats) {
         var r = curRomance();
