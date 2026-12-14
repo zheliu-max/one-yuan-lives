@@ -3844,8 +3844,9 @@
     var n = state.near;
     var mo = parts.month;
     var year = yearIndex(m) + 1;
-    if (mo !== 2 && mo !== 9) return null;
-    var slot = year + '-' + (mo === 9 ? 'a' : 'b');
+    if (state.birthday && Number(state.birthday) === mo) return null;
+    if (mo !== 4 && mo !== 10) return null;   // 4/10 月：避开 3/9 月开学采购与 2 月春节
+    var slot = year + '-' + (mo === 10 ? 'fall' : 'spring');
     if (!n.focusSlots) n.focusSlots = {};
     if (n.focusSlots[slot]) return null;
     n.focusSlots[slot] = true;
@@ -4950,6 +4951,9 @@
     if (opt.clearFlag) n.flags[opt.clearFlag] = false;
     if (opt.focus) state.near.focus = opt.focus;
     if (opt.slowId) state.near.slowId = opt.slowId;
+    var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
+    if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
+    if (__RM[ev.key]) loveLog(monthIndex, __RM[ev.key], 'note');
     if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
     if (opt.memory && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st || opt.focus)) {
       n.memories.push({ text: opt.memory, y: y, m: mo });
@@ -5824,9 +5828,10 @@
 
     // 单身：不是缺失，是另一种过法
     var nearMisses = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
-    if (!romance && flags.noRomance) {
-      return pick('独行的四年', '你选择了不谈恋爱',
-        '不是没人追，也不是错过——是你把时间留给了自己，把日子过成了自己的。',
+    if ((!romance || (romance && romance.stage === 'ended')) && flags.noRomance) {
+      var __hadEx = !!(romance && romance.stage === 'ended');
+      return pick('独行的四年', __hadEx ? '后来你选择了一个人' : '你选择了不谈恋爱',
+        __hadEx ? '你谈过一次，后来发现一个人更自在。不是失败，是选择。' : '不是没人追，也不是错过——是你把时间留给了自己，把日子过成了自己的。',
         '十年后：你不觉得少了什么。');
     }
     if (!romance && nearMisses > 0) {
@@ -5837,7 +5842,7 @@
     }
     if (!romance && (s.exp >= 6 || relTotal >= 5)) {
       return pick('独行的四年',
-        '你没谈恋爱，但四年没白过',
+        '你没谈恋爱，但七年没白过',
         '你把时间给了自己、给了朋友、给了外面那些地方。',
         '十年后：回想起来，你不觉得少了什么。');
     }
@@ -5905,7 +5910,7 @@
     var tl = $('#loveTimeline');
     if (tl) {
       var __log = state.near.romanceLog || [];
-        var rows = __log.length <= 8 ? __log : __log.slice(0, 2).concat(__log.slice(-6));
+        var rows = __log.length <= 10 ? __log : __log.slice(0, 2).concat(__log.slice(-8));
       if (!rows.length) {
         tl.hidden = true;
       } else {
@@ -6827,7 +6832,7 @@
   readInputs(true);
   bind();
   /* 测试钩子：直接跑 N 个月，返回资金表（不依赖 UI） */
-  window.__sim = function (months, strategy) {
+  if ((location.search || '').indexOf('debug') >= 0) window.__sim = function (months, strategy) {
     var spendy = strategy === 'spend' || strategy === 'poor';
     var noSave = strategy === 'nosave' || strategy === 'poor';
     var rows = [];
