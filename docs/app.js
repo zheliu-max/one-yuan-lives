@@ -908,8 +908,8 @@
   var FRIENDS = [
     { name: '小林', role: '室友', birthday: 3, base: 2, charId: 'xl' },
     { name: '阿哲', role: '室友', birthday: 10, base: 2, charId: 'az' },
-    { name: '张姐', role: '社团', birthday: 12, base: 1 },
-    { name: '老周', role: '高中同学', birthday: 5, base: 1 }
+    { name: '小张', role: '社团', birthday: 12, base: 1 },
+    { name: '小郑', role: '高中同学', birthday: 5, base: 1 }
   ];
 
   /** 舍友跟着玩家性别走（宿舍本来就是同性）；其它朋友有固定性别。 */
@@ -1445,6 +1445,11 @@
   n.focusSlots = {};
   n.slowId = null;
   n.afterGrad = null;
+  n.friends = {
+    zh: { name: '小张', role: '学姐 · 实习内推', closeness: 2, trust: 2, lastAt: 0, flags: {}, log: [] },
+    zhg: { name: '小郑', role: '同乡 · 高两届', closeness: 1, trust: 1, lastAt: 0, flags: {}, log: [] }
+  };
+  n.favors = [];
   n.recurring = [];
   n.joint = 0;
   n.installments = [];
@@ -4143,6 +4148,39 @@
   }
 
 
+  /** 朋友线事件：小张（信息/内推）、小郑（经验/避坑）。 */
+  function friendsEventFor(m, parts) {
+    var n = state.near;
+    var fr = n.friends || {};
+    var year = yearIndex(m) + 1, mo = parts.month;
+    var z = fr.zh, g = fr.zhg;
+    if (z && year >= 2 && year <= 3 && [10, 3, 4].indexOf(mo) >= 0 && !(n.flags && n.flags.f_zh_intern)) {
+      return {
+        key: 'friend-zh-intern', tag: '朋友', date: mo + ' 月', major: true, scene: 'intern',
+        title: '小张发来一个内推码',
+        text: '「我们组还缺人，你要不要试试？」后面跟着一个内推码。',
+        options: [
+          { key: 'coffee', kind: 'relate', label: '请她喝杯咖啡，把码收下', sub: '40 元 · 信任 +1 · 欠她一个人情', cost: 40, pocket: 'relation', flag: 'f_zh_intern', friend: { id: 'zh', closeness: 1, trust: 1 }, favor: { from: 'zh', text: '给了你内推码' }, st: { exp: 1 }, memory: '收下小张的内推码，请了杯咖啡' },
+          { key: 'code', kind: 'save', label: '只收下码，回头再说', sub: '0 元 · 信任 −1', cost: 0, flag: 'f_zh_intern', friend: { id: 'zh', closeness: 0, trust: -1 }, st: { exp: 0.5 }, memory: '收了小张的内推码，没表示' },
+          { key: 'no', kind: 'save', label: '算了，不敢投', sub: '0 元', cost: 0, flag: 'f_zh_intern', memory: '没投小张的内推' }
+        ]
+      };
+    }
+    if (g && year === 1 && [3, 4].indexOf(mo) >= 0 && !(n.flags && n.flags.f_zhg_tips)) {
+      return {
+        key: 'friend-zhg-tips', tag: '朋友', date: mo + ' 月', major: false, scene: 'newterm',
+        title: '小郑说有两门课别选',
+        text: '「那两门给分低，作业还多。」小郑把课号发给你。',
+        options: [
+          { key: 'take', kind: 'save', label: '听他的，换一门', sub: '0 元 · 学业 +0.5 · 亲近 +1', cost: 0, flag: 'f_zhg_tips', friend: { id: 'zhg', closeness: 1, trust: 1 }, st: { study: 0.5 }, memory: '听了小郑的选课建议' },
+          { key: 'ignore', kind: 'save', label: '还是选了自己想上的', sub: '0 元', cost: 0, flag: 'f_zhg_tips', memory: '没听小郑的选课建议' }
+        ]
+      };
+    }
+    return null;
+  }
+
+
   function buildEvent(m) {
     state.near.buildingMonth = m;
     var parts = monthParts(m);
@@ -4171,6 +4209,8 @@
     if (high) return localizeFriendText(high);
     var bp = bigSpendEventFor(m, parts);
     if (bp) return bp;
+    var fe = friendsEventFor(m, parts);
+    if (fe) return fe;
     var ag = afterGradEventFor(m, parts);
     if (ag) return ag;
     // 恋爱机会：独立于大事件，按概率触发
@@ -5242,6 +5282,8 @@
     if (opt.afterGrad) state.near.afterGrad = opt.afterGrad;
     if (opt.recurring) addRecurring(opt.recurring);
     if (opt.installment) addInstallment(opt.installment);
+    if (opt.friend) { var __fr0 = state.near.friends && state.near.friends[opt.friend.id]; if (__fr0) { __fr0.closeness = Math.max(0, Math.min(10, (__fr0.closeness || 0) + (opt.friend.closeness || 0))); __fr0.trust = Math.max(0, Math.min(10, (__fr0.trust || 0) + (opt.friend.trust || 0))); __fr0.lastAt = monthIndex; } }
+    if (opt.favor) { (state.near.favors || (state.near.favors = [])).push({ from: opt.favor.from, text: opt.favor.text, owed: true, at: monthIndex }); }
     if (opt.slowId) state.near.slowId = opt.slowId;
     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
     if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
@@ -5380,7 +5422,7 @@
     var rel = state.near.relations || {};
     var names = Object.keys(rel);
     var romance = curRomance();
-    if (!names.length && !romance) { section.hidden = true; return; }
+    if (!names.length && !romance && !(state.near.friends && Object.keys(state.near.friends).length)) { section.hidden = true; return; }
     section.hidden = false;
     var html = '';
     names.forEach(function (name) {
@@ -5398,6 +5440,12 @@
       if (romance.stage === 'ended' && romance.endedYear) when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起 · 第 ' + romance.endedYear + ' 年 ' + romance.endedMonth + ' 月分开';
       html += '<div class="rel-row"><span>' + (romance.name || 'TA') + ' · ' + stageLabel + '（' + when + '）</span><b>' + stageLabel + '</b></div>';
     }
+    var __fr = state.near.friends || {};
+    Object.keys(__fr).forEach(function (id) {
+      var f = __fr[id];
+      var stage = f.trust >= 4 ? '能托付' : (f.trust >= 2 ? '不错' : '点头之交');
+      html += '<div class="rel-row"><span>' + f.name + ' · ' + f.role + '（亲近 ' + f.closeness + ' · 信任 ' + f.trust + '）</span><b>' + stage + '</b></div>';
+    });
     list.innerHTML = html;
   }
 
@@ -7165,7 +7213,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal()
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors
     
         };
       },
