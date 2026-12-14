@@ -4172,22 +4172,22 @@
       return {
         key: 'friend-zh-intern', tag: '朋友', date: mo + ' 月', major: true, scene: 'intern',
         title: '小张发来一个内推码',
-        text: '「我们组还缺人，你要不要试试？」后面跟着一个内推码。',
+        text: '晚上十点，小张甩来一个链接：「我们组缺人，你投不投？」后面跟着内推码。',
         options: [
-          { key: 'coffee', kind: 'relate', label: '请她喝杯咖啡，把码收下', sub: '40 元 · 信任 +1 · 欠她一个人情', cost: 40, pocket: 'relation', flag: 'f_zh_intern', friend: { id: 'zh', closeness: 1, trust: 1 }, favor: { from: 'zh', text: '给了你内推码' }, st: { exp: 1 }, memory: '收下小张的内推码，请了杯咖啡' },
+          { key: 'coffee', kind: 'relate', label: '回一句：请你喝咖啡', sub: '40 元 · 信任 +1 · 欠她一个人情', cost: 40, pocket: 'relation', flag: 'f_zh_intern', friend: { id: 'zh', closeness: 1, trust: 1 }, favor: { from: 'zh', text: '给了你内推码' }, st: { exp: 1 }, memory: '收下小张的内推码，请了杯咖啡' },
           { key: 'code', kind: 'save', label: '只收下码，回头再说', sub: '0 元 · 信任 −1', cost: 0, flag: 'f_zh_intern', friend: { id: 'zh', closeness: 0, trust: -1 }, st: { exp: 0.5 }, memory: '收了小张的内推码，没表示' },
-          { key: 'no', kind: 'save', label: '算了，不敢投', sub: '0 元', cost: 0, flag: 'f_zh_intern', memory: '没投小张的内推' }
+          { key: 'no', kind: 'save', label: '算了，不投了', sub: '0 元', cost: 0, flag: 'f_zh_intern', memory: '没投小张的内推' }
         ]
       };
     }
     if (g && year === 1 && [3, 4].indexOf(mo) >= 0 && !(n.flags && n.flags.f_zhg_tips)) {
       return {
         key: 'friend-zhg-tips', tag: '朋友', date: mo + ' 月', major: false, scene: 'newterm',
-        title: '小郑说有两门课别选',
-        text: '「那两门给分低，作业还多。」小郑把课号发给你。',
+        title: '小郑说，那两门课别选',
+        text: '「给分低，作业还多。」小郑把两个课号发过来，又补一句：「信我。」',
         options: [
-          { key: 'take', kind: 'save', label: '听他的，换一门', sub: '0 元 · 学业 +0.5 · 亲近 +1', cost: 0, flag: 'f_zhg_tips', friend: { id: 'zhg', closeness: 1, trust: 1 }, st: { study: 0.5 }, memory: '听了小郑的选课建议' },
-          { key: 'ignore', kind: 'save', label: '还是选了自己想上的', sub: '0 元', cost: 0, flag: 'f_zhg_tips', memory: '没听小郑的选课建议' }
+          { key: 'take', kind: 'save', label: '听他的，换掉', sub: '0 元 · 学业 +0.5 · 亲近 +1', cost: 0, flag: 'f_zhg_tips', friend: { id: 'zhg', closeness: 1, trust: 1 }, st: { study: 0.5 }, memory: '听了小郑的选课建议' },
+          { key: 'ignore', kind: 'save', label: '没听，选了自己想上的', sub: '0 元', cost: 0, flag: 'f_zhg_tips', memory: '没听小郑的选课建议' }
         ]
       };
     }
@@ -4199,10 +4199,10 @@
       return {
         key: 'friend-favor', tag: '人情', date: mo + ' 月', major: true, scene: 'newterm',
         title: '该还人情了',
-        text: __fn + '找你帮个小忙。上次' + __fv.text + '的事，你还没表示。',
+        text: __fn + '发来消息：「帮个小忙，行不行？」上次' + __fv.text + '的事，你还没表示。',
         options: [
-          { key: 'help', kind: 'relate', label: '帮这个忙', sub: '0 元 · 信任 +1 · 身体 −0.3', cost: 0, st: { body: -0.3 }, clearFavor: true, friend: { id: __fv.from, closeness: 1, trust: 1 }, memory: '帮' + __fn + '还了个人情' },
-          { key: 'treat', kind: 'relate', label: '请吃顿饭', sub: '150 元 · 信任 +2 · 亲近 +1', cost: 150, pocket: 'relation', clearFavor: true, friend: { id: __fv.from, closeness: 1, trust: 2 }, memory: '请' + __fn + '吃了顿饭，还了人情' },
+          { key: 'help', kind: 'relate', label: '「行，说吧。」', sub: '0 元 · 信任 +1 · 身体 −0.3', cost: 0, st: { body: -0.3 }, clearFavor: true, friend: { id: __fv.from, closeness: 1, trust: 1 }, memory: '帮' + __fn + '还了个人情' },
+          { key: 'treat', kind: 'relate', label: '请吃顿饭，当面谢', sub: '150 元 · 信任 +2 · 亲近 +1', cost: 150, pocket: 'relation', clearFavor: true, friend: { id: __fv.from, closeness: 1, trust: 2 }, memory: '请' + __fn + '吃了顿饭，还了人情' },
           { key: 'later', kind: 'save', label: '「下次吧。」', sub: '0 元 · 信任 −1 · 亲近 −1', cost: 0, clearFavor: true, friend: { id: __fv.from, closeness: -1, trust: -1 }, memory: '拖着没还' + __fn + '的人情' }
         ]
       };
