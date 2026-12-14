@@ -1450,6 +1450,7 @@
     zhg: { name: '小郑', role: '同乡 · 高两届', closeness: 1, trust: 1, lastAt: 0, flags: {}, log: [] }
   };
   n.favors = [];
+  n.friendLog = [];
   n.recurring = [];
   n.joint = 0;
   n.installments = [];
@@ -5319,6 +5320,7 @@
     if (opt.recurring) addRecurring(opt.recurring);
     if (opt.installment) addInstallment(opt.installment);
     if (opt.friend) { var __fr0 = state.near.friends && state.near.friends[opt.friend.id]; if (__fr0) { __fr0.closeness = Math.max(0, Math.min(10, (__fr0.closeness || 0) + (opt.friend.closeness || 0))); __fr0.trust = Math.max(0, Math.min(10, (__fr0.trust || 0) + (opt.friend.trust || 0))); __fr0.lastAt = monthIndex; } }
+    if (__fr0) (state.near.friendLog || (state.near.friendLog = [])).push({ y: y, m: mo, text: __fr0.name + '：' + (opt.memory || '') });
     if (opt.favor) { (state.near.favors || (state.near.favors = [])).push({ from: opt.favor.from, text: opt.favor.text, owed: true, at: monthIndex }); }
     if (opt.clearFavor) { var __fc = (state.near.favors || []).filter(function (x) { return x.owed && x.from === (opt.friend && opt.friend.id); })[0]; if (__fc) __fc.owed = false; }
     if (opt.slowId) state.near.slowId = opt.slowId;
@@ -6233,6 +6235,22 @@
   }
 
   /** 关系副线：无论主结局是什么，都补一行"关系怎样了"。 */
+  /** 朋友副线：关系现在怎样（还联系 / 欠人情 / 淡了）。 */
+  function friendEpilogueText() {
+    var n = state.near;
+    var fr = n.friends || {};
+    var ids = Object.keys(fr);
+    if (!ids.length) return '';
+    var parts = ids.map(function (id) {
+      var f = fr[id];
+      var gap = f.lastAt ? (state.slider - f.lastAt) : 99;
+      var owed = (n.favors || []).some(function (x) { return x.owed && x.from === id; });
+      var st = owed ? '还欠一个人情' : (gap >= 4 ? '很久没联系了' : (gap >= 2 ? '最近没怎么联系' : '还常联系'));
+      return f.name + '（' + st + '）';
+    });
+    return '朋友：' + parts.join('、') + '。';
+  }
+
   function romanceEpilogueText() {
     var r = state.near.romance;
     if (!r) {
@@ -6247,7 +6265,7 @@
   }
   function lifePath() {
     var p = lifePathBase();
-    p.later = (p.later || '') + ' ' + romanceEpilogueText();
+    p.later = (p.later || '') + ' ' + romanceEpilogueText() + ' ' + friendEpilogueText();
     return p;
   }
 
@@ -7250,7 +7268,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog
     
         };
       },
