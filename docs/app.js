@@ -3066,7 +3066,7 @@
           title: '有个人挺有意思',
           text: pick.intro + ' ' + name + '：' + pick.lines[0],
           options: [
-            { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '40 元 · 社交越高越稳', cost: 40, pocket: 'relation',
+            { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '0 元 · 社交越高越稳', cost: 0,
               win: rnd() < pTalk, love: { op: 'crush', name: name, charId: pick.id }, st: { social: 0.5 },
               failText: '你主动开了口，但话没接上', memory: '主动和' + name + '搭话' },
             { key: 'contact', kind: 'save', label: '先加个微信，慢慢来', sub: '0 元 · 成功率低一些',
@@ -3518,7 +3518,7 @@
       title: '有个人挺有意思',
       text: pick.intro + ' ' + name + '：' + pick.lines[0],
       options: [
-        { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '40 元 · 社交越高越稳', cost: 40, pocket: 'relation',
+        { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '0 元 · 社交越高越稳', cost: 0,
           win: rnd() < pTalk, love: { op: 'crush', name: name, charId: pick.id }, st: { social: 0.5 },
           failText: '你主动开了口，但话没接上', memory: '主动和' + name + '搭话' },
         { key: 'contact', kind: 'save', label: '先加个微信，慢慢来', sub: '0 元 · 成功率低一些',
@@ -3534,11 +3534,11 @@
   function romanceMeetEvent(m, parts, stats, rnd) {
     if (curRomance()) return null;
     var year = yearIndex(m) + 1;
-    if (year > 3) return null;
+    if (year < 2 || year > 3) return null;   // 大一不谈：先适应大学生活
     if (stats.social < 3) return null;
     var mo = parts.month;
     if ([3, 4, 9, 10].indexOf(mo) < 0) return null;   // 3/4/9/10 月：春秋学期中段，避开大事件
-    if (rnd() >= 0.22) return null;
+    if (rnd() >= 0.18) return null;
     var pick = pickRomanceChar(stats, rnd);
     if (!pick) return null;
     return buildMeetEvent(pick, parts, stats, rnd);
@@ -3609,8 +3609,8 @@
           title: '又碰到了',
           text: sc.scene + '，又看见' + sc.name + '。' + P + '先看见的你：「上次那本书，我看完了。」',
           options: [
-            { key: 'eat', kind: 'relate', label: '请' + P + '吃顿饭', sub: '120 元 · 关系 +', cost: 120, pocket: 'relation',
-              love: { op: 'crush', name: sc.name, charId: sc.id }, st: { social: 0.5 }, mv: -1,
+            { key: 'eat', kind: 'relate', label: '一起走一段', sub: '0 元 · 关系 +', cost: 0,
+              love: { op: 'crush', name: sc.name, charId: sc.id }, st: { social: 0.5 }, mv: 0,
               memory: '又遇到' + sc.name + '，请了顿饭' },
             { key: 'help', kind: 'save', label: '帮' + P + '个小忙', sub: '0 元',
               love: { op: 'crush', name: sc.name, charId: sc.id }, mv: 1,

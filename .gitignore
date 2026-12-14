@@ -20,3 +20,12 @@ desktop.ini
 # 临时测试页（不要进仓库）
 docs/_*.html
 
+
+edgeprofile*/
+ep*/
+shots/
+cdp.py
+page.html
+test.png
+js/
+oyl/
