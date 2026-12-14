@@ -187,15 +187,47 @@
     });
   }
 
+  /* ---------- 恋爱角色池（五个性别中性角色） ---------- */
+  function romanceRoster() { return window.ROMANCE_CHARS || []; }
+  function romanceCharById(id) {
+    var all = romanceRoster();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  /** 按玩家轨迹挑一个还没遇到过的人；全遇过则返回 null。 */
+  function pickRomanceChar(stats, rnd) {
+    var all = romanceRoster();
+    var n = state.near;
+    var met = n.romanceMet || (n.romanceMet = {});
+    var rest = all.filter(function (c) { return !met[c.id]; });
+    if (!rest.length) return null;
+    var s = stats || {};
+    var prefer = (s.study || 0) >= (s.social || 0) && (s.study || 0) >= (s.exp || 0)
+      ? '图书馆' : ((s.social || 0) >= (s.exp || 0) ? '社团' : '旅行 / 看展 / 演出');
+    var hit = rest.filter(function (c) { return c.scene === prefer; })[0];
+    if (hit) return hit;
+    return rest[Math.floor((rnd ? rnd() : 0.5) * rest.length)];
+  }
+  /** 对象性别：默认与玩家相反；玩家未指定时随机但记录。 */
+  function romancePartnerGender() {
+    if (state.gender === 'female') return 'male';
+    if (state.gender === 'male') return 'female';
+    return state.near.romancePartnerGender || (state.near.romancePartnerGender = Math.random() < 0.5 ? "male" : "female");
+  }
+
   function applyLoveEffect(monthIndex, opt) {
     var n = state.near;
     var eff = opt.love || {};
     var parts = monthParts(monthIndex);
     if (eff.op === 'crush') {
       n.romance = {
-        name: eff.name || '阿青', stage: 'crush', love: 3,
+        name: eff.name || '小白', charId: eff.charId || null, stage: 'crush', love: 3,
         since: monthIndex, month: parts.month, year: parts.year
       };
+      n.romance.charId = eff.charId || null;
+      n.romance.gender = romancePartnerGender();
+      if (!n.romanceMet) n.romanceMet = {};
+      if (eff.charId) n.romanceMet[eff.charId] = true;
       loveLog(monthIndex, '遇见了' + n.romance.name + '，你们聊了很久', 'meet');
       n.memories.push({ text: '遇见了' + n.romance.name, y: parts.year, m: parts.month, heart: true });
     } else if (eff.op === 'start') {
@@ -1288,6 +1320,8 @@
     n.relations = {};
     n.romance = null;
     n.romanceLog = [];
+    n.romanceMet = {};
+    n.moneyView = 5;   // 隐藏钱观：0 省 — 10 花
     n.romanceSnap = [];
     n.relSnap = [];
     n.certs = {};
@@ -3018,27 +3052,25 @@
     /* ================= 恋爱线：机会 → 暧昧 → 在一起 → 磨合 → 现实 → 抉择 → 分手 ================= */
 
     {
-      months: [2, 3, 4, 5, 9, 10, 11, 12], priority: 2,
-      when: function (s, m, year) { return !curRomance() && s.social >= 5 && year <= 3; },
+      months: [2, 3, 4, 5, 9, 10, 11, 12], priority: 4,   // 遇见：提前到大事件层，否则会被舍友日常挤掉
+      when: function () { return false; },   // 遇见已改为独立机会（romanceMeetEvent）
       build: function (parts, stats, rnd) {
         if (rnd() >= 0.5) return null;              // 遇到人本身是概率（遇到不等于在一起）
-        var FEMALE_NAMES = ['小满', '阿青'];
-        var MALE_NAMES = ['林一', '周舟'];
-        var ALL_NAMES = ['阿青', '小满', '林一', '周舟'];
-        var names = state.gender === 'male' ? FEMALE_NAMES : (state.gender === 'female' ? MALE_NAMES : ALL_NAMES);
-        var name = names[Math.floor(rnd() * names.length)];
+        var pick = pickRomanceChar(stats, rnd);
+        if (!pick) return null;
+        var name = pick.name;
         var pTalk = Math.min(0.85, 0.32 + stats.social * 0.06);
         var pContact = Math.min(0.6, 0.18 + stats.social * 0.04);
         return {
           key: 'meet', tag: '遇见', date: parts.month + ' 月', major: true, scene: 'dating',
           title: '有个人挺有意思',
-          text: '活动散了，你们顺路走了一段。' + name + '说话的时候不看路，看着人。',
+          text: pick.intro + ' ' + name + '：' + pick.lines[0],
           options: [
             { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '40 元 · 社交越高越稳', cost: 40, pocket: 'relation',
-              win: rnd() < pTalk, love: { op: 'crush', name: name }, st: { social: 0.5 },
+              win: rnd() < pTalk, love: { op: 'crush', name: name, charId: pick.id }, st: { social: 0.5 },
               failText: '你主动开了口，但话没接上', memory: '主动和' + name + '搭话' },
             { key: 'contact', kind: 'save', label: '先加个微信，慢慢来', sub: '0 元 · 成功率低一些',
-              win: rnd() < pContact, love: { op: 'crush', name: name },
+              win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
               failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
             { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
               love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话' }
@@ -3476,6 +3508,42 @@
     return null;
   }
 
+  /** 构造一次「遇见」事件：从池里按玩家轨迹挑一个还没遇到过的人。 */
+  function buildMeetEvent(pick, parts, stats, rnd) {
+    var name = pick.name;
+    var pTalk = Math.min(0.85, 0.32 + stats.social * 0.06);
+    var pContact = Math.min(0.6, 0.18 + stats.social * 0.04);
+    return {
+      key: 'meet', tag: '遇见', date: parts.month + ' 月', major: true, scene: 'dating',
+      title: '有个人挺有意思',
+      text: pick.intro + ' ' + name + '：' + pick.lines[0],
+      options: [
+        { key: 'talk', kind: 'relate', label: '主动搭话，约下次', sub: '40 元 · 社交越高越稳', cost: 40, pocket: 'relation',
+          win: rnd() < pTalk, love: { op: 'crush', name: name, charId: pick.id }, st: { social: 0.5 },
+          failText: '你主动开了口，但话没接上', memory: '主动和' + name + '搭话' },
+        { key: 'contact', kind: 'save', label: '先加个微信，慢慢来', sub: '0 元 · 成功率低一些',
+          win: rnd() < pContact, love: { op: 'crush', name: name, charId: pick.id },
+          failText: '微信加上了，但一直没说话', memory: '加了' + name + '的微信' },
+        { key: 'pass', kind: 'save', label: '算了，没往那想', sub: '0 元',
+          love: { op: 'none', text: '有人和你顺路走了一段，你没接话' }, memory: '没接住那次搭话' }
+      ]
+    };
+  }
+
+  /** 独立机会：符合条件的月份按概率遇到一个人。 */
+  function romanceMeetEvent(m, parts, stats, rnd) {
+    if (curRomance()) return null;
+    var year = yearIndex(m) + 1;
+    if (year > 3) return null;
+    if (stats.social < 3) return null;
+    var mo = parts.month;
+    if ([3, 4, 9, 10].indexOf(mo) < 0) return null;   // 3/4/9/10 月：春秋学期中段，避开大事件
+    if (rnd() >= 0.22) return null;
+    var pick = pickRomanceChar(stats, rnd);
+    if (!pick) return null;
+    return buildMeetEvent(pick, parts, stats, rnd);
+  }
+
   function buildEvent(m) {
     state.near.buildingMonth = m;
     var parts = monthParts(m);
@@ -3492,15 +3560,19 @@
     var th = thresholdEventFor(m, parts);
     if (th) return th;
 
+    // 恋爱机会：独立于大事件，按概率触发
+    var rm = romanceMeetEvent(m, parts, stats, rnd);
+    if (rm) return rm;
+
 
     // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
     var high = tryBuildGroup(candsFor(mo, stats, m, year, 3, 99), parts, stats, rnd, m, year);
     // (已移除未本地化的 early return)
 
     // 宿舍剧情点：大事件让路，排在大事件之后
+    if (high) return localizeFriendText(high);
     var ch = charEventFor(m, parts, stats, rnd, false);
     if (ch) return localizeFriendText(ch);
-    if (high) return localizeFriendText(high);
 
     // 3. 没有大事件，才轮到生日
     if (state.birthday && mo === Number(state.birthday)) return birthdayEvent(mo);
@@ -6424,5 +6496,9 @@
     }
     return rows;
   };
+  /* 调试钩子 */
+  window.__dbgBuild = function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } };
+  window.__dbgEvent = function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title } : null; } catch (err) { return { error: String(err) }; } };
+  window.__dbgPick = function () { var p = pickRomanceChar({ study: 3, social: 5, exp: 3 }, function () { return 0.3; }); return { roster: (window.ROMANCE_CHARS || []).length, pick: p && p.name }; };
   if (!deepLink()) go('cover');
 })();
