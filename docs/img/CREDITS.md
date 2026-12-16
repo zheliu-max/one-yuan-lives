@@ -44,3 +44,4 @@
 | `concert-b.jpg` | Excited crowd enjoying live concert (Pexels 34612412) | Caleb Oquendo | Pexels License | https://www.pexels.com/photo/excited-crowd-enjoying-live-concert-34612412/ |
 | `concert-c.jpg` | Large crowd at nighttime concert event (Pexels 36027794) | Fausto Ferreira | Pexels License | https://www.pexels.com/photo/large-crowd-at-nighttime-concert-event-36027794/ |
 | `parcels-b.jpg` | Stack of empty cardboard boxes prepared for relocation (Pexels 7203699) | SHVETS production | Pexels License | https://www.pexels.com/photo/stack-of-empty-cardboard-boxes-prepared-for-relocation-from-home-7203699/ |
+| `graduation-b.jpg` | Joyeuse remise de diplômes en plein air / Graduation caps thrown outdoors (Pexels 36347353) | Skylight Views | Pexels License | https://www.pexels.com/photo/36347353/ |

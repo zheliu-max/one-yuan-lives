@@ -1111,7 +1111,8 @@
     station: ['station', 'station-b', 'station-c'],
     office: ['office', 'office-b', 'office-c'],
     concert: ['concert', 'concert-b', 'concert-c'],
-    parcels: ['parcels', 'parcels-b']
+    parcels: ['parcels', 'parcels-b'],
+    graduation: ['graduation', 'graduation-b']
   };
 
   var EVENT_PHOTO = {
@@ -1208,7 +1209,8 @@
     'office-c': { a: 'Tatianaa Co', l: 'Pexels License' },
     'concert-b': { a: 'Caleb Oquendo', l: 'Pexels License' },
     'concert-c': { a: 'Fausto Ferreira', l: 'Pexels License' },
-    'parcels-b': { a: 'SHVETS production', l: 'Pexels License' }
+    'parcels-b': { a: 'SHVETS production', l: 'Pexels License' },
+    'graduation-b': { a: 'Skylight Views', l: 'Pexels License' }
   };
 
   /** 取这个事件该显示的照片（含署名信息）；没有就返回 null，回落到线稿母题。 */
