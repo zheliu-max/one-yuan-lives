@@ -3424,11 +3424,11 @@
             : '你们都知道这一天要来。谁都没先开口。',
           options: [
             { key: 'together', kind: 'relate', label: '去同一个城市', sub: '0 元 · 关系 +2 · 经历 +0.5', cost: 0,
-              love: { op: 'love', n: 2 }, st: { exp: 0.5 }, flag: 'together', memory: '毕业时和' + r.name + '去了同一座城市' },
+              love: { op: 'love', n: 2 }, st: { exp: 0.5 }, flag: 'together', gradChoice: 'together', memory: '毕业时和' + r.name + '去了同一座城市' },
             { key: 'apart', kind: 'save', label: '先异地试试', sub: '0 元 · 关系 −1',
-              love: { op: 'love', n: -1 }, memory: '和' + r.name + '开始异地' },
+              love: { op: 'love', n: -1 }, gradChoice: 'longdist', memory: '和' + r.name + '开始异地' },
             { key: 'break', kind: 'save', label: '分手吧', sub: '0 元 · 身体 −1.5 · 社交 −1',
-              love: { op: 'end', reason: '毕业那天，你们谁也没说"等我"' }, st: { body: -1.5, social: -1 }, memory: '毕业时和' + r.name + '分手' }
+              love: { op: 'end', reason: '毕业那天，你们谁也没说"等我"' }, gradChoice: 'end', st: { body: -1.5, social: -1 }, memory: '毕业时和' + r.name + '分手' }
           ]
         };
       }
@@ -3957,10 +3957,10 @@
           title: '以后去哪',
           text: '毕业去哪，你们第一次认真谈。' + P2 + '说：「我想留在这座城市。」你说：「我想回去。」',
           options: [
-            { key: 'stay', kind: 'relate', label: '留在这座城市，一起', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, flag: 'future', memory: '说好一起留在这座城市' },
-            { key: 'home', kind: 'save', label: '各回各家', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, gap: 1, flag: 'future', memory: '说好各回各家' },
-            { key: 'follow', kind: 'relate', label: '跟' + P2 + '去同一个城市', sub: '0 元 · 经历 +0.5', cost: 0, st: { exp: 0.5 }, love: { op: 'love', n: 2 }, flag: 'future', memory: '决定跟' + P2 + '去同一个城市' },
-            { key: 'gap', kind: 'save', label: '先各自 gap 一年', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, flag: 'future', memory: '说好先各自 gap 一年' }
+            { key: 'stay', kind: 'relate', label: '留在这座城市，一起', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, flag: 'future', futureChoice: 'stay', memory: '说好一起留在这座城市' },
+            { key: 'home', kind: 'save', label: '各回各家', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, gap: 1, flag: 'future', futureChoice: 'home', memory: '说好各回各家' },
+            { key: 'follow', kind: 'relate', label: '跟' + P2 + '去同一个城市', sub: '0 元 · 经历 +0.5', cost: 0, st: { exp: 0.5 }, love: { op: 'love', n: 2 }, flag: 'future', futureChoice: 'follow', memory: '决定跟' + P2 + '去同一个城市' },
+            { key: 'gap', kind: 'save', label: '先各自 gap 一年', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, flag: 'future', futureChoice: 'gap', memory: '说好先各自 gap 一年' }
           ]
         };
       }
@@ -5446,6 +5446,8 @@
     if (opt.afterGrad) state.near.afterGrad = opt.afterGrad;
     if (opt.recurring) addRecurring(opt.recurring);
     if (opt.installment) addInstallment(opt.installment);
+    if (opt.gradChoice) state.near.flags.gradChoice = opt.gradChoice;
+    if (opt.futureChoice) state.near.flags.futureChoice = opt.futureChoice;
     if (opt.missed) { (state.near.missed || (state.near.missed = [])).push({ y: y, m: mo, text: opt.missed }); }
     if (opt.crisis) {
       var __n = state.near;
@@ -6334,15 +6336,25 @@
 
     if (romance && romance.stage === 'dating') {
       var nm = romance.name || '那个人';
-      if (romance.love >= 6) {
-        return pick('两个人一起走',
-          '毕业时你们决定去同一座城市',
-          '（' + nm + '）你们算了一晚上房租和通勤，最后选了一个中间点。',
+      var __gc = flags.gradChoice || '';
+      var __fc = flags.futureChoice || '';
+      if (__gc === 'end') {
+        return pick('谈过，但没走到最后', '你在大学里爱过一个人',
+          '（' + nm + '）毕业那天，你们把话说开了，也把路分开了。',
+          '十年后：你偶尔还会想起那几年。后来的感情里，你学会了先说清楚要什么。');
+      }
+      var __together;
+      if (__gc === 'together') __together = true;
+      else if (__gc === 'longdist') __together = false;
+      else if (__fc) __together = (__fc === 'stay' || __fc === 'follow');
+      else __together = romance.love >= 6;
+      if (__together) {
+        return pick('两个人一起走', '毕业时你们决定去同一座城市',
+          '（' + nm + '）' + (__fc === 'follow' ? '你跟着 TA 去了那座城市。' : '你们算了一晚上房租和通勤，最后选了一个中间点。'),
           '十年后：你们还在那座城市，房东换了三个，家没换。');
       }
-      return pick('先异地试试',
-        '你们没分手，只是先去了不同的城市',
-        '（' + nm + '）你们约定每周视频一次，谁也没提"以后"。',
+      return pick('先异地试试', '你们没分手，只是先去了不同的城市',
+        '（' + nm + '）' + (__fc === 'home' ? '你们各回了各家，说好每周视频。' : (__fc === 'gap' ? '你们说好先各自 gap 一年，再谈以后。' : '你们约定每周视频一次，谁也没提"以后"。')),
         '十年后：那段异地撑了两年。你们最后没在一起，但都记得那些夜里的话。');
     }
     if (romance && romance.stage === 'ended') {
