@@ -7637,6 +7637,20 @@
       event: function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title, text: e.text } : null; } catch (err) { return { error: String(err) }; } },
       build: function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } },
     share: function () { return shareUrl(); },
+    pickPhoto: function (family, body, social) {
+      try {
+        var st = state.near.stats || (state.near.stats = {});
+        var ob = st.body, os = st.social;
+        if (typeof body === 'number') st.body = body;
+        if (typeof social === 'number') st.social = social;
+        var r = pickPhotoVariant(family, 'test');
+        st.body = ob; st.social = os;
+        return r;
+      } catch (err) { return 'ERR:' + err.message; }
+    },
+    photo: function (m) {
+      try { var e = eventFor(m); var p = photoFor(e, state.near.decisions[m]); return p ? p.src : null; } catch (err) { return 'ERR:' + err.message; }
+    },
     ending: function () { go('ending'); },
       state: function () {
         var r = curRomance();
