@@ -1782,7 +1782,21 @@
       $$('.chip', this).forEach(function (c) { c.classList.toggle('is-on', c === chip); });
       update();
     });
-    $('#identityNext').addEventListener('click', function () { go('archive'); });
+    $('#identityNext').addEventListener('click', function () { if (state.challenge && CHALLENGES[state.challenge]) state.budget = CHALLENGES[state.challenge].budget; go('archive'); });
+    $$('[data-challenge]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-challenge');
+        if (!CHALLENGES[k]) return;
+        state.challenge = k;
+        go('identity');
+        setTimeout(function () {
+          var chip = document.querySelector('#budgetChips .chip[data-budget="' + CHALLENGES[k].budget + '"]');
+          if (chip) chip.click();
+          var d = $('#challengeDesc');
+          if (d) d.textContent = '挑战 · ' + CHALLENGES[k].name + '：' + CHALLENGES[k].desc;
+        }, 60);
+      });
+    });
   }
 
   /* ---------- 生活建档：界面 ---------- */
@@ -1986,6 +2000,12 @@
 
     $('#disclaimer').textContent = disclaimerText();
   }
+
+  var CHALLENGES = {
+    survive: { name: '1200 生存', budget: 1200, desc: '生活费 1200，几乎月光；借钱会逾期。目标：撑到毕业，尽量不欠债。' },
+    balance: { name: '2500 平衡', budget: 2500, desc: '生活费 2500，学会平衡花与存。目标：存下一笔，学业别掉。' },
+    poor: { name: '1500 逆袭', budget: 1500, desc: '生活费 1500，起步普通。目标：用几年把差距追回来。' }
+  };
 
   var POCKET_NAMES = { money: '钱', skill: '能力', memory: '经历', relation: '关系', freedom: '选择权' };
   var POCKET_COLORS = { money: '#c9a86a', skill: '#7fa8a0', memory: '#d98a6a', relation: '#b58cb0', freedom: '#8fa3c9' };
@@ -6322,6 +6342,50 @@
   }
 
 
+  /** 挑战模式评分（100 分制）。 */
+  function challengeScore() {
+    var n = state.near;
+    var s = n.stats || {};
+    var parts = [];
+    var total = 0;
+    var endingPts = 30;
+    parts.push('结局 ' + endingPts);
+    total += endingPts;
+    var statsPts = Math.round(((s.study || 0) / 10) * 10 + ((s.body || 0) / 10) * 10);
+    parts.push('学业/身体 ' + statsPts);
+    total += statsPts;
+    var savePts = Math.min(20, Math.round((n.money || 0) / 1000));
+    parts.push('存款 ' + savePts);
+    total += savePts;
+    var socPts = Math.round((((s.social || 0) + (s.exp || 0)) / 20) * 15);
+    parts.push('社交/经历 ' + socPts);
+    total += socPts;
+    var debt = debtTotal();
+    var debtPts = -Math.min(15, Math.round(debt / 100));
+    parts.push('负债 ' + debtPts);
+    total += debtPts;
+    var achN = 0;
+    try { achN = Object.keys(progress.achievements || {}).length; } catch (e) {}
+    var achPts = Math.min(15, achN);
+    parts.push('成就 ' + achPts);
+    total += achPts;
+    return { total: Math.max(0, Math.min(100, total)), parts: parts };
+  }
+  function renderChallengeResult() {
+    var old = document.querySelector('#challengeResult');
+    if (old) old.remove();
+    if (!state.challenge || !CHALLENGES[state.challenge]) return;
+    var host = document.querySelector('#lifeCard');
+    if (!host || !host.parentNode) return;
+    var sc = challengeScore();
+    var div = document.createElement('div');
+    div.id = 'challengeResult';
+    div.className = 'challenge-result';
+    div.innerHTML = '<b>挑战 · ' + CHALLENGES[state.challenge].name + '</b> · 得分 <b>' + sc.total + '</b> / 100<br><small>' + sc.parts.join(' · ') + '</small>';
+    host.parentNode.insertBefore(div, host.nextSibling);
+  }
+
+
   function renderEnding() {
     var seed = state.near.money;
     var actual = farLineActual();
@@ -6382,6 +6446,7 @@
       $('#lifeTag').textContent = path.tag;
       $('#lifeTitle').textContent = path.title;
       $('#lifeText').textContent = path.text;
+      renderChallengeResult();
       var laterEl = $('#lifeLater');
       if (laterEl) {
         laterEl.textContent = path.later || '';
