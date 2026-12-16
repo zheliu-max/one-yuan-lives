@@ -2137,3 +2137,13 @@ body.codex-open { overflow: hidden; }
 .month-bill{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(220,203,178,.14);font-size:12.5px;line-height:1.6;color:#b7a78f}
 .month-bill .bill-title{color:#e8d9bd;font-weight:600;margin-right:4px}
 .month-bill .bill-item b{color:#f2e6cf;font-weight:600}
+
+/* 分配器（M3a） */
+.alloc-panel{margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(220,203,178,.14)}
+.alloc-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px;color:#cfc2ad}
+.alloc-name{width:70px;flex:none}
+.alloc-row input[type=range]{flex:1;accent-color:#c9a86a}
+.alloc-val{width:62px;text-align:right;font-variant-numeric:tabular-nums;color:#f2e6cf}
+.alloc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#b7a78f}
+.alloc-foot .btn{padding:7px 12px;border-radius:10px;border:1px solid rgba(220,203,178,.3);background:transparent;color:#f2e6cf;cursor:pointer}
+.alloc-foot .btn[disabled]{opacity:.4;cursor:not-allowed}

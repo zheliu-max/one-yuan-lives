@@ -2272,6 +2272,31 @@
           '<span class="d-body"><b>' + d.label + '</b><small>' + d.note + '</small></span>';
         grid.appendChild(btn);
       });
+        // 分配器：5 个口袋滑块 + 合计 + 确认
+        var alloc = document.createElement('div');
+        alloc.className = 'alloc-panel';
+        alloc.id = 'allocPanel';
+        alloc.innerHTML = '<div class="alloc-rows">' + POCKETS.map(function (k) {
+          return '<label class="alloc-row"><span class="alloc-name">' + POCKET_ICONS[k] + ' ' + POCKET_NAMES[k] + '</span>' +
+            '<input type="range" min="0" max="' + Math.floor(free / 10) * 10 + '" step="10" value="0" data-pk="' + k + '" aria-label="分给' + POCKET_NAMES[k] + '多少">' +
+            '<span class="alloc-val" data-pv="' + k + '">0 元</span></label>';
+        }).join('') + '</div>' +
+          '<div class="alloc-foot"><span data-alloc-total>已分 0 元 / 共 ' + fmtMoney(free) + '</span>' +
+          '<span><button type="button" class="btn" id="allocOk" disabled>按这个分</button> ' +
+          '<button type="button" class="btn btn-ghost" id="allocClear">清零</button></span></div>';
+        grid.appendChild(alloc);
+        var __ok = alloc.querySelector('#allocOk');
+        var __totEl = alloc.querySelector('[data-alloc-total]');
+        function __syncAlloc() {
+          var total = 0;
+          POCKETS.forEach(function (k) { var el = alloc.querySelector('[data-pk="' + k + '"]'); var v = Number(el && el.value) || 0; total += v; var pv = alloc.querySelector('[data-pv="' + k + '"]'); if (pv) pv.textContent = fmtMoney(v); });
+          __totEl.textContent = '已分 ' + fmtMoney(total) + ' / 共 ' + fmtMoney(free);
+          __ok.disabled = total <= 0 || total > free;
+        }
+        alloc.addEventListener('input', function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-pk')) __syncAlloc(); });
+        alloc.querySelector('#allocClear').addEventListener('click', function () { POCKETS.forEach(function (k) { var el = alloc.querySelector('[data-pk="' + k + '"]'); if (el) el.value = 0; }); __syncAlloc(); });
+        __ok.addEventListener('click', function () { var plan = {}; POCKETS.forEach(function (k) { var el = alloc.querySelector('[data-pk="' + k + '"]'); plan[k] = Number(el && el.value) || 0; }); decidePlan(plan); });
+        __syncAlloc();
     }
 
     // 本月账本
@@ -5611,6 +5636,33 @@
   };
 
   /** 玩家点了某个分配选项：把钱放进对应口袋。 */
+  /** 玩家自己分配：plan 里各口袋金额之和 ≤ 当月可分配。 */
+  function decidePlan(plan) {
+    var month = state.slider;
+    var free = monthFreeMoney(month);
+    if (free <= 0) return;
+    var clean = {};
+    var total = 0;
+    POCKETS.forEach(function (k) {
+      var v = Math.max(0, Math.min(free, Math.round((plan && plan[k] || 0) / 10) * 10));
+      if (v > 0) { clean[k] = v; total += v; }
+    });
+    if (total > free) {
+      var scale = free / total;
+      total = 0;
+      POCKETS.forEach(function (k) {
+        if (clean[k]) { clean[k] = Math.floor(clean[k] * scale / 10) * 10; total += clean[k]; }
+      });
+    }
+    var d = state.near.decisions[month] || {};
+    d.plan = clean;
+    state.near.decisions[month] = d;
+    runNearTo(month);
+    renderNear();
+    maybeAdvance();
+  }
+
+
   function decidePocket(key) {
     var month = state.slider;
     var free = monthFreeMoney(month);
