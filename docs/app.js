@@ -1469,6 +1469,7 @@
   };
   n.favors = [];
   n.friendLog = [];
+  n.missed = [];
   n.recurring = [];
   n.joint = 0;
   n.installments = [];
@@ -4296,6 +4297,36 @@
   }
 
 
+  /** 限时窗口：只在窗口月出现，错过就记一笔。 */
+  function windowEventFor(m, parts) {
+    var n = state.near;
+    var year = yearIndex(m) + 1, mo = parts.month;
+    if (year === 2 && (mo === 9 || mo === 10) && !(n.flags && n.flags.w_exchange)) {
+      return {
+        key: 'win-exchange', tag: '限时', date: '9 月', major: true, scene: 'newterm',
+        title: '交换项目报名',
+        text: '学院群里发了通知：下学期交换名额，本周截止。成绩单够，就有机会。',
+        options: [
+          { key: 'apply', kind: 'invest', label: '填表报名', sub: '0 元 · 经历 +1', cost: 0, st: { exp: 1 }, flag: 'w_exchange', memory: '报了交换项目' },
+          { key: 'skip', kind: 'save', label: '再想想（过期不候）', sub: '0 元 · 记一次错过', cost: 0, flag: 'w_exchange', missed: '交换项目报名', memory: '错过了交换项目报名' }
+        ]
+      };
+    }
+    if (year === 3 && (mo === 4 || mo === 5) && !(n.flags && n.flags.w_intern)) {
+      return {
+        key: 'win-intern', tag: '限时', date: '4 月', major: true, scene: 'intern',
+        title: '实习提前批截止',
+        text: '招聘群里说，提前批这周关网。简历你还没改。',
+        options: [
+          { key: 'submit', kind: 'invest', label: '熬夜把简历改完', sub: '0 元 · 身体 −0.5 · 经历 +1', cost: 0, st: { body: -0.5, exp: 1 }, flag: 'w_intern', memory: '赶在截止前投了提前批' },
+          { key: 'skip', kind: 'save', label: '这批不投了', sub: '0 元 · 记一次错过', cost: 0, flag: 'w_intern', missed: '实习提前批', memory: '错过了实习提前批' }
+        ]
+      };
+    }
+    return null;
+  }
+
+
   function buildEvent(m) {
     state.near.buildingMonth = m;
     var parts = monthParts(m);
@@ -4324,6 +4355,8 @@
 
     // 宿舍剧情点：大事件让路，排在大事件之后
     if (high) return localizeFriendText(high);
+    var we = windowEventFor(m, parts);
+    if (we) return we;
     var bp = bigSpendEventFor(m, parts);
     if (bp) return bp;
     var fe = friendsEventFor(m, parts);
@@ -5413,6 +5446,7 @@
     if (opt.afterGrad) state.near.afterGrad = opt.afterGrad;
     if (opt.recurring) addRecurring(opt.recurring);
     if (opt.installment) addInstallment(opt.installment);
+    if (opt.missed) { (state.near.missed || (state.near.missed = [])).push({ y: y, m: mo, text: opt.missed }); }
     if (opt.crisis) {
       var __n = state.near;
       if (opt.crisis === 'family') {
@@ -7522,7 +7556,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed
     
         };
       },
