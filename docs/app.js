@@ -772,7 +772,7 @@
     host.className = 'pay-confirm';
     host.setAttribute('role', 'dialog');
     var d = state.near.debt || { family: 0, friend: 0, online: 0 };
-    function room(k) { return k === 'friend' ? Math.max(0, Math.min(DEBT_LIMIT.friend, maxFriendTrust() * 500) - (d[k] || 0)) : Math.max(0, DEBT_LIMIT[k] - (d[k] || 0)); }
+    function room(k) { return k === 'friend' ? Math.max(0, Math.min(debtLimitFor('friend'), maxFriendTrust() * 500) - (d[k] || 0)) : Math.max(0, debtLimitFor(k) - (d[k] || 0)); }
     host.innerHTML = '<div class="pay-confirm-panel">' +
       '<p class="pay-confirm-kicker">钱不够了</p>' +
       '<p class="pay-confirm-text">还差 <b>' + fmtMoney(plan.short) + '</b>，只能借。</p>' +
@@ -1339,6 +1339,13 @@
     n.cash += allowance;
     // 基础支出
     spendCash(monthlyBase(monthIndex));   // 固定支出也走统一扣款：不够就借钱，不出现负现金
+    // 挑战规则：逆袭模式每月强制存 100
+    if (state.challenge === 'poor' && state.near.cash >= 100) {
+      state.near.cash -= 100;
+      state.near.money = (state.near.money || 0) + 100;
+      var __p0 = monthParts(monthIndex);
+      state.near.events.push({ t: '挑战规则 · 强制存 100', y: __p0.year, m: __p0.month, amt: -100, note: '自动进钱袋', special: 'challenge-save' });
+    }
     // 持续承诺：每月固定扣款 / 共同储蓄
     (function () {
       var n2 = state.near;
@@ -1623,7 +1630,7 @@
     var habitCut = state.amount * 30;
     var spent = eventCostFor(monthIndex, state.near.decisions[monthIndex]) + accidentCostFor(monthIndex);
     var __rc = recurringTotal() + installmentMonthly();
-    return Math.max(0, allowance + extra - base - habitCut - spent - __rc);
+    return Math.max(0, allowance + extra - base - habitCut - spent - __rc - (state.challenge === 'poor' ? 100 : 0));
   }
 
   function nearPocketTotal() {
@@ -2002,9 +2009,9 @@
   }
 
   var CHALLENGES = {
-    survive: { name: '1200 生存', budget: 1200, desc: '生活费 1200，几乎月光；借钱会逾期。目标：撑到毕业，尽量不欠债。' },
-    balance: { name: '2500 平衡', budget: 2500, desc: '生活费 2500，学会平衡花与存。目标：存下一笔，学业别掉。' },
-    poor: { name: '1500 逆袭', budget: 1500, desc: '生活费 1500，起步普通。目标：用几年把差距追回来。' }
+    survive: { name: '1200 生存', budget: 1200, desc: '规则：不能借钱（额度 0）；生活费 1200，几乎月光。目标：撑到毕业。' },
+    balance: { name: '2500 平衡', budget: 2500, desc: '规则：借款额度减半；生活费 2500。目标：存下一笔，学业别掉。' },
+    poor: { name: '1500 逆袭', budget: 1500, desc: '规则：每月强制存 100 进钱袋；生活费 1500。目标：用几年把差距追回来。' }
   };
 
   var POCKET_NAMES = { money: '钱', skill: '能力', memory: '经历', relation: '关系', freedom: '选择权' };
@@ -4658,6 +4665,11 @@
 
   /* ================= 负债：借钱、利息、还款 ================= */
   var DEBT_LIMIT = { family: 3600, friend: 2000, online: 1000 };
+  function debtLimitFor(k) {
+    if (state.challenge === 'survive') return 0;
+    if (state.challenge === 'balance') return Math.round((DEBT_LIMIT[k] || 0) / 2);
+    return DEBT_LIMIT[k] || 0;
+  }
   function maxFriendTrust() {
     var fr = (state.near && state.near.friends) || {};
     var mx = 0;
@@ -4680,7 +4692,7 @@
     var __order = __pref ? [__pref].concat(['family', 'friend', 'online'].filter(function (x) { return x !== __pref; })) : ['family', 'friend', 'online'];
     __order.forEach(function (k) {
       if (left <= 0) return;
-      var room = k === 'friend' ? Math.max(0, Math.min(DEBT_LIMIT.friend, maxFriendTrust() * 500) - (n.debt[k] || 0)) : Math.max(0, DEBT_LIMIT[k] - (n.debt[k] || 0));
+      var room = k === 'friend' ? Math.max(0, Math.min(debtLimitFor('friend'), maxFriendTrust() * 500) - (n.debt[k] || 0)) : Math.max(0, debtLimitFor(k) - (n.debt[k] || 0));
       var take = Math.min(room, left);
       n.debt[k] = (n.debt[k] || 0) + take;
       left -= take;
@@ -7072,7 +7084,7 @@
     progress.games = (progress.games || 0) + 1;
     saveProgress();
     state.grade = null; state.school = null; state.major = null; state.birthday = null; state.profile = null;
-    state.budget = 1800; state.amount = 15; state.habit = 5;
+    state.budget = 1800; state.amount = 15; state.habit = 5; state.challenge = null;
     state.pace = 'monthly'; state.timelineMode = 'near'; state.slider = 0;
     state.rate = 0.08; state.inflation = false;
     state.near = { money: 0, skill: 0, memory: 0, relation: 0, freedom: 0, cash: 0, events: [], decisions: {}, plans: {}, eventCache: {}, relations: {}, flags: {}, stats: { study: 3, social: 3, exp: 3, body: 5 }, statsAtMonth: [], memories: [], romance: null, romanceLog: [], gearSet: {}, baseline: null, monthLog: [], done84: false };
