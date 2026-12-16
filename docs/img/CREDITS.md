@@ -36,3 +36,11 @@
 | `library-c.jpg` | Student Studying in ACES Library (11056201595) | University of Illinois Library | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Student_Studying_in_ACES_Library_(11056201595).jpg |
 | `qixia-b.jpg` | View up into the crown of a Sugar Maple and a Norway Maple along a walking path | Famartin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2018-11-16_15_15_58_View_up_into_the_crown_of_a_Sugar_Maple_and_a_Norway_Maple_along_a_walking_path_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg |
 | `couple-b.jpg` | Plakias Crete (1295644162) | Wolfgang Staudt | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Plakias_Crete_(1295644162).jpg |
+
+| `station-b.jpg` | Los Angeles train station platform at sunset (Pexels 29585914) | Edwin Flores | Pexels License | https://www.pexels.com/photo/los-angeles-train-station-platform-at-sunset-29585914/ |
+| `station-c.jpg` | Tunnel above a train station (Pexels 27094483) | Fabio Akamine | Pexels License | https://www.pexels.com/photo/tunnel-above-a-train-station-27094483/ |
+| `office-b.jpg` | Sunlit modern workspace with plants and tech (Pexels 31726547) | AEN Studio | Pexels License | https://www.pexels.com/photo/sunlit-modern-workspace-with-plants-and-tech-31726547/ |
+| `office-c.jpg` | Modern office atrium with greenery (Pexels 35566906) | Tatianaa Co | Pexels License | https://www.pexels.com/photo/modern-office-atrium-with-greenery-35566906/ |
+| `concert-b.jpg` | Excited crowd enjoying live concert (Pexels 34612412) | Caleb Oquendo | Pexels License | https://www.pexels.com/photo/excited-crowd-enjoying-live-concert-34612412/ |
+| `concert-c.jpg` | Large crowd at nighttime concert event (Pexels 36027794) | Fausto Ferreira | Pexels License | https://www.pexels.com/photo/large-crowd-at-nighttime-concert-event-36027794/ |
+| `parcels-b.jpg` | Stack of empty cardboard boxes prepared for relocation (Pexels 7203699) | SHVETS production | Pexels License | https://www.pexels.com/photo/stack-of-empty-cardboard-boxes-prepared-for-relocation-from-home-7203699/ |

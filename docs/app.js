@@ -1107,7 +1107,11 @@
     dorm: ['dorm', 'dorm-b'],
     library: ['library', 'library-b', 'library-c'],
     qixia: ['qixia', 'qixia-b'],
-    couple: ['couple', 'couple-b']
+    couple: ['couple', 'couple-b'],
+    station: ['station', 'station-b', 'station-c'],
+    office: ['office', 'office-b', 'office-c'],
+    concert: ['concert', 'concert-b', 'concert-c'],
+    parcels: ['parcels', 'parcels-b']
   };
 
   var EVENT_PHOTO = {
@@ -1197,7 +1201,14 @@
     fireworks: { a: 'Chris Phutully from Australia', l: 'CC BY 2.0' },
     dorm: { a: 'Gary Todd from Xinzheng, China', l: 'CC0' },
     couple: { a: 'Krzysztof Popławski', l: 'CC BY-SA 4.0' },
-    phone: { a: 'MerveillePédia', l: 'CC BY-SA 3.0' }
+    phone: { a: 'MerveillePédia', l: 'CC BY-SA 3.0' },
+    'station-b': { a: 'Edwin Flores', l: 'Pexels License' },
+    'station-c': { a: 'Fabio Akamine', l: 'Pexels License' },
+    'office-b': { a: 'AEN Studio', l: 'Pexels License' },
+    'office-c': { a: 'Tatianaa Co', l: 'Pexels License' },
+    'concert-b': { a: 'Caleb Oquendo', l: 'Pexels License' },
+    'concert-c': { a: 'Fausto Ferreira', l: 'Pexels License' },
+    'parcels-b': { a: 'SHVETS production', l: 'Pexels License' }
   };
 
   /** 取这个事件该显示的照片（含署名信息）；没有就返回 null，回落到线稿母题。 */
@@ -1214,6 +1225,16 @@
     if (!raw) return null;
     var pool = PHOTO_FAMILY[raw] || (Object.prototype.toString.call(raw) === '[object Array]' ? raw : [raw]);
     if (!pool.length) return null;
+    // 按状态选图：身体差 → 偏 -c（夜/沉）；社交高 → 偏 -b（热闹）
+    var st = (state.near && state.near.stats) || {};
+    var prefer = null;
+    if ((st.body || 5) <= 3) prefer = '-c';
+    else if ((st.social || 0) >= 7) prefer = '-b';
+    if (prefer) {
+      var want = null;
+      for (var i = 0; i < pool.length; i++) { if (pool[i].slice(-2) === prefer) { want = pool[i]; break; } }
+      if (want) return want;
+    }
     var h = photoHash((seed || family) + ':' + state.slider);
     return pool[h % pool.length];
   }
