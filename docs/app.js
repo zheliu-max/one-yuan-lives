@@ -161,6 +161,7 @@
   base += 150;   // 打印、快递、水电、日用品补充
   base += lifestyleExtraFor(state.budget);   // 生活标准（外卖/聚餐/打车/会员）
   var __plan = yearIndex(monthIndex) >= 4 ? afterGradPlan() : null;
+  if (state.near.flags && state.near.flags.cutMonth === monthIndex) base = Math.round(base * 0.85);   // 危机后砍开支
   if (__plan) {
     if (__plan.rent) base += __plan.rent;
     if (__plan.transit) base += __plan.transit;
@@ -1320,6 +1321,7 @@
   function addRecurring(def) {
     var n = state.near;
     if (!n.recurring) n.recurring = [];
+  n.overspend = 0;
     for (var i = 0; i < n.recurring.length; i++) if (n.recurring[i].key === def.key) return;
     n.recurring.push(def);
   }
@@ -1438,6 +1440,15 @@
    * 重放到第 monthIndex 个月：玩家在 state.near.decisions 里的选择会被应用，
    * 没有记录决策的月份按"默认分配"（全部存起来）处理。
    */
+  /** 本月账本结余：收入 − 固定 − 承诺 − 分期 − 事件 − 意外（挑战强制储蓄再扣）。 */
+  function monthBalance(m) {
+    var inc = monthlyAllowance(m) + monthGain(m);
+    var out = monthlyBase(m) + recurringTotal() + installmentMonthly() + eventCostFor(m, state.near.decisions[m] || {}) + accidentCostFor(m);
+    if (state.challenge === 'poor') out += 100;
+    return inc - out;
+  }
+
+
   function runNearTo(monthIndex) {
     var n = state.near;
     n.cash = 0; n.money = 0; n.skill = 0; n.memory = 0; n.relation = 0; n.freedom = 0;
@@ -1510,6 +1521,8 @@
         if (acc) applyAccidentChoice(m, acc, d.accidentChoice);
       }
       if (d && d.plan) applyPlan(m, d.plan);
+      // 超支连续月份统计
+      state.near.overspend = monthBalance(m) < 0 ? (state.near.overspend || 0) + 1 : 0;
       updateCounters(m, d);
     settleDebt();
     // 朋友关系衰减：2 个月没联系掉亲近，4 个月掉信任（各掉一次）
@@ -4264,6 +4277,25 @@
   }
 
 
+  /** 超支危机：连续 2 个月结余为负时触发（每月只一次）。 */
+  function crisisEventFor(m, parts) {
+    var n = state.near;
+    if ((n.overspend || 0) < 2) return null;
+    if (n.flags && n.flags.crisisAt === m) return null;
+    return {
+      key: 'crisis', tag: '超支', date: parts.month + ' 月', major: true, scene: 'newterm',
+      title: '这个月撑不住了',
+      text: '连续两个月，花得比进的多。手机里躺着待还的账单。',
+      options: [
+        { key: 'family', kind: 'relate', label: '跟家里坦白', sub: '负债减半', cost: 0, crisis: 'family', memory: '跟家里坦白了欠款' },
+        { key: 'part', kind: 'invest', label: '去找兼职', sub: '0 元 · 身体 −1 · 现金 +800', cost: 0, st: { body: -1 }, gain: 800, crisis: 'part', memory: '开始兼职补窟窿' },
+        { key: 'cut', kind: 'save', label: '砍掉非必要开支', sub: '下月固定支出 −15%', cost: 0, crisis: 'cut', memory: '决定缩紧开支' },
+        { key: 'drag', kind: 'save', label: '先拖着', sub: '0 元', cost: 0, crisis: 'drag', memory: '超支的事先拖着' }
+      ]
+    };
+  }
+
+
   function buildEvent(m) {
     state.near.buildingMonth = m;
     var parts = monthParts(m);
@@ -4279,6 +4311,8 @@
     // 余波之后：状态刚跨过门槛的那个月，演专属剧情
     var th = thresholdEventFor(m, parts);
     if (th) return th;
+    var __cr = crisisEventFor(m, parts);
+    if (__cr) return __cr;
 
     var rme = romanceEventFor(m, parts, stats, rnd);
     if (rme) return rme;
@@ -5376,6 +5410,17 @@
     if (opt.afterGrad) state.near.afterGrad = opt.afterGrad;
     if (opt.recurring) addRecurring(opt.recurring);
     if (opt.installment) addInstallment(opt.installment);
+    if (opt.crisis) {
+      var __n = state.near;
+      if (opt.crisis === 'family') {
+        var __dd = __n.debt || {};
+        var __cut = Math.round(debtTotal() / 2);
+        ['online', 'friend', 'family'].forEach(function (k) { var t = Math.min(__dd[k] || 0, __cut); __dd[k] = (__dd[k] || 0) - t; __cut -= t; });
+      }
+      if (opt.crisis === 'cut') { __n.flags.cutMonth = monthIndex + 1; }
+      __n.flags.crisisAt = monthIndex;
+      __n.overspend = 0;
+    }
     if (opt.friend) { var __fr0 = state.near.friends && state.near.friends[opt.friend.id]; if (__fr0) { __fr0.closeness = Math.max(0, Math.min(10, (__fr0.closeness || 0) + (opt.friend.closeness || 0))); __fr0.trust = Math.max(0, Math.min(10, (__fr0.trust || 0) + (opt.friend.trust || 0))); __fr0.lastAt = monthIndex; } }
     if (__fr0) (state.near.friendLog || (state.near.friendLog = [])).push({ y: y, m: mo, text: __fr0.name + '：' + (opt.memory || '') });
     if (opt.favor) { (state.near.favors || (state.near.favors = [])).push({ from: opt.favor.from, text: opt.favor.text, owed: true, at: monthIndex }); }
