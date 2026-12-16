@@ -7416,7 +7416,7 @@
         amount: state.amount, habit: state.habit, birthday: state.birthday, gender: state.gender,
         profile: state.profile, challenge: state.challenge, pace: state.pace
       },
-      d: state.near.decisions || {},
+      d: (function () { var o = {}; Object.keys(state.near.decisions || {}).forEach(function (k) { var v = state.near.decisions[k]; if (v && Object.keys(v).length) o[k] = v; }); return o; })(),
       p: state.near.plans || {}
     };
     return b64urlEncode(JSON.stringify(payload));
