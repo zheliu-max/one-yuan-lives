@@ -4281,7 +4281,7 @@
   function crisisEventFor(m, parts) {
     var n = state.near;
     if ((n.overspend || 0) < 2) return null;
-    if (n.flags && n.flags.crisisAt === m) return null;
+    if (n.flags && typeof n.flags.crisisAt === 'number' && (m - n.flags.crisisAt) < 4) return null;   // 冷却 4 个月
     return {
       key: 'crisis', tag: '超支', date: parts.month + ' 月', major: true, scene: 'newterm',
       title: '这个月撑不住了',
@@ -5261,7 +5261,10 @@
       n[k] = Math.max(0, n[k] - plan.pockets[k]);
     });
     if (plan.freedom > 0) n.freedom = Math.max(0, n.freedom - plan.freedom);
-    if (plan.short > 0) n.cash -= plan.short;
+    if (plan.short > 0) {
+      var __got = borrowMoney(plan.short);
+      if (__got < plan.short) n.cash = Math.max(0, n.cash - (plan.short - __got));
+    }
     n.lastPay = plan;
     return plan;
   }
