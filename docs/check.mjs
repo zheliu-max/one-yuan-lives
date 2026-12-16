@@ -295,10 +295,21 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('成就墙 + 图鉴面板', html.includes('id="codex"') && html.includes('id="codexBody"'))
   check('封面与结局都有入口', html.includes('id="codexBtn"') && html.includes('id="endingCodexBtn"'))
   check('进度存 localStorage', js.includes('oyl.progress.v1') && js.includes('function saveProgress'))
-  check('结局图鉴 ≥ 16 条', (achFile.match(/id: '[^']+', name: '[^']+', hint:/g) || []).length >= 16)
+  check('结局图鉴 = 17 条', (achFile.match(/id: '[^']+', name: '[^']+', hint:/g) || []).length === 17)
   check('成就判定有上下文', js.includes('function achContext') && js.includes('function checkAchievements'))
   check('每局计数器', js.includes('function updateCounters'))
   check('结局写入图鉴', js.includes('unlockEnding(__path.id)'))
+  // v95：独立测试报告（程序测试报告 v94）修复回归
+  check('分享/直达终点统一为 83 月', js.includes('runNearTo(NEAR_MONTHS - 1);') && !js.includes('runNearTo(NEAR_MONTHS);'))
+  check('一次性事件截止月兜底', js.includes('function deadlineEventFor') && js.includes('m === 47 && !n.afterGrad') && js.includes('m === 34 && !f.bigCam'))
+  check('借源进入回放决策 + auto 自动借', js.includes('d.borrow = extra.borrow') && js.includes("autoBorrow: 'family'") && js.includes('if (__autoBorrow)'))
+  check('自动储蓄封顶并进账单', js.includes('invest = Math.min(invest, Math.max(0, n.cash))') && js.includes('每天省下（自动）') && js.includes('lastAutoSave'))
+  check('还款/共同储蓄口径', js.includes('var pay = Math.min(avail, total);') && js.includes('rc.amount * 2') && js.includes('拿回你的一半'))
+  check('挑战评分不依赖历史成就', !js.includes('var achN = 0') && js.includes("parts.push('结局 ' + endingPts)"))
+  check('人情成就不再要求 3 次', achFile.includes("name: '有来有往'") && achFile.includes('还清一次人情'))
+  check('事件与文案细节修复', js.includes("ev.key === 'love-family') loveLog(monthIndex, ev.title") && js.includes('小白问：过年去谁家') && js.includes('return s.study > 3;'))
+  check('借弹窗可访问性/零额度出口', js.includes('aria-modal') && js.includes('本局不能借钱') && js.includes("e.key === 'Escape'"))
+  check('回放重置 overspend', (js.match(/n\.overspend = 0;/g) || []).length >= 2)
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）

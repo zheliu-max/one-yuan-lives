@@ -283,7 +283,7 @@
       if (n.romance) {
         loveLog(monthIndex, eff.reason || ('你和' + n.romance.name + '分开了'), 'end');
         stopLoveRecurring();
-        if (state.near.joint > 0) { var __half = Math.floor(state.near.joint / 2); state.near.money = (state.near.money || 0) + __half; state.near.cash += __half; state.near.joint = 0; }
+        if (state.near.joint > 0) { var __mine = Math.floor(state.near.joint / 2); state.near.money = (state.near.money || 0) + Math.floor(__mine / 2); state.near.cash += __mine - Math.floor(__mine / 2); state.near.joint = 0; }   // 共同账户：拿回你的一半
         n.lastEx = { name: n.romance.name, charId: n.romance.charId || null, gender: n.romance.gender || 'none', endedAt: monthIndex };
         n.romance = Object.assign({}, n.romance, {
           stage: 'ended', love: 0,
@@ -787,27 +787,48 @@
   /** 通用确认：复用应急金那块面板。 */
   /** 借钱来源选择：家里 / 朋友 / 网贷 / 算了。 */
   function askBorrow(plan, onPick) {
+    var old = document.querySelector('.pay-confirm');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
     var host = document.createElement('div');
     host.className = 'pay-confirm';
     host.setAttribute('role', 'dialog');
+    host.setAttribute('aria-modal', 'true');
+    host.setAttribute('aria-label', '钱不够了，选择借钱来源');
     var d = state.near.debt || { family: 0, friend: 0, online: 0 };
     function room(k) { return k === 'friend' ? Math.max(0, Math.min(debtLimitFor('friend'), maxFriendTrust() * 500) - (d[k] || 0)) : Math.max(0, debtLimitFor(k) - (d[k] || 0)); }
-    host.innerHTML = '<div class="pay-confirm-panel">' +
-      '<p class="pay-confirm-kicker">钱不够了</p>' +
-      '<p class="pay-confirm-text">还差 <b>' + fmtMoney(plan.short) + '</b>，只能借。</p>' +
-      '<p class="pay-confirm-note">网贷每月 2% 利息；借家里的不用利息，但会被记住。</p>' +
-      '<div class="pay-confirm-actions" style="flex-wrap:wrap">' +
-      '<button class="btn" data-b="family">找家里（可借 ' + fmtMoney(room('family')) + '）</button>' +
-      '<button class="btn" data-b="friend">找朋友（可借 ' + fmtMoney(room('friend')) + '）</button>' +
-      '<button class="btn btn-ghost" data-b="online">网贷（可借 ' + fmtMoney(room('online')) + '）</button>' +
-      '<button class="btn btn-ghost" data-b="cancel">算了，不买了</button>' +
-      '</div></div>';
+    var rF = room('family'), rFr = room('friend'), rO = room('online');
+    var canBorrow = (rF + rFr + rO) > 0;
+    var html;
+    if (!canBorrow) {
+      var ruleText = (state.challenge === 'survive') ? '这是「1200 生存」挑战：本局不能借钱。' : '能借的地方都借满了，这次买不起。';
+      html = '<div class="pay-confirm-panel">' +
+        '<p class="pay-confirm-kicker">钱不够了</p>' +
+        '<p class="pay-confirm-text">还差 <b>' + fmtMoney(plan.short) + '</b>。</p>' +
+        '<p class="pay-confirm-note">' + ruleText + '</p>' +
+        '<div class="pay-confirm-actions"><button class="btn" data-b="cancel">买不起，这次就算了</button></div></div>';
+    } else {
+      html = '<div class="pay-confirm-panel">' +
+        '<p class="pay-confirm-kicker">钱不够了</p>' +
+        '<p class="pay-confirm-text">还差 <b>' + fmtMoney(plan.short) + '</b>，只能借。</p>' +
+        '<p class="pay-confirm-note">网贷每月 2% 利息；借家里的不用利息，但会被记住。</p>' +
+        '<div class="pay-confirm-actions" style="flex-wrap:wrap">' +
+        '<button class="btn" data-b="family">找家里（可借 ' + fmtMoney(rF) + '）</button>' +
+        '<button class="btn" data-b="friend">找朋友（可借 ' + fmtMoney(rFr) + '）</button>' +
+        '<button class="btn btn-ghost" data-b="online">网贷（可借 ' + fmtMoney(rO) + '）</button>' +
+        '<button class="btn btn-ghost" data-b="cancel">算了，不买了</button>' +
+        '</div></div>';
+    }
+    host.innerHTML = html;
     document.body.appendChild(host);
-    function done(v) { if (host.parentNode) host.parentNode.removeChild(host); onPick(v); }
+    function done(v) { document.removeEventListener('keydown', onKey); if (host.parentNode) host.parentNode.removeChild(host); onPick(v); }
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); done('cancel'); } }
     host.addEventListener('click', function (e) {
       var b = e.target.closest('[data-b]');
       if (b) done(b.getAttribute('data-b'));
     });
+    document.addEventListener('keydown', onKey);
+    var fb = host.querySelector('[data-b="cancel"]') || host.querySelector('button');
+    if (fb) fb.focus();
   }
 
 
@@ -1379,6 +1400,8 @@
   
   function advanceNearMonth(monthIndex, rnd) {
     var n = state.near;
+    n.lastAutoSave = 0;
+    n.lastChallengeSave = 0;
     // 生活费流入
     var allowance = monthlyAllowance(monthIndex);
     n.cash += allowance;
@@ -1390,6 +1413,7 @@
       state.near.money = (state.near.money || 0) + 100;
       var __p0 = monthParts(monthIndex);
       state.near.events.push({ t: '挑战规则 · 强制存 100', y: __p0.year, m: __p0.month, amt: -100, note: '自动进钱袋', special: 'challenge-save' });
+      state.near.lastChallengeSave = 100;
     }
     // 持续承诺：每月固定扣款 / 共同储蓄
     (function () {
@@ -1398,7 +1422,7 @@
       if (rc.key === 'love-distance') n2.loveSpent = (n2.loveSpent || 0) + rc.amount;
         if (rc.kind === 'joint') {
           if (n2.cash >= rc.amount) { n2.cash -= rc.amount; } else { spendCash(rc.amount); }
-          n2.joint = (n2.joint || 0) + rc.amount;
+          n2.joint = (n2.joint || 0) + rc.amount * 2;   // 共同账户：你 500 + TA 500
         } else {
           spendCash(rc.amount);
         }
@@ -1426,6 +1450,8 @@
     var daily = state.amount;
     var invest = daily * 30; // 每月约省 amount×30
     if (!habitActive(monthIndex)) invest = Math.round(invest * 0.5); // 人性税
+    invest = Math.min(invest, Math.max(0, n.cash));   // 现金不足时封顶：自动储蓄不再透支
+    n.lastAutoSave = invest;
     if (invest > 0) {
       n.money += invest;
       n.cash -= invest;
@@ -1486,9 +1512,10 @@
    */
   /** 本月账本结余：收入 − 固定 − 承诺 − 分期 − 事件 − 意外（挑战强制储蓄再扣）。 */
   function monthBalance(m) {
+    var n = state.near;
     var inc = monthlyAllowance(m) + monthGain(m);
-    var out = monthlyBase(m) + recurringTotal() + installmentMonthly() + eventCostFor(m, state.near.decisions[m] || {}) + accidentCostFor(m);
-    if (state.challenge === 'poor') out += 100;
+    var out = monthlyBase(m) + recurringTotal() + installmentMonthly() + eventCostFor(m, n.decisions[m] || {}) + accidentCostFor(m)
+      + (n.lastAutoSave || 0) + (n.lastChallengeSave || 0);
     return inc - out;
   }
 
@@ -1515,6 +1542,9 @@
   n.friendLog = [];
   n.missed = [];
   n.loveSpent = 0;
+  n.overspend = 0;
+  n.lastAutoSave = 0;
+  n.lastChallengeSave = 0;
   n.recurring = [];
   n.joint = 0;
   n.installments = [];
@@ -1796,8 +1826,8 @@
   // 结算前确保近期账本已跑满（深链直达 ending/report 时也能拿到真实数字）
   function ensureLedger() {
     if (!state.near.done84) {
-      runNearTo(NEAR_MONTHS);
-      state.slider = NEAR_MONTHS;
+      runNearTo(NEAR_MONTHS - 1);
+      state.slider = NEAR_MONTHS - 1;
     }
   }
 
@@ -2104,17 +2134,21 @@
     var rc = recurringTotal();
     var ins = installmentMonthly();
     var one = eventCostFor(m, n.decisions[m]) + accidentCostFor(m);
-    var bal = inc - fixed - rc - ins - one;
+    var autoSave = n.lastAutoSave || 0;
+    var cSave = n.lastChallengeSave || 0;
+    var bal = inc - fixed - rc - ins - one - autoSave - cSave;
     var debt = debtTotal();
     var rows = [
       ['收入', fmtMoney(inc)],
       ['固定支出', '−' + fmtMoney(fixed)],
       ['持续承诺', '−' + fmtMoney(rc)],
       ['分期', '−' + fmtMoney(ins)],
-      ['本月事件', '−' + fmtMoney(one)],
-      ['本月结余', (bal >= 0 ? '+' : '') + fmtMoney(bal)],
-      ['负债', fmtMoney(debt)]
+      ['本月事件', '−' + fmtMoney(one)]
     ];
+    if (autoSave > 0) rows.push(['每天省下（自动）', '−' + fmtMoney(autoSave)]);
+    if (cSave > 0) rows.push(['强制储蓄（挑战）', '−' + fmtMoney(cSave)]);
+    rows.push(['本月结余', (bal >= 0 ? '+' : '') + fmtMoney(bal)]);
+    rows.push(['负债', fmtMoney(debt)]);
     box.innerHTML = '<span class="bill-title">本月账单</span>' + rows.map(function (r) {
       return '<span class="bill-item">' + r[0] + ' <b>' + r[1] + '</b></span>';
     }).join('');
@@ -2750,7 +2784,7 @@
     },
     {
       months: [6, 1], priority: 2,
-      when: function (s) { return s.study > 3 && s.study < 7; },
+      when: function (s) { return s.study > 3; },
       build: function (parts) {
         return {
           key: 'final', tag: '期末', date: parts.month + ' 月下旬', major: false, scene: 'final',
@@ -4028,7 +4062,7 @@
             ['「去吧，我等你。」', '0 元 · 好感 +2', 0, 2, 0, '支持TA去gap一年'],
             ['一起算一遍钱', '0 元 · 好感 +1', 0, 1, 0, '和TA一起算gap的账'],
             ['「太不稳了。」', '0 元 · 好感 −2', 0, -1, 1, '劝TA别gap'] ] },
-          xb: { t: '过年去谁家', x: '小白问：「过年……你回哪边？」小白的爸妈在外地打工，一年就见这一回。', o: [
+          xb: { t: '小白问：过年去谁家', x: '小白问：「过年……你回哪边？」小白的爸妈在外地打工，一年就见这一回。', o: [
             ['去小白家', '300 元 · 好感 +2', 300, 2, 0, '过年去了小白家'],
             ['各回各家', '0 元 · 好感 0', 0, 0, 0, '过年各回各家'],
             ['让 TA 来你家', '0 元 · 好感 +1', 0, 1, 0, '让TA来自己家过年'] ] },
@@ -4209,10 +4243,10 @@
   function afterGradEventFor(m, parts) {
     var n = state.near;
     if (yearIndex(m) + 1 !== 4) return null;
-    if (parts.month !== 7) return null;
+    if (parts.month !== 7 && parts.month !== 8) return null;
     if (n.afterGrad) return null;
     return {
-      key: 'after-grad', tag: '毕业去向', date: '7 月', major: true, scene: 'graduation',
+      key: 'after-grad', tag: '毕业去向', date: parts.month + ' 月', major: true, scene: 'graduation',
       title: '毕业去向',
       text: '毕业证拿到了。接下来去哪，得自己定。',
       options: [
@@ -4259,7 +4293,7 @@
       };
     }
     // 相机：大三 4/5/10/11 月
-    if (yr === 3 && [4, 5, 10, 11].indexOf(mo) >= 0 && !f.bigCam) {
+    if (yr === 3 && [4, 5, 7, 10, 11].indexOf(mo) >= 0 && !f.bigCam) {
       return {
         key: 'big-camera', tag: '大额消费', date: mo + ' 月', major: true, scene: 'qingming',
         title: '想买台相机',
@@ -4374,6 +4408,20 @@
   }
 
 
+  /** 一次性关键事件的兜底：到最后一个窗口月仍未出现，就强制安排（在余波之后、余波/门槛/危机之前）。 */
+  function deadlineEventFor(m, parts) {
+    var n = state.near;
+    var f = n.flags || {};
+    var ev = null;
+    if (m === 13 && !f.w_exchange) { ev = windowEventFor(m, parts); if (ev) return ev; }      // 交换：大二 9/10 月，最后 10 月
+    if (m === 20 && !f.bigPhone) { ev = bigSpendEventFor(m, parts); if (ev && ev.key === 'big-phone') return ev; }  // 手机：大二 4/5/9/10 月，最后 5 月
+    if (m === 30 && !f.bigPc) { ev = bigSpendEventFor(m, parts); if (ev && ev.key === 'big-pc') return ev; }        // 电脑：大三 3 月
+    if (m === 32 && !f.w_intern) { ev = windowEventFor(m, parts); if (ev) return ev; }          // 实习：大三 4/5 月，最后 5 月
+    if (m === 34 && !f.bigCam) { ev = bigSpendEventFor(m, parts); if (ev && ev.key === 'big-camera') return ev; }   // 相机：大三 4/5/7/10/11 月，最后 7 月
+    if (m === 47 && !n.afterGrad) { ev = afterGradEventFor(m, parts); if (ev) return ev; }      // 毕业去向：大四 7/8 月，最后 8 月
+    return null;
+  }
+
   function buildEvent(m) {
     state.near.buildingMonth = m;
     var parts = monthParts(m);
@@ -4385,6 +4433,8 @@
     // 1. 余波最高优先
     var fu = followupFor(m);
     if (fu) return fu;
+    var dl = deadlineEventFor(m, parts);
+    if (dl) return dl;
 
     // 余波之后：状态刚跨过门槛的那个月，演专属剧情
     var th = thresholdEventFor(m, parts);
@@ -4831,7 +4881,7 @@
     if (total <= 0) return;
     var avail = Math.max(0, n.cash - 200);   // 留 200 生活费
     if (avail > 0) {
-      var pay = Math.min(avail, Math.max(200, Math.round(total * 0.15)));
+      var pay = Math.min(avail, total);   // 留 200 生活费，余钱按 网贷→朋友→家里 顺序还
       var left = pay;
       ['online', 'friend', 'family'].forEach(function (k) {
         if (left <= 0) return;
@@ -5536,7 +5586,7 @@
     if (opt.slowId) state.near.slowId = opt.slowId;
     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
     if (ev.key === 'love-story') loveLog(monthIndex, 'TA：' + (ev.title || '一件事'), 'note');
-    if (__RM[ev.key]) loveLog(monthIndex, __RM[ev.key], 'note');
+    if (ev.key === 'love-family') loveLog(monthIndex, ev.title || '一件家里的事', 'note'); else if (__RM[ev.key]) loveLog(monthIndex, __RM[ev.key], 'note');
     if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
     if (opt.memory && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st || opt.focus)) {
       n.memories.push({ text: opt.memory, y: y, m: mo });
@@ -5870,24 +5920,31 @@
     var month = state.slider;
     var ev = eventFor(month);
     if (!ev) return;
+    var __autoBorrow = extra && extra.autoBorrow;
     if (!(extra && extra.borrow)) {
       var __opt0 = (ev.options || []).filter(function (o) { return o.key === key; })[0];
       var __cost0 = eventCostFor(month, { eventChoice: key, companion: extra && extra.companion, basePrice: extra && extra.basePrice });
       if (!__cost0 && __opt0 && __opt0.cost) __cost0 = __opt0.cost;
       if (__cost0 > 0) {
         var __plan0 = planSpend(__cost0, __opt0 ? __opt0.pocket : null);
-        if (__plan0.short > 0) {   // askBorrow UI 暂缺：交给 spendCash 自动借
-          askBorrow(__plan0, function (src) {
-            if (src === 'cancel') return;
-            decideEvent(key, { companion: extra && extra.companion, basePrice: extra && extra.basePrice, borrow: src });
-          });
-          return;
+        if (__plan0.short > 0) {
+          if (__autoBorrow) {
+            extra = { companion: extra && extra.companion, basePrice: extra && extra.basePrice, borrow: __autoBorrow };
+          } else {
+            askBorrow(__plan0, function (src) {
+              if (src === 'cancel') return;
+              decideEvent(key, { companion: extra && extra.companion, basePrice: extra && extra.basePrice, borrow: src });
+            });
+            return;
+          }
         }
       }
     }
+
     var __before = moneySnapshot();
     var d = state.near.decisions[month] || {};
     d.eventChoice = key;
+    if (extra && extra.borrow) d.borrow = extra.borrow; else if (d.borrow) delete d.borrow;
     if (extra && extra.companion) d.companion = extra.companion;
     if (extra && extra.basePrice) d.basePrice = extra.basePrice;
     state.near.decisions[month] = d;
@@ -6536,30 +6593,25 @@
     var eid = 'normal';
     try { eid = lifePathBase().id || 'normal'; } catch (e) {}
     var endingPts = 20;
-    if (['both-up', 'firstpot', 'network', 'baoyan-rel'].indexOf(eid) >= 0) endingPts = 30;
-    else if (['baoyan', 'kaoyan', 'together', 'work', 'ontheroad'].indexOf(eid) >= 0) endingPts = 24;
-    else if (['ended', 'single', 'single-near'].indexOf(eid) >= 0) endingPts = 22;
+    if (['both-up', 'firstpot', 'network', 'baoyan-rel'].indexOf(eid) >= 0) endingPts = 35;
+    else if (['baoyan', 'kaoyan', 'together', 'work', 'ontheroad'].indexOf(eid) >= 0) endingPts = 28;
+    else if (['ended', 'single', 'single-near'].indexOf(eid) >= 0) endingPts = 24;
     parts.push('结局 ' + endingPts);
     total += endingPts;
-    var statsPts = Math.round(((s.study || 0) / 10) * 10 + ((s.body || 0) / 10) * 10);
+    var statsPts = Math.round(((s.study || 0) / 10) * 12.5 + ((s.body || 0) / 10) * 12.5);
     parts.push('学业/身体 ' + statsPts);
     total += statsPts;
     var __target = state.challenge === 'balance' ? 12000 : (state.challenge === 'poor' ? 8000 : 5000);
     var savePts = Math.min(20, Math.round((n.money || 0) / __target * 20));
     parts.push('存款 ' + savePts);
     total += savePts;
-    var socPts = Math.round((((s.social || 0) + (s.exp || 0)) / 20) * 15);
+    var socPts = Math.round((((s.social || 0) + (s.exp || 0)) / 20) * 20);
     parts.push('社交/经历 ' + socPts);
     total += socPts;
     var debt = debtTotal();
     var debtPts = -Math.min(25, Math.round(debt / 100));
     parts.push('负债 ' + debtPts);
     total += debtPts;
-    var achN = 0;
-    try { achN = Object.keys(progress.achievements || {}).length; } catch (e) {}
-    var achPts = Math.min(15, achN);
-    parts.push('成就 ' + achPts);
-    total += achPts;
     return { total: Math.max(0, Math.min(100, total)), parts: parts };
   }
   function renderChallengeResult() {
@@ -7518,7 +7570,7 @@
         partnerGender: state.partnerGender,
         profile: state.profile, challenge: state.challenge, pace: state.pace
       },
-      d: (function () { var o = {}; Object.keys(state.near.decisions || {}).forEach(function (k) { var v = state.near.decisions[k]; if (v && Object.keys(v).length) o[k] = v; }); return o; })(),
+      d: (function () { var o = {}; Object.keys(state.near.decisions || {}).forEach(function (k) { var v = state.near.decisions[k]; if (v && Object.keys(v).length && Number(k) < NEAR_MONTHS) o[k] = v; }); return o; })(),
       p: state.near.plans || {}
     };
     return b64urlEncode(JSON.stringify(payload));
@@ -7553,7 +7605,7 @@
       state.near.decisions = payload.d || {};
       state.near.plans = payload.p || {};
       state.slider = NEAR_MONTHS - 1;
-      runNearTo(NEAR_MONTHS);
+      runNearTo(NEAR_MONTHS - 1);
       state.near.done84 = true;
       go('ending');
       return true;
@@ -7573,7 +7625,7 @@
     // 长期模式依赖近期账本做种子：直达 far 屏时先补跑七年
     if (state.timelineMode === 'far' && (hash === 'machine' || hash === 'ending' || hash === 'report')) {
       if (!state.near.done84) {
-        runNearTo(NEAR_MONTHS);
+        runNearTo(NEAR_MONTHS - 1);
         state.near.done84 = true;
       }
     }
@@ -7654,6 +7706,7 @@
       event: function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title, text: e.text } : null; } catch (err) { return { error: String(err) }; } },
       build: function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } },
     share: function () { return shareUrl(); },
+    score: function () { try { return challengeScore(); } catch (e) { return null; } },
     ach: function () { return Object.keys(progress.achievements); },
     checkAch: function () { try { return checkAchievements(); } catch (err) { return 'ERR:' + err.message; } },
     pickPhoto: function (family, body, social) {
@@ -7676,7 +7729,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, partnerGender: state.partnerGender, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed, loveSpent: state.near.loveSpent
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, partnerGender: state.partnerGender, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed, loveSpent: state.near.loveSpent, lastAutoSave: state.near.lastAutoSave, lastChallengeSave: state.near.lastChallengeSave, decChoice: (state.near.decisions[state.slider] || {}).eventChoice || null, decBorrow: (state.near.decisions[state.slider] || {}).borrow || null, slider: state.slider, money: state.near.money, skill: state.near.skill, memory: state.near.memory, relation: state.near.relation, freedom: state.near.freedom, decCount: Object.keys(state.near.decisions || {}).length, curPlan: (state.near.decisions[state.slider] || {}).plan || null, dec0: state.near.decisions[0] || null, ev0Key: (function () { try { var e = eventFor(0); return e ? e.key : null; } catch (e) { return 'ERR'; } })()
     
         };
       },
@@ -7695,11 +7748,11 @@
             picked = ev.options.filter(function (o) { return o.key === pref[pi]; })[0] || null;
           }
           if (!picked) picked = ev.options[0];
-          decideEvent(picked.key, { companion: 'solo' });
+          decideEvent(picked.key, { companion: 'solo', autoBorrow: 'family' });
           log.push({ m: m, key: ev.key, title: ev.title, chose: picked.key });
         }
         var d = state.near.decisions[m];
-        if (d && !d.plan) { var f = monthFreeMoney(m); if (f > 0) d.plan = { money: f }; }
+        if (d && !d.plan) { var f = monthFreeMoney(m); if (f > 0) { d.plan = { money: f }; runNearTo(m); } }
         if (m < months - 1) nextMonth();
       }
       return { log: log, romance: state.near.romance, log2: state.near.romanceLog, mv: playerMoneyView(), gap: loveGap() };

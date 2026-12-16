@@ -139,7 +139,7 @@
 /* ============================ 朋友（4，M2） ============================ */
 add({ id: 'friend-first', cat: '朋友', rarity: 1, name: '多条朋友多条路', desc: '第一次听进朋友的话，或收下一份人情', check: function (c) { return (c.n.friendLog || []).length >= 1 || (c.favors || []).length >= 1; } });
 add({ id: 'friend-trust', cat: '朋友', rarity: 2, name: '能托付', desc: '有一位朋友对你的信任达到 4', check: function (c) { return Object.keys(c.friends).some(function (k) { return (c.friends[k].trust || 0) >= 4; }); } });
-add({ id: 'friend-favor', cat: '朋友', rarity: 2, name: '人情两清', desc: '还清三次以上的人情', check: function (c) { return (c.favors || []).filter(function (x) { return x.owed === false; }).length >= 3; } });
+add({ id: 'friend-favor', cat: '朋友', rarity: 2, name: '有来有往', desc: '还清一次人情', check: function (c) { return (c.favors || []).filter(function (x) { return x.owed === false; }).length >= 1; } });
 add({ id: 'friend-fade', cat: '朋友', rarity: 2, name: '躺在通讯录里的人', desc: '结局时，有位朋友已经四个月没联系', check: function (c) { return !!c.endingId && Object.keys(c.friends).some(function (k) { var f = c.friends[k]; return f.lastAt > 0 && (c.slider - f.lastAt) >= 4; }); } });
 
 /* ============================ 挑战（3，M3） ============================ */
