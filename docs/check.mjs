@@ -286,7 +286,9 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
 {
   const achFile = readFileSync(join(root, 'docs', 'data', 'achievements.js'), 'utf8')
   const achCount = (achFile.match(/\n\s*add\(\{/g) || []).length
-  check('成就数 = 75', achCount === 75, `实际 ${achCount}`)
+  check('成就数 = 88', achCount === 88, `实际 ${achCount}`)
+  check('朋友/挑战 成就分类', achFile.includes("cat: '朋友'") && achFile.includes("cat: '挑战'"))
+  check('成就上下文含新系统字段', js.includes('friends: n.friends') && js.includes('challengeScore:') && js.includes('shareCount:'))
   check('成就数据已加载', html.includes('data/achievements.js'))
   check('成就弹窗容器', html.includes('id="achHost"') && css.includes('.ach-toast'))
   check('弹窗三档稀有度', css.includes('.ach-toast.r2') && css.includes('.ach-toast.r3'))

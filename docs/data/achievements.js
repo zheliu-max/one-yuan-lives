@@ -136,6 +136,29 @@
     desc: '连续 12 个月都选了最省的那个选项', check: function (c) { return ctr(c, 'frugalMax') >= 12; }
   });
 
+/* ============================ 朋友（4，M2） ============================ */
+add({ id: 'friend-first', cat: '朋友', rarity: 1, name: '多条朋友多条路', desc: '第一次听进朋友的话，或收下一份人情', check: function (c) { return (c.n.friendLog || []).length >= 1 || (c.favors || []).length >= 1; } });
+add({ id: 'friend-trust', cat: '朋友', rarity: 2, name: '能托付', desc: '有一位朋友对你的信任达到 4', check: function (c) { return Object.keys(c.friends).some(function (k) { return (c.friends[k].trust || 0) >= 4; }); } });
+add({ id: 'friend-favor', cat: '朋友', rarity: 2, name: '人情两清', desc: '还清三次以上的人情', check: function (c) { return (c.favors || []).filter(function (x) { return x.owed === false; }).length >= 3; } });
+add({ id: 'friend-fade', cat: '朋友', rarity: 2, name: '躺在通讯录里的人', desc: '结局时，有位朋友已经四个月没联系', check: function (c) { return !!c.endingId && Object.keys(c.friends).some(function (k) { var f = c.friends[k]; return f.lastAt > 0 && (c.slider - f.lastAt) >= 4; }); } });
+
+/* ============================ 挑战（3，M3） ============================ */
+add({ id: 'ch-first', cat: '挑战', rarity: 1, name: '挑战者', desc: '完成任意一局挑战模式', check: function (c) { return !!c.endingId && !!c.challenge; } });
+add({ id: 'ch-survive', cat: '挑战', rarity: 2, name: '1200 也能活', desc: '用 1200 生存挑战走到结局', check: function (c) { return !!c.endingId && c.challenge === 'survive'; } });
+add({ id: 'ch-80', cat: '挑战', rarity: 3, name: '高分选手', desc: '挑战得分达到 80 分以上', check: function (c) { return !!c.endingId && !!c.challenge && c.challengeScore >= 80; } });
+
+/* ============================ 钱系统（2，M1） ============================ */
+add({ id: 'inst-clear', cat: '财务', rarity: 2, name: '分期还清了', desc: '用过分期，结局时已经全部还完', check: function (c) { return !!c.endingId && !!c.flags.instEver && (c.installments || []).length === 0; } });
+add({ id: 'debt-free', cat: '财务', rarity: 2, name: '无债毕业', desc: '借过钱，结局时负债为零', check: function (c) { return !!c.endingId && !!c.flags.debtEver && !((c.debt.family || 0) + (c.debt.friend || 0) + (c.debt.online || 0)); } });
+
+/* ============================ 恋爱（1，M4） ============================ */
+add({ id: 'love-cost', cat: '恋爱', rarity: 2, name: '为爱买单', desc: '七年里为恋爱花掉一万元以上', check: function (c) { return (c.loveSpent || 0) >= 10000; } });
+
+/* ============================ 元游戏 / 隐藏（3，M3–M4） ============================ */
+add({ id: 'share-one', cat: '元游戏', rarity: 1, name: '传下去', desc: '把这一局分享出去', check: function (c) { return (c.shareCount || 0) >= 1; } });
+add({ id: 'crisis-survive', cat: '隐藏', rarity: 2, name: '撑过来了', desc: '触发并处理过一次超支危机', check: function (c) { return typeof c.flags.crisisAt === 'number'; } });
+add({ id: 'missed-two', cat: '隐藏', rarity: 2, name: '过了这村', desc: '错过两次限时窗口', check: function (c) { return (c.missed || []).length >= 2; } });
+
   /* ============================ 结局图鉴（16） ============================ */
   window.ENDINGS_CATALOG = [
     { id: 'delay', name: '延期毕业', hint: '有一门课一直没修完' },

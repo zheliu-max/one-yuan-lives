@@ -382,6 +382,8 @@
   }
 
   /** 组装成就判定上下文。 */
+  var __shareCount = 0;   // 本次会话内点分享的次数（不参与回放）
+
   function achContext() {
     var n = state.near;
     var keys = {};
@@ -465,6 +467,16 @@
       concerts: concerts.length,
       accidents: accidents.length,
       accidentsInYear: accidentsInYear,
+    friends: n.friends || {},
+    favors: n.favors || [],
+    missed: n.missed || [],
+    loveSpent: n.loveSpent || 0,
+    challenge: state.challenge || null,
+    challengeScore: state.challenge ? challengeScore().total : 0,
+    installments: n.installments || [],
+    debt: n.debt || { family: 0, friend: 0, online: 0 },
+    slider: state.slider,
+    shareCount: __shareCount,
       entTotal: entTotal,
       stockpile: chosenCount('double11', 'stockpile'),
       stockLate: stockFirst >= 36 ? 1 : 0,
@@ -1342,6 +1354,8 @@
     if (!n.installments) n.installments = [];
     if (n.installments.some(function (x) { return x.key === def.key; })) return;
     n.installments.push(def);
+    n.flags = n.flags || {};
+    n.flags.instEver = true;
   }
   function installmentMonthly() {
     return (state.near.installments || []).reduce(function (s, x) { return s + (x.left > 0 ? x.monthly : 0); }, 0);
@@ -4795,6 +4809,7 @@
       var room = k === 'friend' ? Math.max(0, Math.min(debtLimitFor('friend'), maxFriendTrust() * 500) - (n.debt[k] || 0)) : Math.max(0, debtLimitFor(k) - (n.debt[k] || 0));
       var take = Math.min(room, left);
       n.debt[k] = (n.debt[k] || 0) + take;
+      if (take > 0) { n.flags = n.flags || {}; n.flags.debtEver = true; }
       left -= take;
       took += take;
     });
@@ -7451,8 +7466,10 @@
     $('#videoBtn').addEventListener('click', generateVideo);
     $('#restartBtn').addEventListener('click', restart);
     $('#shareRunBtn').addEventListener('click', function () {
+      __shareCount = (__shareCount || 0) + 1;
       var out = $('#shareOut');
       var url = shareUrl();
+      checkAchievements();
       if (out) {
         out.hidden = false;
         out.innerHTML = '<p>把链接发给朋友，点开就能看到你这一局的人生：</p><p><a href="' + url + '" target="_blank" rel="noopener">' + url + '</a></p><p><button type="button" class="btn" id="copyShareBtn">复制链接</button></p>';
@@ -7637,6 +7654,8 @@
       event: function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title, text: e.text } : null; } catch (err) { return { error: String(err) }; } },
       build: function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } },
     share: function () { return shareUrl(); },
+    ach: function () { return Object.keys(progress.achievements); },
+    checkAch: function () { try { return checkAchievements(); } catch (err) { return 'ERR:' + err.message; } },
     pickPhoto: function (family, body, social) {
       try {
         var st = state.near.stats || (state.near.stats = {});
