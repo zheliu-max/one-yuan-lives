@@ -1358,6 +1358,7 @@
     (function () {
       var n2 = state.near;
       (n2.recurring || []).slice().forEach(function (rc) {
+      if (rc.key === 'love-distance') n2.loveSpent = (n2.loveSpent || 0) + rc.amount;
         if (rc.kind === 'joint') {
           if (n2.cash >= rc.amount) { n2.cash -= rc.amount; } else { spendCash(rc.amount); }
           n2.joint = (n2.joint || 0) + rc.amount;
@@ -1476,6 +1477,7 @@
   n.favors = [];
   n.friendLog = [];
   n.missed = [];
+  n.loveSpent = 0;
   n.recurring = [];
   n.joint = 0;
   n.installments = [];
@@ -5379,6 +5381,7 @@
     var __dd2 = state.near.decisions && state.near.decisions[monthIndex];
     state.near.borrowPref = (__dd2 && __dd2.borrow) || null;
     if (cost2 > 0) spendCash(cost2, opt.pocket);
+    if (cost2 > 0 && /^(money-|love-|win-|ex-)/.test(ev.key)) state.near.loveSpent = (state.near.loveSpent || 0) + cost2;
     state.near.borrowPref = null;
     // 宿舍角色事件
     if (ev.charId) {
@@ -6471,9 +6474,17 @@
     if (r.stage === 'crush') return '关系：和' + r.name + '还在暧昧里。';
     return '关系：和' + (r.name || 'TA') + '分开了。';
   }
+  /** 恋爱花销的机会成本：按 8% 复利 30 年。 */
+  function loveOpportunityText() {
+    var ls = state.near.loveSpent || 0;
+    if (ls <= 0) return '';
+    var fut = Math.round(ls * Math.pow(1.08, 30));
+    return '这七年为恋爱花掉 ' + fmtMoney(ls) + '；按 8% 复利 30 年 ≈ ' + fmtMoney(fut) + '。';
+  }
+
   function lifePath() {
     var p = lifePathBase();
-    p.later = (p.later || '') + ' ' + romanceEpilogueText() + ' ' + friendEpilogueText();
+    p.later = (p.later || '') + ' ' + romanceEpilogueText() + ' ' + friendEpilogueText() + ' ' + loveOpportunityText();
     return p;
   }
 
@@ -7603,7 +7614,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, partnerGender: state.partnerGender, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, partnerGender: state.partnerGender, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed, loveSpent: state.near.loveSpent
     
         };
       },
