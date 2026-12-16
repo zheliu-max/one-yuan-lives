@@ -2154,3 +2154,7 @@ body.codex-open { overflow: hidden; }
 .challenge-desc{margin-top:8px;font-size:12.5px;color:#b7a78f;text-align:center;max-width:32em}
 .challenge-result{margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(201,168,106,.08);border:1px solid rgba(201,168,106,.3);font-size:13.5px;color:#e8d9bd;line-height:1.7}
 .challenge-result small{color:#b7a78f}
+
+/* 分享链接（M3c） */
+.share-out{margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(220,203,178,.18);font-size:13px;color:#cfc2ad;line-height:1.8;word-break:break-all}
+.share-out a{color:#e8d9bd}

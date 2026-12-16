@@ -7284,6 +7284,22 @@
     $('#downloadBtn').addEventListener('click', downloadReport);
     $('#videoBtn').addEventListener('click', generateVideo);
     $('#restartBtn').addEventListener('click', restart);
+    $('#shareRunBtn').addEventListener('click', function () {
+      var out = $('#shareOut');
+      var url = shareUrl();
+      if (out) {
+        out.hidden = false;
+        out.innerHTML = '<p>把链接发给朋友，点开就能看到你这一局的人生：</p><p><a href="' + url + '" target="_blank" rel="noopener">' + url + '</a></p><p><button type="button" class="btn" id="copyShareBtn">复制链接</button></p>';
+        var cp = $('#copyShareBtn');
+        if (cp) cp.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () { cp.textContent = '已复制'; }, function () { cp.textContent = '请手动复制链接'; });
+          } else { cp.textContent = '请手动复制链接'; }
+        });
+      } else {
+        window.prompt('复制分享链接', url);
+      }
+    });
 
     var resizeTimer = 0;
     window.addEventListener('resize', function () {
@@ -7298,6 +7314,65 @@
         }
       }, 220);
     });
+  }
+
+
+  /* ================= 分享链接（M3c）：设置 + 决策编码进 ?share= ================= */
+  function b64urlEncode(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(s) {
+    var b = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    return decodeURIComponent(escape(atob(b)));
+  }
+  function buildShareCode() {
+    var payload = {
+      v: 1,
+      s: {
+        grade: state.grade, school: state.school, major: state.major, budget: state.budget,
+        amount: state.amount, habit: state.habit, birthday: state.birthday, gender: state.gender,
+        profile: state.profile, challenge: state.challenge, pace: state.pace
+      },
+      d: state.near.decisions || {},
+      p: state.near.plans || {}
+    };
+    return b64urlEncode(JSON.stringify(payload));
+  }
+  function shareUrl() {
+    var base = location.href.split('#')[0].split('?')[0];
+    return base + '?share=' + buildShareCode();
+  }
+  /** 读取 ?share= 并恢复整局，直接进结局页。 */
+  function loadShared() {
+    var code = null;
+    try { code = new URLSearchParams(location.search).get('share'); } catch (e) {}
+    if (!code) return false;
+    var payload;
+    try { payload = JSON.parse(b64urlDecode(code)); } catch (e) { return false; }
+    if (!payload || payload.v !== 1 || !payload.s) return false;
+    try {
+      var s = payload.s;
+      state.grade = s.grade || 'freshman';
+      state.school = s.school || 'other';
+      state.major = s.major || 'econ';
+      state.budget = Number(s.budget) || 1800;
+      state.amount = Number(s.amount) || 15;
+      state.habit = Number(s.habit) || 5;
+      state.birthday = s.birthday || null;
+      state.gender = s.gender || 'none';
+      state.profile = s.profile || null;
+      state.challenge = s.challenge || null;
+      state.pace = (s.pace === 'yearly') ? 'yearly' : 'monthly';
+      state.timelineMode = 'near';
+      state.near.decisions = payload.d || {};
+      state.near.plans = payload.p || {};
+      state.slider = NEAR_MONTHS - 1;
+      runNearTo(NEAR_MONTHS);
+      state.near.done84 = true;
+      go('ending');
+      return true;
+    } catch (e) { return false; }
   }
 
   /* 直达某一屏（演示用） */
@@ -7392,6 +7467,8 @@
     window.__oyl = {
       event: function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title } : null; } catch (err) { return { error: String(err) }; } },
       build: function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } },
+    share: function () { return shareUrl(); },
+    ending: function () { go('ending'); },
       state: function () {
         var r = curRomance();
         return {
@@ -7427,5 +7504,5 @@
     },
     };
   }
-  if (!deepLink()) go('cover');
+  if (!loadShared() && !deepLink()) go('cover');
 })();
