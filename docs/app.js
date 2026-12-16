@@ -28,7 +28,8 @@
     amount: 15,
     habit: 5,
     birthday: null,           // 生日月份 1-12
-  gender: 'none',           // 性别：male / female / none（只影响舍友与恋爱对象，不加数值）
+    gender: 'none',           // 性别：male / female / none（只影响舍友，不加数值）
+    partnerGender: 'any',     // 恋爱对象：male / female / any（遇到谁按谁）/ none（一律 TA）
     profile: null,            // 生活建档：早餐/午餐/晚餐/交通/社交
     pace: 'monthly',          // 'monthly' 逐月 | 'yearly' 学年方案
     autoPaused: false,        // 自动推进是否暂停
@@ -235,11 +236,16 @@
     if (hit) return hit;
     return rest[Math.floor((rnd ? rnd() : 0.5) * rest.length)];
   }
-  /** 对象性别：默认与玩家相反；玩家未指定时随机但记录。 */
-  function romancePartnerGender() {
-    if (state.gender === 'female') return 'male';
-    if (state.gender === 'male') return 'female';
-    return 'none';   // 不指定：不随机、不隐藏，文案用 TA
+  /** 对象性别：独立于玩家性别。male/female 指定；any 按角色稳定分配；none 一律 TA。 */
+  function romancePartnerGender(charId) {
+    var pref = state.partnerGender || 'any';
+    if (pref === 'male' || pref === 'female' || pref === 'none') return pref;
+    // 都可以：按角色池位置稳定分配，保证回放和分享链接里始终是同一个 TA
+    var all = romanceRoster();
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id === charId) return i % 2 ? 'male' : 'female';
+    }
+    return 'none';
   }
 
   function applyLoveEffect(monthIndex, opt) {
@@ -250,12 +256,12 @@
     var base = {
       name: eff.name || prev.name || 'TA',
       charId: eff.charId || prev.charId || null,
-      gender: prev.gender || romancePartnerGender(),
+      gender: prev.gender || romancePartnerGender(eff.charId || prev.charId),
       flags: prev.flags || {},
       gapBonus: prev.gapBonus || 0
     };
     var __newRel = eff.op === 'crush' && ((eff.charId && prev.charId && eff.charId !== prev.charId) || prev.stage === 'ended');
-    if (__newRel) { base.gender = romancePartnerGender(); base.flags = {}; base.gapBonus = 0; }
+    if (__newRel) { base.gender = romancePartnerGender(eff.charId || prev.charId); base.flags = {}; base.gapBonus = 0; }
     if (eff.op === 'crush') {
       if (!n.romanceMet) n.romanceMet = {};
       if (eff.charId) n.romanceMet[eff.charId] = true;
@@ -3819,7 +3825,8 @@
     var r = curRomance();
     return (r && r.gender) || 'none';
   }
-  function partnerPronoun() { var g = partnerGenderNow(); return g === 'male' ? '他' : (g === 'female' ? '她' : 'TA'); }
+  function partnerPronounFor(g) { return g === 'male' ? '他' : (g === 'female' ? '她' : 'TA'); }
+  function partnerPronoun() { return partnerPronounFor(partnerGenderNow()); }
   function partnerTitle() { var g = partnerGenderNow(); return g === 'male' ? '男朋友' : (g === 'female' ? '女朋友' : '对象'); }
   function playerMoneyView() {
     var n = state.near;
@@ -3881,15 +3888,16 @@
       var sc = romanceCharById(n.slowId);
       n.slowId = null;
       if (sc) {
+        var scP = partnerPronounFor(romancePartnerGender(sc.id));
         return {
           key: 'slow', tag: '又遇到', date: mo + ' 月', major: true, scene: 'dating',
           title: '又碰到了',
-          text: sc.scene + '，又看见' + sc.name + '。' + P + '先看见的你：「上次那本书，我看完了。」',
+          text: sc.scene + '，又看见' + sc.name + '。' + scP + '先看见的你：「上次那本书，我看完了。」',
           options: [
             { key: 'eat', kind: 'relate', label: '一起走一段', sub: '0 元 · 关系 +', cost: 0,
               love: { op: 'crush', name: sc.name, charId: sc.id }, st: { social: 0.5 }, mv: 0,
               memory: '又遇到' + sc.name + '，一起走了一段' },
-            { key: 'help', kind: 'save', label: '帮' + P + '个小忙', sub: '0 元',
+            { key: 'help', kind: 'save', label: '帮' + scP + '个小忙', sub: '0 元',
               love: { op: 'crush', name: sc.name, charId: sc.id }, mv: 1,
               memory: '又遇到' + sc.name + '，帮了个忙' },
             { key: 'nod', kind: 'save', label: '点了下头就走', sub: '0 元',
@@ -5073,7 +5081,6 @@
     var box = $('#genderChips');
     if (!box) return;
     function paint() {
-      $('.chip', box).forEach ? null : null;
       Array.prototype.forEach.call(box.querySelectorAll('.chip'), function (b) {
         b.classList.toggle('is-on', b.getAttribute('data-gender') === state.gender);
       });
@@ -5085,6 +5092,27 @@
       });
     });
     paint();
+  }
+
+  /** 对象性别：唯一一处把状态同步到 chip；重开时也复用。 */
+  function paintPartnerGender() {
+    var box = $('#partnerGenderChips');
+    if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('.chip'), function (b) {
+      b.classList.toggle('is-on', b.getAttribute('data-partner-gender') === state.partnerGender);
+    });
+  }
+
+  function bindPartnerGender() {
+    var box = $('#partnerGenderChips');
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      state.partnerGender = chip.getAttribute('data-partner-gender') || 'any';
+      paintPartnerGender();
+    });
+    paintPartnerGender();
   }
 
   function bindSfx() {
@@ -5618,7 +5646,9 @@
       html += '<div class="rel-row"><span>' + moneyLine + '</span><b></b></div>';
       var when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起';
       if (romance.stage === 'ended' && romance.endedYear) when = '第 ' + romance.year + ' 年 ' + romance.month + ' 月起 · 第 ' + romance.endedYear + ' 年 ' + romance.endedMonth + ' 月分开';
-      html += '<div class="rel-row"><span>' + (romance.name || 'TA') + ' · ' + stageLabel + '（' + when + '）</span><b>' + stageLabel + '</b></div>';
+      var partnerLabel = romance.name || 'TA';
+      if (romance.stage === 'dating') partnerLabel += ' · ' + partnerTitle();
+      html += '<div class="rel-row"><span>' + partnerLabel + ' · ' + stageLabel + '（' + when + '）</span><b>' + stageLabel + '</b></div>';
     }
     var __fr = state.near.friends || {};
     Object.keys(__fr).forEach(function (id) {
@@ -7178,6 +7208,7 @@
     progress.games = (progress.games || 0) + 1;
     saveProgress();
     state.grade = null; state.school = null; state.major = null; state.birthday = null; state.profile = null;
+    state.gender = 'none'; state.partnerGender = 'any';
     state.budget = 1800; state.amount = 15; state.habit = 5; state.challenge = null;
     state.pace = 'monthly'; state.timelineMode = 'near'; state.slider = 0;
     state.rate = 0.08; state.inflation = false;
@@ -7185,6 +7216,7 @@
     state.far = { actual: 0, ideal: 0, zero: 0, years: 0, series: { actual: [], ideal: [], zero: [] } };
     $('#inflationToggle').checked = false;
     $$('.chip').forEach(function (c) { c.classList.remove('is-on'); });
+    paintPartnerGender();
     $$('.card').forEach(function (c) { c.classList.remove('is-picked'); });
     $('#identityNext').disabled = true;
     var v = $('#reviewVideo');
@@ -7426,6 +7458,7 @@
       s: {
         grade: state.grade, school: state.school, major: state.major, budget: state.budget,
         amount: state.amount, habit: state.habit, birthday: state.birthday, gender: state.gender,
+        partnerGender: state.partnerGender,
         profile: state.profile, challenge: state.challenge, pace: state.pace
       },
       d: (function () { var o = {}; Object.keys(state.near.decisions || {}).forEach(function (k) { var v = state.near.decisions[k]; if (v && Object.keys(v).length) o[k] = v; }); return o; })(),
@@ -7455,6 +7488,7 @@
       state.habit = Number(s.habit) || 5;
       state.birthday = s.birthday || null;
       state.gender = s.gender || 'none';
+      state.partnerGender = ['male', 'female', 'any', 'none'].indexOf(s.partnerGender) >= 0 ? s.partnerGender : 'any';
       state.profile = s.profile || null;
       state.challenge = s.challenge || null;
       state.pace = (s.pace === 'yearly') ? 'yearly' : 'monthly';
@@ -7524,6 +7558,7 @@
   bindCodex();
   bindSfx();
   bindGender();
+  bindPartnerGender();
   readInputs(true);
   bind();
   /* 测试钩子：直接跑 N 个月，返回资金表（不依赖 UI） */
@@ -7568,7 +7603,7 @@
         return {
           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed
+          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, partnerGender: state.partnerGender, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed
     
         };
       },

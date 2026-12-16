@@ -203,6 +203,20 @@ check('v2 近期七年（15/日 × 30 天 × 84 月 × 半衰后）为正值', f
 const external = [...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)]
 check('无外部资源引用（可离线播放）', external.length === 0, external.map((m) => m[1]).join(', '))
 
+// v86：恋爱对象性别是独立选择，不再由玩家性别反推
+{
+  check('对象性别有 4 个独立选项',
+    html.includes('id="partnerGenderChips"') &&
+    ['male', 'female', 'any', 'none'].every((v) => html.includes('data-partner-gender="' + v + '"')))
+  check('对象性别与玩家性别解耦',
+    js.includes('function romancePartnerGender(charId)') &&
+    js.includes("state.partnerGender || 'any'") &&
+    !js.includes("if (state.gender === 'female') return 'male'"))
+  check('对象选择进入分享链接', js.includes('partnerGender: state.partnerGender') &&
+    js.includes("['male', 'female', 'any', 'none'].indexOf(s.partnerGender)"))
+  check('对象称谓显示在关系面板', js.includes("if (romance.stage === 'dating') partnerLabel += ' · ' + partnerTitle()"))
+}
+
 console.log(failures.length === 0 ? '\nALL CHECKS PASSED' : `\nFAILURES: ${failures.join(', ')}`)
 process.exit(failures.length === 0 ? 0 : 1)
 
@@ -349,7 +363,7 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('室友性别跟随玩家', js.includes('function friendGender') && js.includes("f.role === '室友'"))
   check('代词随性别切换', js.includes('function friendPronoun') && js.includes('function localizeFriendText'))
   check('宿管称呼随性别', js.includes('function dormKeeper') && js.includes('宿管阿姨'))
-  check('恋爱对象按性别分池', js.includes('FEMALE_NAMES') && js.includes('MALE_NAMES') && js.includes("state.gender === 'male' ? FEMALE_NAMES"))
+  check('恋爱对象性别独立选择', html.includes('id="partnerGenderChips"') && js.includes('function romancePartnerGender(charId)'))
 }
 
 

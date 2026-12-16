@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=85">
+<link rel="stylesheet" href="styles.css?v=86">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -100,14 +100,28 @@
       </div>
 
       <div class="field-group">
-        <span class="field-label">你的生日在几月</span>
+        <span class="field-label">你的性别</span>
         <div class="chips chips-compact" id="genderChips" role="radiogroup" aria-label="性别">
-        <button class="chip" data-gender="male">男</button>
-        <button class="chip" data-gender="female">女</button>
-        <button class="chip" data-gender="none">不指定</button>
+          <button class="chip" data-gender="male">男</button>
+          <button class="chip" data-gender="female">女</button>
+          <button class="chip" data-gender="none">不指定</button>
+        </div>
       </div>
 
-      <div class="chips chips-compact" id="birthdayChips" role="radiogroup" aria-label="生日月份">
+      <div class="field-group">
+        <span class="field-label">你想遇见的恋爱对象</span>
+        <div class="chips chips-compact" id="partnerGenderChips" role="radiogroup" aria-label="恋爱对象性别">
+          <button class="chip" data-partner-gender="male">男生</button>
+          <button class="chip" data-partner-gender="female">女生</button>
+          <button class="chip" data-partner-gender="any">都可以</button>
+          <button class="chip" data-partner-gender="none">不指定</button>
+        </div>
+        <p class="hint">都可以：遇见谁就按谁称呼；不指定：一律用 TA。<br>只影响恋爱线，不加数值。</p>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">你的生日在几月</span>
+        <div class="chips chips-compact" id="birthdayChips" role="radiogroup" aria-label="生日月份">
           <button class="chip" data-birthday="1">1月</button>
           <button class="chip" data-birthday="2">2月</button>
           <button class="chip" data-birthday="3">3月</button>
@@ -511,9 +525,9 @@
 
 
 
-<script src="data/prices.js?v=85"></script>
-<script src="data/romance.js?v=85"></script>
-<script src="data/achievements.js?v=85"></script>
-<script src="app.js?v=85"></script>
+<script src="data/prices.js?v=86"></script>
+<script src="data/romance.js?v=86"></script>
+<script src="data/achievements.js?v=86"></script>
+<script src="app.js?v=86"></script>
 </body>
 </html>
