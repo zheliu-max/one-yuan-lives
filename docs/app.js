@@ -2710,7 +2710,7 @@
         return {
           key: 'final', tag: '期末', date: parts.month + ' 月下旬', major: false, scene: 'final',
           title: '期末周',
-          text: '该背的都背了，剩下的看状态。图书馆的位置得靠抢。',
+          text: ((state.near.stats.body || 5) <= 3 ? '你已经连着一周没在两点前睡。书翻到第三遍，字开始飘。' : ((state.near.stats.study || 0) >= 7 ? '该背的都背了，剩下的看状态。图书馆的位置得靠抢。' : '该背的还没背完，剩下的看运气。图书馆的位置得靠抢。')),
           options: [
             { key: 'study', kind: 'invest', label: '泡图书馆两周', sub: '80 元 · 学业 +1.5 · 身体 −1', cost: 80, pocket: 'skill', st: { study: 1.5, body: -1 }, memory: '期末泡了两周图书馆' },
             { key: 'normal', kind: 'save', label: '正常复习', sub: '0 元 · 学业 +0.5', cost: 0, st: { study: 0.5 }, memory: '期末正常复习' },
@@ -2810,7 +2810,7 @@
           key: spring ? 'newterm' : 'newterm2', tag: spring ? '春季开学' : '秋季开学',
           date: parts.month + ' 月初', major: false, scene: spring ? 'newterm' : 'newterm2',
           title: '开学采购',
-          text: '教材、打印、日用品。一学期 300 元起步，但怎么买是你的事。',
+          text: ((state.near.debt && (state.near.debt.online || 0) > 0) ? '教材、打印、日用品。分期还没还完，这一学期的书单又来了。' : '教材、打印、日用品。一学期 300 元起步，但怎么买是你的事。'),
           options: [
             { key: 'full', kind: 'invest', label: '全新教材 + 新耳机', sub: '500 元 · 学业 +1', cost: 500, pocket: 'skill', st: { study: 1 }, memory: '开学买了全新教材' },
             { key: 'used', kind: 'save', label: '二手教材', sub: '150 元 · 学业 +0.5', cost: 150, pocket: 'skill', st: { study: 0.5 }, memory: '开学买二手教材' },
@@ -2842,7 +2842,7 @@
         return {
           key: 'double11', tag: '双十一', date: '11 月 11 日', major: false, scene: 'double11',
           title: '双十一',
-          text: '购物车里躺了很多东西。今天不打折的东西，明天也不会打折。',
+          text: ((state.near.debt && (state.near.debt.online || 0) > 0) ? '购物车里的东西，你已经放了三个月没舍得清。今晚它又降了 50。' : (state.near.cash < 200 ? '购物车躺了很多东西。你算了算这个月剩下的钱，把页面关了。' : '购物车里躺了很多东西。今天不打折的东西，明天也不会打折。')),
           options: [
             { key: 'stockpile', kind: 'save', label: '囤够一学期日用品', sub: '500 元 · 之后 4 个月固定支出 −60/月', cost: 500, pocket: 'relation', memory: '双十一囤了一学期日用品' },
             { key: 'need', kind: 'save', label: '只买急用的', sub: '150 元', cost: 150, pocket: 'relation', memory: '双十一只买急用的' },
@@ -7547,7 +7547,7 @@
   /* 调试钩子 */
   if ((location.search || '').indexOf('debug') >= 0) {
     window.__oyl = {
-      event: function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title } : null; } catch (err) { return { error: String(err) }; } },
+      event: function (m) { try { var e = eventFor(m); return e ? { key: e.key, title: e.title, text: e.text } : null; } catch (err) { return { error: String(err) }; } },
       build: function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } },
     share: function () { return shareUrl(); },
     ending: function () { go('ending'); },
