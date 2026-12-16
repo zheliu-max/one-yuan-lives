@@ -3991,11 +3991,11 @@
             ['「去吧，我等你。」', '0 元 · 好感 +2', 0, 2, 0, '支持TA去gap一年'],
             ['一起算一遍钱', '0 元 · 好感 +1', 0, 1, 0, '和TA一起算gap的账'],
             ['「太不稳了。」', '0 元 · 好感 −2', 0, -1, 1, '劝TA别gap'] ] },
-          xb: { t: '过年去谁家', x: '小白问：「过年……你回哪边？」TA 爸妈在外地打工，一年就见这一回。', o: [
-            ['去 TA 家', '300 元 · 好感 +2', 300, 2, 0, '过年去了TA家'],
+          xb: { t: '过年去谁家', x: '小白问：「过年……你回哪边？」小白的爸妈在外地打工，一年就见这一回。', o: [
+            ['去小白家', '300 元 · 好感 +2', 300, 2, 0, '过年去了小白家'],
             ['各回各家', '0 元 · 好感 0', 0, 0, 0, '过年各回各家'],
             ['让 TA 来你家', '0 元 · 好感 +1', 0, 1, 0, '让TA来自己家过年'] ] },
-          xl: { t: 'TA 的花呗被家里发现了', x: '小蓝的妈妈打来电话，声音很大。TA 把手机拿远了一点。', o: [
+          xl: { t: '小蓝的花呗被家里发现了', x: '小蓝的妈妈打来电话，声音很大。小蓝把手机拿远了一点。', o: [
             ['帮 TA 理一遍账单', '0 元 · 好感 +2', 0, 2, 0, '帮TA理清了账单'],
             ['陪 TA 跟家里说清楚', '0 元 · 好感 +1', 0, 1, 0, '陪TA跟家里说清楚'],
             ['先替 TA 还上', '600 元 · 好感 +1 · 分歧 +1', 600, 1, 1, '替TA还了花呗'] ] }
@@ -5497,7 +5497,7 @@
     if (opt.clearFavor) { var __fc = (state.near.favors || []).filter(function (x) { return x.owed && x.from === (opt.friend && opt.friend.id); })[0]; if (__fc) __fc.owed = false; }
     if (opt.slowId) state.near.slowId = opt.slowId;
     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
-    if (ev.key === 'love-story') loveLog(monthIndex, 'TA 的' + (ev.title || '一件事'), 'note');
+    if (ev.key === 'love-story') loveLog(monthIndex, 'TA：' + (ev.title || '一件事'), 'note');
     if (__RM[ev.key]) loveLog(monthIndex, __RM[ev.key], 'note');
     if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
     if (opt.memory && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st || opt.focus)) {
