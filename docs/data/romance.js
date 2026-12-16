@@ -36,7 +36,7 @@ window.ROMANCE_CHARS = [
     stories: [
       { key: 'xq-1', title: '说走就走', text: '周五下课，TA说买了两张去黄山的票，第二天走。' },
       { key: 'xq-2', title: '那台相机', text: 'TA在柜台前站了二十分钟。5,000。TA说：「这是投资自己。」' },
-      { key: 'xq-3', title: '毕业以后', text: 'TA说想 gap 一年，去西北。「趁年轻。」你家里可能不这么想。' }
+      { key: 'xq-3', title: '一起出趟远门', text: 'TA 列了一张清单：周末两天，城郊，坐最早一班车。' }
     ]
   },
   {
@@ -90,7 +90,7 @@ window.ROMANCE_CHARS = [
     stories: [
       { key: 'xz-1', title: '各付各的', text: '你请TA吃饭，TA坚持各付各的。钱放在桌上，谁也没先动。' },
       { key: 'xz-2', title: '退回来', text: '你送TA的礼物被退了回来。TA说：「我不需要。」' },
-      { key: 'xz-3', title: '住院', text: 'TA母亲住院，TA一个字都没说。你不问，TA不说；你问了，TA可能生气。' }
+      { key: 'xz-3', title: '第一笔奖学金', text: 'TA 把奖学金截图发给你，只说了一句：「请你吃饭。」' }
     ]
   }
 ];
