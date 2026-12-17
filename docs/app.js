@@ -7392,7 +7392,7 @@
         var __prefer = evOpt ? evOpt.pocket : null;
         var __other = Object.keys(planNow.pockets).filter(function (k) { return k !== __prefer && k !== 'money'; });
         if (planNow.short > 0) {
-          askConfirmText('现金和口袋都不够了，还差 <b>' + fmtMoney(planNow.short) + '</b>。<br><span class="pc-detail">只能借钱：家里 → 朋友 → 网贷，各有上限（3,600 / 2,000 / 1,000），网贷每月 2% 利息。</span>', function () { decideEvent(evKey, extra); });
+          askConfirmText('现金和口袋都不够了，还差 <b>' + fmtMoney(planNow.short) + '</b>。<br><span class="pc-detail">只能借钱：家里 → 朋友 → 网贷，各有上限（3,600 / 2,000 / 1,000）；网贷每月 2% 利息，若当月现金 &lt; 200 再加收 5% 逾期（合计约 7%/月）。</span>', function () { decideEvent(evKey, extra); });
           return;
         }
         if (__other.length) {

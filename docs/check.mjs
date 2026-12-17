@@ -312,6 +312,7 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('回放重置 overspend', (js.match(/n\.overspend = 0;/g) || []).length >= 2)
   check('借钱弹窗不删共享确认框', js.includes('.pay-confirm:not(#payConfirm)') && !js.includes("document.querySelector('.pay-confirm');") && html.includes('id="payConfirm"'))
   check('网贷弹窗披露 5% 逾期', js.includes('再加收 5% 逾期'))
+  check('借前共享确认同步 5%', (js.match(/再加收 5% 逾期/g) || []).length >= 2)
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）
