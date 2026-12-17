@@ -1,0 +1,46 @@
+HTTP/1.1 302 Moved Temporarily
+Server: Sangine
+Date: Thu, 17 Dec 2026 09:30:57 GMT
+Content-Type: text/html
+Content-Length: 188
+Connection: keep-alive
+Location: https://vpn.seu.edu.cn:443/controller/v1/public/verify?t=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyZXR1cm5VUkwiOiJodHRwczovL2VoYWxsLnNldS5lZHUuY24vandhcHAvc3lzL2tjYmN4LypkZWZhdWx0L2luZGV4LmRvIiwidGltZW91dCI6NjAwLCJlbnYiOnsiYXBwbGljYXRpb24iOnsicnVudGltZSI6eyJjbGllbnRfaXAiOiIxMTIuNTMuMTU0LjE4Iiwib3MiOnsiZmFtaWx5IjoiVU5LTk9XTiJ9LCJnYXRld2F5X2lwIjoiMTIxLjI0OS4xNC4zIiwiYnJvd3NlciI6eyJ2ZXJzaW9uIjoiVU5LTk9XTiIsIm5hbWUiOiJVTktOT1dOIn19fX0sImlhdCI6MTc5NzQ5OTg1NywicHJvY0hhc2giOiJOQSIsInhpZCI6IjljZjA0OTgzM2M1MGNmYmE3NWE3NTNmYTViNjFiYTc1NjhkZjUxNTVhZDBkZDZiZjVkNDc5OGU3NzNiZmY4OWUyMTA1Yjc3YzEwYjZhZTcxMjJkYmVhZTUwZTA2ZTkwNSJ9.OTz10Ds2AKdXKutfcqiIn4YV-lthS3B7FroIt8-Edys
+Expires: Thu, 01 Jan 1970 00:00:01 GMT
+Cache-Control: no-cache
+
+HTTP/1.1 302 Found
+Date: Thu, 17 Dec 2026 09:31:04 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 764
+Connection: keep-alive
+Location: /portal/shortcut.html?dest=%23%21%2Flogin&appUrl=https%3A%2F%2Fehall.seu.edu.cn%2Fjwapp%2Fsys%2Fkcbcx%2F%2Adefault%2Findex.do&t=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyZXR1cm5VUkwiOiJodHRwczovL2VoYWxsLnNldS5lZHUuY24vandhcHAvc3lzL2tjYmN4LypkZWZhdWx0L2luZGV4LmRvIiwidGltZW91dCI6NjAwLCJlbnYiOnsiYXBwbGljYXRpb24iOnsicnVudGltZSI6eyJjbGllbnRfaXAiOiIxMTIuNTMuMTU0LjE4Iiwib3MiOnsiZmFtaWx5IjoiVU5LTk9XTiJ9LCJnYXRld2F5X2lwIjoiMTIxLjI0OS4xNC4zIiwiYnJvd3NlciI6eyJ2ZXJzaW9uIjoiVU5LTk9XTiIsIm5hbWUiOiJVTktOT1dOIn19fX0sImlhdCI6MTc5NzQ5OTg1NywicHJvY0hhc2giOiJOQSIsInhpZCI6IjljZjA0OTgzM2M1MGNmYmE3NWE3NTNmYTViNjFiYTc1NjhkZjUxNTVhZDBkZDZiZjVkNDc5OGU3NzNiZmY4OWUyMTA1Yjc3YzEwYjZhZTcxMjJkYmVhZTUwZTA2ZTkwNSJ9.OTz10Ds2AKdXKutfcqiIn4YV-lthS3B7FroIt8-Edys
+Set-Cookie: lang=zh-cn; Path=/; httponly; secure; Max-Age=604800; HttpOnly
+X-Frame-Options: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+Referrer-Policy: no-referrer-when-downgrade
+X-Permitted-Cross-Domain-Policies: master-only
+X-Download-Options: noopen
+X-Content-Type-Options: nosniff
+Content-Security-Policy: script-src 'self' https://lf1-cdn-tos.bytegoofy.com/goofy/lark/op/h5-js-sdk-1.5.29.js https://lf-package-cn.feishucdn.com https://open.feishu.cn   https://campus.seu.edu.cn https://campusuat.seu.edu.cn  https://atrustcdn.sangfor.com https://127.0.0.1:* https://rescdn.qqmail.com https://g.alicdn.com https://res.wx.qq.com 'unsafe-inline' 'unsafe-eval';object-src 'self'
+Cache-Control: private, no-cache
+X-Server: aTrust
+
+HTTP/1.1 200 OK
+Date: Thu, 17 Dec 2026 09:31:04 GMT
+Content-Type: text/html
+Content-Length: 5801
+Last-Modified: Wed, 06 Aug 2025 01:49:27 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: "6892b4a7-16a9"
+X-Frame-Options: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+Referrer-Policy: no-referrer-when-downgrade
+X-Permitted-Cross-Domain-Policies: master-only
+X-Download-Options: noopen
+X-Content-Type-Options: nosniff
+Content-Security-Policy: script-src 'self' https://lf1-cdn-tos.bytegoofy.com/goofy/lark/op/h5-js-sdk-1.5.29.js https://lf-package-cn.feishucdn.com https://open.feishu.cn   https://campus.seu.edu.cn https://campusuat.seu.edu.cn  https://atrustcdn.sangfor.com https://127.0.0.1:* https://rescdn.qqmail.com https://g.alicdn.com https://res.wx.qq.com 'unsafe-inline' 'unsafe-eval';object-src 'self'
+Expires: Thu, 01 Jan 1970 00:00:01 GMT
+Cache-Control: no-cache
+Accept-Ranges: bytes
+
