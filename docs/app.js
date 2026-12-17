@@ -787,8 +787,8 @@
   /** 通用确认：复用应急金那块面板。 */
   /** 借钱来源选择：家里 / 朋友 / 网贷 / 算了。 */
   function askBorrow(plan, onPick) {
-    var old = document.querySelector('.pay-confirm');
-    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var olds = document.querySelectorAll('.pay-confirm:not(#payConfirm)');
+    for (var oi = 0; oi < olds.length; oi++) { if (olds[oi].parentNode) olds[oi].parentNode.removeChild(olds[oi]); }
     var host = document.createElement('div');
     host.className = 'pay-confirm';
     host.setAttribute('role', 'dialog');
@@ -810,7 +810,7 @@
       html = '<div class="pay-confirm-panel">' +
         '<p class="pay-confirm-kicker">钱不够了</p>' +
         '<p class="pay-confirm-text">还差 <b>' + fmtMoney(plan.short) + '</b>，只能借。</p>' +
-        '<p class="pay-confirm-note">网贷每月 2% 利息；借家里的不用利息，但会被记住。</p>' +
+        '<p class="pay-confirm-note">网贷每月 2% 利息；若当月现金 &lt; 200，再加收 5% 逾期（合计约 7%/月）。借家里的不用利息，但会被记住。</p>' +
         '<div class="pay-confirm-actions" style="flex-wrap:wrap">' +
         '<button class="btn" data-b="family">找家里（可借 ' + fmtMoney(rF) + '）</button>' +
         '<button class="btn" data-b="friend">找朋友（可借 ' + fmtMoney(rFr) + '）</button>' +
