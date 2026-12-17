@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=97">
+<link rel="stylesheet" href="styles.css?v=98">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -76,7 +76,7 @@
   <section class="screen" data-screen="identity">
     <p class="kicker">先认识你</p>
     <h2 class="step-title">这部机器想替你算，<br>就得先知道你。</h2>
-    <p class="step-sub">你的学校、年级、专业——会影响后面每一次换算。</p>
+    <p class="step-sub">你的学校、年级、专业会写进这七年的档案与部分结局。故事发生在南京，账本固定 84 个月：从大一 9 月到毕业后第三年 8 月；选「研究生」时每月生活费按补贴 +800。</p>
 
     <div class="fields">
       <div class="field-group">
@@ -95,8 +95,7 @@
         <div class="chips" id="schoolChips" role="radiogroup" aria-label="学校">
           <button class="chip" data-school="seu">东南大学</button>
           <button class="chip" data-school="nj">南京其他高校</button>
-          <button class="chip" data-school="other">其他城市</button>
-        </div>
+          </div>
       </div>
 
       <div class="field-group">
@@ -197,7 +196,7 @@
     <p class="hint" id="setupHint">每天一杯，一年就是 5,475 元。</p>
 
     <div class="field-group">
-      <span class="field-label">你觉得自己能坚持存钱几年？（这决定曲线会不会中途断掉）</span>
+      <span class="field-label">你觉得自己能坚持存钱几年？（超过这个年数后，每月自动存入减半——这就是“人性税”）</span>
       <div class="chips" id="habitChips" role="radiogroup" aria-label="坚持年数">
         <button class="chip" data-habit="3">3 年</button>
         <button class="chip" data-habit="5">5 年</button>
@@ -257,6 +256,7 @@
         <div class="stat-strip" id="statStrip"></div>
 
     <div class="pockets-live" id="pocketsLive" aria-label="现金与五个口袋"></div>
+        <div class="pocket-legend">钱袋＝存下的钱 · 能力＝书/课/证 · 经历＝旅行/演出 · 关系＝请客/给家里 · 选择权＝应急备用金</div>
         <div class="month-bill" id="monthBill" aria-label="本月账单"></div>
 
         <div class="special" id="specialCard" hidden>
@@ -306,6 +306,7 @@
 
         <p class="decide-title" id="decideTitle">这笔钱，你想怎么放？</p>
         <div class="decide-grid" id="decideGrid"></div>
+              <p class="decide-hint" id="decideHint">闲钱 = 收入 − 固定支出 − 持续承诺 − 分期 − 本月事件 − 自动储蓄；是这个月能自由安排的钱。</p>
 
         <p class="flavor-line" id="flavorLine"></p>
       </div>
@@ -525,9 +526,9 @@
 
 
 
-<script src="data/prices.js?v=97"></script>
-<script src="data/romance.js?v=97"></script>
-<script src="data/achievements.js?v=97"></script>
-<script src="app.js?v=97"></script>
+<script src="data/prices.js?v=98"></script>
+<script src="data/romance.js?v=98"></script>
+<script src="data/achievements.js?v=98"></script>
+<script src="app.js?v=98"></script>
 </body>
 </html>

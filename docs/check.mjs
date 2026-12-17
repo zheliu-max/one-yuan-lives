@@ -139,7 +139,7 @@ check('状态按月快照（保证回放确定）', js.includes('statsAtMonth'))
 check('选项分省钱/投资/关系', js.includes("save: '省钱'") && js.includes("invest: '投资'") && js.includes("relate: '关系'"))
 check('事件按状态筛选', js.includes('function candsFor') && js.includes('def.when'))
 check('有优先级分层', js.includes('tryBuildGroup') && js.includes('candsFor(mo, stats, m, year, 3, 99)'))
-check('大事件优先于生日', js.includes('// 3. 没有大事件，才轮到生日'))
+check('大事件优先于生日', js.includes('// 3. 生日优先于普通事件池'))
 check('期末按学业分化', js.includes("s.study <= 3") && js.includes("s.study >= 7") && js.includes('奖学金'))
 check('社交低会触发宿舍事件', js.includes("s.social <= 3"))
 check('恋爱会触发约会事件', js.includes("key: 'dating'"))
@@ -313,6 +313,15 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('借钱弹窗不删共享确认框', js.includes('.pay-confirm:not(#payConfirm)') && !js.includes("document.querySelector('.pay-confirm');") && html.includes('id="payConfirm"'))
   check('网贷弹窗披露 5% 逾期', js.includes('再加收 5% 逾期'))
   check('借前共享确认同步 5%', (js.match(/再加收 5% 逾期/g) || []).length >= 2)
+  // v98：玩家视角全流程（S1 时间线/结局 + S2 语义/文案）
+  check('v98：毕业后时间线', js.includes('function postgradEventFor') && js.includes('function campusBlocked') && js.includes('pg-work') && js.includes('项目奖金'))
+  check('v98：毕业去向进结局', js.includes("var __academic = (ag !== 'work' && ag !== 'exam') && !__gc0;") && js.includes("if (ag === 'work')") && js.includes("你去了另一座城市读研") && js.includes("if (__gc0 === 'end')"))
+  check('v98：毕业抉择补齐', js.includes('function loveGraduationEventFor') && js.includes('function callbackPathEventFor') && js.includes('if (m === 45)') && js.includes('flag: \'callbackPath\''))
+  check('v98：focus 限大一大二', js.includes('if (year > 2) return null;'))
+  check('v98：普通事件池先于舍友日常', js.includes('// 4. 普通事件池') && js.includes('// 5. 舍友剧情点兜底'))
+  check('v98：全进钱袋真的进钱袋', js.includes('moveToMoney: 2000') && js.includes('moveToMoney: 3000') && js.includes('opt.moveToMoney'))
+  check('v98：名字/关系去重/文案', js.includes("xl: { m: '小陈'") && js.includes('__fnames') && js.includes('笔记本电脑') && js.includes('datingAnniv') && !js.includes('把页面关了'))
+  check('v98：身份承诺与新手文案', html.includes('故事发生在南京') && !html.includes('data-school="other"') && html.includes('人性税') && html.includes('pocket-legend') && html.includes('decideHint') && js.includes("'还剩 '"))
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）
