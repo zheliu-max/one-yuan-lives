@@ -327,6 +327,11 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('v99：借出去的钱有还款闭环', js.includes('receivable: { name: \'室友\'') && js.includes('receivable: { name: \'小王\'') && js.includes('n.repaidByMonth') && js.includes('别人还钱') && js.includes("addEventListener('receivable'") === false)
   check('v99：关系命名与合并', js.includes("relation: '人情'") && js.includes("relation: '人情袋'") && js.includes("addRelation('交情'") && js.includes('__fid') && js.includes('rel-legend') && !js.includes('· 关系 +') && !js.includes('· 关系 −'))
   check('v99：暑期价格与宿舍/xw 文案', js.includes('下面价格按同行者系数即时换算') && js.includes('这周查寝') && js.includes('信任 ≥3：信任 +2') && js.includes('信任 ≥5：信任 +3'))
+  // v100：D7 必现 / D5 自然分手 / 关系合并 / 恋爱选项口径
+  check('v100：D7 高学业期末必现', js.includes('function finalHighEventFor') && js.includes('if ((m === 9 || m === 21 || m === 33) && stats && (stats.study || 0) >= 7)'))
+  check('v100：D5 中途分手收束', js.includes("romance.stage === 'ended' && !flags.noRomance") && js.includes('后来的路，你们没有一起走'))
+  check('v100：关系单一旧账（交情）', js.includes("var key = '交情';") && js.includes("if (opt.rel && !opt.friend) addRelation('交情', opt.rel);") && !js.includes('交情 +2 · 学业 −0.3') && js.includes('好感 +2 · 学业 −0.3'))
+  check('v100：小张/小郑走 friends', js.includes("var rel = __fid0 ? ((n.friends && n.friends[__fid0] && n.friends[__fid0].closeness) || 0)") && js.includes("if (!__fid0 && n.relSnap"))
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）
