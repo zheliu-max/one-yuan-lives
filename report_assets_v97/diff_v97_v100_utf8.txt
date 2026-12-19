@@ -1,0 +1,1105 @@
+diff --git "a/oyl\\app_v97_backup.js" "b/oyl\\app.js"
+index 600a384..72886f7 100644
+--- "a/oyl\\app_v97_backup.js"
++++ "b/oyl\\app.js"
+@@ -973,7 +973,7 @@
+ 
+   /* ---------- 舍友名字（跟随玩家性别） ---------- */
+   var CHAR_NAMES = {
+-    xl: { m: '小王', f: '小陶' },   // 学霸
++    xl: { m: '小陈', f: '小陶' },   // 学霸（原“小王”会与 xw 的占位符冲突）
+     az: { m: '小宋', f: '小徐' },   // 本地人
+     xw: { m: '小郭', f: '小杨' }    // 内敛
+   };
+@@ -1328,14 +1328,14 @@
+       options: [
+         { key: 'new', label: '买台新的', sub: '2,500 元 · 应急金见底', cost: 2500, pocket: 'freedom', memory: '手机被偷，换了新的' },
+         { key: 'used', label: '买台二手的', sub: '1,200 元 · 能用就行', cost: 1200, pocket: 'freedom', memory: '手机被偷，买了二手的' },
+-        { key: 'borrow', label: '借室友旧手机顶着', sub: '0 元 · 关系 −1.5', cost: 0, rel: -1.5, memory: '手机被偷，借手机撑了半年' }
++        { key: 'borrow', label: '借室友旧手机顶着', sub: '0 元 · 交情 −1.5', cost: 0, rel: -1.5, memory: '手机被偷，借手机撑了半年' }
+       ]
+     },
+     fraud: {
+       key: 'fraud', name: '电信诈骗', 
+       text: '“同学，刷单返利，一天三百。”你垫了 300，对方说再补 1,200 就能连本带利提现。',
+       options: [
+-        { key: 'report', label: '立刻报警、冻结账户', sub: '损失 300 元 · 止住', cost: 300, pocket: 'freedom', memory: '被刷单诈骗 300' },
++        { key: 'report', label: '立刻报警、冻结账户', sub: '损失 200 元（追回 100）· 止住', cost: 300, gain: 100, pocket: 'freedom', memory: '被刷单诈骗，报警追回 100' },
+         { key: 'chase', label: '再投 1,200 想回本', sub: '三成能回本，七成血本无归', cost: 1200, pocket: 'freedom', gamble: 0.3, memory: '被刷单诈骗，越陷越深' },
+         { key: 'stop', label: '认栽，当交学费', sub: '损失 300 元 · 不再纠缠', cost: 300, pocket: 'freedom', memory: '被刷单诈骗 300，及时止损' }
+       ]
+@@ -1345,7 +1345,7 @@
+       text: '成绩出来了。那门课挂了，补考也没过。教务系统里多了一行“重修”。',
+       options: [
+         { key: 'retake', label: '交钱重修', sub: '400 元 · 下学期重来', cost: 400, pocket: 'skill', memory: '挂了一门课，交钱重修' },
+-        { key: 'self', label: '找同学补课，自己啃', sub: '200 元 · 欠个人情', cost: 200, pocket: 'skill', rel: -0.5, memory: '挂科，靠同学补课' },
++        { key: 'self', label: '找同学补课，自己啃', sub: '200 元 · 交情 −0.5', cost: 200, pocket: 'skill', rel: -0.5, memory: '挂科，靠同学补课' },
+         { key: 'delay', label: '硬扛，明年再说', sub: '0 元 · 毕业延期风险', cost: 0, flag: 'delay', memory: '挂科没修，一直拖着' }
+       ]
+     },
+@@ -1462,9 +1462,32 @@
+     if (gainSrc) {
+       var gParts = monthParts(monthIndex);
+       n.cash += gainSrc.amount;
+-      n.events.push({ t: gainSrc.title, y: gParts.year, m: gParts.month, amt: gainSrc.amount, note: gainSrc.text, special: gainSrc.key });
+-    }
+-
++      var __gTitle = gainSrc.title, __gText = gainSrc.text;
++      if (gainSrc.key === 'intern' && yearIndex(monthIndex) + 1 >= 5) {
++        var __ag = state.near.afterGrad;
++        if (__ag === 'work') { __gTitle = '项目奖金'; __gText = '年底项目结项，发了一笔奖金。'; }
++        else if (__ag === 'grad') { __gTitle = '助研补贴'; __gText = '导师课题的补贴到账。'; }
++        else { __gTitle = '兼职收入'; __gText = '备考间隙做的兼职结了账。'; }
++      }
++      n.events.push({ t: __gTitle, y: gParts.year, m: gParts.month, amt: gainSrc.amount, note: __gText, special: gainSrc.key });
++    }
++
++  // 借出去的钱：到期自动还回来（记入当月“别人还钱”，账单闭合）
++  var __recs = n.receivables || [];
++  if (__recs.length) {
++    var __rp = monthParts(monthIndex);
++    var __rsum = 0;
++    var __keep = [];
++    __recs.forEach(function (r) {
++      if (r.due <= monthIndex) {
++        n.cash += r.amount; __rsum += r.amount;
++        n.events.push({ t: r.name + ' 还了钱', y: __rp.year, m: __rp.month, amt: r.amount, note: r.text || '借出去的钱回来了', special: 'repay', chosen: true });
++      } else __keep.push(r);
++    });
++    n.receivables = __keep;
++    if (__rsum > 0) n.repaidByMonth[monthIndex] = __rsum;
++  }
++
+     // 意外不再在推进时自动结算：改为按场景触发、由玩家在事件第二幕里回应
+   }
+ 
+@@ -1513,7 +1536,7 @@
+   /** 本月账本结余：收入 − 固定 − 承诺 − 分期 − 事件 − 意外（挑战强制储蓄再扣）。 */
+   function monthBalance(m) {
+     var n = state.near;
+-    var inc = monthlyAllowance(m) + monthGain(m);
++    var inc = monthlyAllowance(m) + monthGain(m) + ((n.repaidByMonth && n.repaidByMonth[m]) || 0);
+     var out = monthlyBase(m) + recurringTotal() + installmentMonthly() + eventCostFor(m, n.decisions[m] || {}) + accidentCostFor(m)
+       + (n.lastAutoSave || 0) + (n.lastChallengeSave || 0);
+     return inc - out;
+@@ -1545,6 +1568,8 @@
+   n.overspend = 0;
+   n.lastAutoSave = 0;
+   n.lastChallengeSave = 0;
++  n.receivables = [];
++  n.repaidByMonth = {};
+   n.recurring = [];
+   n.joint = 0;
+   n.installments = [];
+@@ -2103,7 +2128,7 @@
+     poor: { name: '1500 逆袭', budget: 1500, desc: '规则：每月强制存 100 进钱袋；生活费 1500。目标：用几年把差距追回来。' }
+   };
+ 
+-  var POCKET_NAMES = { money: '钱', skill: '能力', memory: '经历', relation: '关系', freedom: '选择权' };
++  var POCKET_NAMES = { money: '钱', skill: '能力', memory: '经历', relation: '人情', freedom: '选择权' };
+   var POCKET_COLORS = { money: '#c9a86a', skill: '#7fa8a0', memory: '#d98a6a', relation: '#b58cb0', freedom: '#8fa3c9' };
+ 
+   /* ---------- 近期：每月决策界面 ---------- */
+@@ -2129,7 +2154,7 @@
+     if (!box) return;
+     var m = state.slider;
+     var n = state.near;
+-    var inc = monthlyAllowance(m) + monthGain(m);
++    var inc = monthlyAllowance(m) + monthGain(m) + ((n.repaidByMonth && n.repaidByMonth[m]) || 0);
+     var fixed = monthlyBase(m);
+     var rc = recurringTotal();
+     var ins = installmentMonthly();
+@@ -2145,7 +2170,9 @@
+       ['分期', '−' + fmtMoney(ins)],
+       ['本月事件', '−' + fmtMoney(one)]
+     ];
+-    if (autoSave > 0) rows.push(['每天省下（自动）', '−' + fmtMoney(autoSave)]);
++    var repayIn = (n.repaidByMonth && n.repaidByMonth[m]) || 0;
++  if (repayIn > 0) rows.push(['别人还钱', '+' + fmtMoney(repayIn)]);
++  if (autoSave > 0) rows.push(['每天省下（自动）', '−' + fmtMoney(autoSave)]);
+     if (cSave > 0) rows.push(['强制储蓄（挑战）', '−' + fmtMoney(cSave)]);
+     rows.push(['本月结余', (bal >= 0 ? '+' : '') + fmtMoney(bal)]);
+     rows.push(['负债', fmtMoney(debt)]);
+@@ -2165,7 +2192,7 @@
+     var parts = monthParts(month);
+     var label = '第 ' + parts.year + ' 年 · ' + parts.month + ' 月';
+     $('#monthBadge').textContent = label;
+-    $('#monthLeft').textContent = (NEAR_MONTHS - month - 1) + ' 次';
++    $('#monthLeft').textContent = '还剩 ' + (NEAR_MONTHS - month - 1) + ' 个月';
+     $('#readoutLabel').textContent = label;
+     renderYearStrip();
+     renderFlavor(month);
+@@ -2236,7 +2263,7 @@
+           html += '<div class="comp-row">' + ev.companions.map(function (c) {
+             return '<button class="chip comp-chip' + (c.key === 'solo' ? ' is-on' : '') + '" data-comp="' + c.key + '">' + c.name + '</button>';
+           }).join('') + '</div>' +
+-            '<p class="comp-hint">跟谁去，会影响花销，也可能影响遇见谁。</p>';
++            '<p class="comp-hint">跟谁去，会影响花销；下面价格按同行者系数即时换算。</p>';
+         }
+         html += ev.options.map(function (o) {
+           var badge = o.kind ? '<span class="opt-kind ' + o.kind + '">' + (OPT_TAGS[o.kind] || '') + '</span>' : '';
+@@ -2807,9 +2834,9 @@
+           title: '奖学金评选',
+           text: '成绩排在前面，辅导员问你要不要申请国家励志奖学金。材料不少。',
+           options: [
+-            { key: 'apply', kind: 'invest', label: '认真准备材料', sub: '0 元 · 学业 +1 · 可能拿到 5,000', cost: 0, st: { study: 1 }, memory: '申请了奖学金', gain: 5000 },
++            { key: 'apply', kind: 'invest', label: '认真准备材料', sub: '0 元 · 学业 +1 · 拿到 5,000', cost: 0, st: { study: 1 }, memory: '申请了奖学金', gain: 5000 },
+             { key: 'skip', kind: 'save', label: '太麻烦，不申', sub: '0 元', cost: 0 },
+-            { key: 'share', kind: 'relate', label: '把名额让给室友', sub: '0 元 · 关系 +3', cost: 0, rel: 3, memory: '把奖学金名额让给了室友' }
++            { key: 'share', kind: 'relate', label: '把名额让给室友', sub: '0 元 · 交情 +3', cost: 0, rel: 3, memory: '把奖学金名额让给了室友' }
+           ]
+         };
+       }
+@@ -2857,9 +2884,9 @@
+           title: '回家过年',
+           text: '南京南到家里的高铁。学生票一年只有 4 次，且限家—校区间。',
+           options: [
+-            { key: 'hsr', kind: 'relate', label: '高铁回家', sub: '400 元 · 关系 +2', cost: 400, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '坐高铁回家过年' },
+-            { key: 'hard', kind: 'save', label: '12 小时硬座', sub: '200 元 · 关系 +1 · 身体 −1', cost: 200, pocket: 'relation', rel: 1, st: { body: -1 }, memory: '坐硬座回家' },
+-            { key: 'stay', kind: 'save', label: '留校打工', sub: '0 元 · 经历 +1 · 关系 −2', cost: 0, st: { exp: 1, social: -1 }, rel: -2, memory: '寒假留校打工没回家' }
++            { key: 'hsr', kind: 'relate', label: '高铁回家', sub: '400 元 · 交情 +2', cost: 400, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '坐高铁回家过年' },
++            { key: 'hard', kind: 'save', label: '12 小时硬座', sub: '200 元 · 交情 +1 · 身体 −1', cost: 200, pocket: 'relation', rel: 1, st: { body: -1 }, memory: '坐硬座回家' },
++            { key: 'stay', kind: 'save', label: '留校打工', sub: '收入 +800 · 经历 +1 · 交情 −2', cost: 0, gain: 800, st: { exp: 1, social: -1 }, rel: -2, memory: '寒假留校打工没回家' }
+           ]
+         };
+       }
+@@ -2873,8 +2900,8 @@
+           title: '压岁钱怎么用',
+           text: '长辈给的 2,000 元压岁钱到账了。这是你一年里最大的一笔“横财”。',
+           options: [
+-            { key: 'save', kind: 'save', label: '一分不动，全存起来', sub: '0 元 · 全进钱袋', cost: 0, memory: '压岁钱全存了' },
+-            { key: 'family', kind: 'relate', label: '请家里人吃顿饭', sub: '300 元 · 关系 +3', cost: 300, pocket: 'relation', rel: 3, st: { social: 1 }, memory: '用压岁钱请家人吃饭' },
++            { key: 'save', kind: 'save', label: '一分不动，全存起来', sub: '0 元 · 全进钱袋', cost: 0, moveToMoney: 2000, memory: '压岁钱全存了' },
++            { key: 'family', kind: 'relate', label: '请家里人吃顿饭', sub: '300 元 · 交情 +3', cost: 300, pocket: 'relation', rel: 3, st: { social: 1 }, memory: '用压岁钱请家人吃饭' },
+             { key: 'want', kind: 'save', label: '买一直想要的东西', sub: '800 元 · 经历 +1', cost: 800, pocket: 'memory', st: { exp: 1 }, memory: '用压岁钱买了想要的东西' }
+           ]
+         };
+@@ -2903,12 +2930,12 @@
+       when: function () { return true; },
+       build: function (parts) {
+         return {
+-          key: 'intern', tag: '实习', date: '8 月', major: false, scene: 'intern',
+-          title: '实习工资到手',
+-          text: '这个暑假你实习了，拿到 3,000 元。第一笔自己挣的钱。',
++          key: 'intern', tag: ((function () { var y = yearIndex(state.near.buildingMonth || 0) + 1; var a = state.near.afterGrad; return y >= 5 && a === 'work' ? '职场' : (y >= 5 && a === 'grad' ? '读研' : (y >= 5 && a === 'exam' ? '备考' : '实习')); })()), date: '8 月', major: false, scene: 'intern',
++          title: ((function () { var y = yearIndex(state.near.buildingMonth || 0) + 1; var a = state.near.afterGrad; if (y >= 5 && a === 'work') return '项目奖金到手'; if (y >= 5 && a === 'grad') return '助研补贴到账'; if (y >= 5 && a === 'exam') return '兼职收入到手'; return '实习工资到手'; })()),
++          text: ((function () { var y = yearIndex(state.near.buildingMonth || 0) + 1; var a = state.near.afterGrad; if (y >= 5 && a === 'work') return '项目结项，发了 3,000 元奖金。'; if (y >= 5 && a === 'grad') return '导师课题的补贴到账 3,000 元。'; if (y >= 5 && a === 'exam') return '备考间隙做的兼职结了账，3,000 元。'; return '这个暑假你实习了，拿到 3,000 元。第一笔自己挣的钱。'; })()),
+           options: [
+-            { key: 'all-save', kind: 'save', label: '全部存起来', sub: '0 元 · 全进钱袋', cost: 0, st: { study: 0.5 }, memory: '实习工资全存了' },
+-            { key: 'treat', kind: 'relate', label: '请室友吃一顿', sub: '200 元 · 关系 +2', cost: 200, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '用实习工资请了室友' },
++            { key: 'all-save', kind: 'save', label: '全部存起来', sub: '0 元 · 全进钱袋', cost: 0, moveToMoney: 3000, st: { study: 0.5 }, memory: '实习工资全存了' },
++            { key: 'treat', kind: 'relate', label: '请室友吃一顿', sub: '200 元 · 交情 +2', cost: 200, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '用实习工资请了室友' },
+             { key: 'gear', kind: 'invest', label: '买个新键盘/显示器', sub: '600 元 · 学业 +1', cost: 600, pocket: 'skill', st: { study: 1 }, memory: '用工资升级了装备' }
+           ]
+         };
+@@ -2921,11 +2948,11 @@
+         return {
+           key: 'double11', tag: '双十一', date: '11 月 11 日', major: false, scene: 'double11',
+           title: '双十一',
+-          text: ((state.near.debt && (state.near.debt.online || 0) > 0) ? '购物车里的东西，你已经放了三个月没舍得清。今晚它又降了 50。' : (state.near.cash < 200 ? '购物车躺了很多东西。你算了算这个月剩下的钱，把页面关了。' : '购物车里躺了很多东西。今天不打折的东西，明天也不会打折。')),
++          text: ((state.near.debt && (state.near.debt.online || 0) > 0) ? '购物车里的东西，你已经放了三个月没舍得清。今晚它又降了 50。' : (state.near.cash < 200 ? '购物车躺了很多东西。你算了算这个月剩下的钱，有点犹豫。' : '购物车里躺了很多东西。今天不打折的东西，明天也不会打折。')),
+           options: [
+             { key: 'stockpile', kind: 'save', label: '囤够一学期日用品', sub: '500 元 · 之后 4 个月固定支出 −60/月', cost: 500, pocket: 'relation', memory: '双十一囤了一学期日用品' },
+             { key: 'need', kind: 'save', label: '只买急用的', sub: '150 元', cost: 150, pocket: 'relation', memory: '双十一只买急用的' },
+-            { key: 'none', kind: 'save', label: '什么都不买', sub: '0 元 · 关系 −1', cost: 0, rel: -1, memory: '双十一什么都没买' }
++            { key: 'none', kind: 'save', label: '什么都不买', sub: '0 元 · 交情 −1', cost: 0, rel: -1, memory: '双十一什么都没买' }
+           ]
+         };
+       }
+@@ -3041,7 +3068,7 @@
+           title: '栖霞山看红叶',
+           text: '旺季门票 50 元，学生半价 25。南京的秋天只有几周。',
+           options: [
+-            { key: 'go', kind: 'relate', label: '约朋友一起去', sub: '80 元 · 经历 +1 · 关系 +1', cost: 80, pocket: 'memory', st: { exp: 1 }, rel: 1, memory: '国庆和朋友去看了红叶' },
++            { key: 'go', kind: 'relate', label: '约朋友一起去', sub: '80 元 · 经历 +1 · 交情 +1', cost: 80, pocket: 'memory', st: { exp: 1 }, rel: 1, memory: '国庆和朋友去看了红叶' },
+             { key: 'solo', kind: 'save', label: '一个人去', sub: '25 元 · 经历 +0.5', cost: 25, pocket: 'memory', st: { exp: 0.5 }, memory: '国庆一个人去看了红叶' },
+             { key: 'skip', kind: 'save', label: '人太多，不去', sub: '0 元', cost: 0, memory: '国庆没出门' }
+           ]
+@@ -3057,9 +3084,9 @@
+           title: '毕业季',
+           text: '最后一顿饭、最后一张合照。很多人会在这个月花掉一大笔。',
+           options: [
+-            { key: 'trip', kind: 'relate', label: '毕业旅行', sub: '3,500 元 · 经历 +2 · 关系 +2', cost: 3500, pocket: 'memory', st: { exp: 2, social: 1 }, rel: 2, memory: '毕业旅行' },
+-            { key: 'dinner', kind: 'relate', label: '送别饭', sub: '300 元 · 关系 +1.5', cost: 300, pocket: 'relation', rel: 1.5, st: { social: 1 }, memory: '请了送别饭' },
+-            { key: 'save', kind: 'save', label: '不花这笔钱', sub: '0 元 · 关系 −1', cost: 0, rel: -1, memory: '毕业季没花钱' }
++            { key: 'trip', kind: 'relate', label: '毕业旅行', sub: '3,500 元 · 经历 +2 · 交情 +2', cost: 3500, pocket: 'memory', st: { exp: 2, social: 1 }, rel: 2, memory: '毕业旅行' },
++            { key: 'dinner', kind: 'relate', label: '送别饭', sub: '300 元 · 交情 +1.5', cost: 300, pocket: 'relation', rel: 1.5, st: { social: 1 }, memory: '请了送别饭' },
++            { key: 'save', kind: 'save', label: '不花这笔钱', sub: '0 元 · 交情 −1', cost: 0, rel: -1, memory: '毕业季没花钱' }
+           ]
+         };
+       }
+@@ -3092,7 +3119,7 @@
+           text: '朋友约你跨年，人均 300 元。你也可以一个人在宿舍看直播。',
+           options: [
+             { key: 'party', kind: 'relate', label: '和朋友一起跨年', sub: '300 元 · 社交 +1.5', cost: 300, pocket: 'relation', st: { social: 1.5 }, rel: 1, memory: '和朋友一起跨年' },
+-            { key: 'home', kind: 'relate', label: '回家陪家人', sub: '200 元 · 关系 +1 · 身体 +0.5', cost: 200, pocket: 'relation', rel: 1, st: { body: 0.5 }, memory: '回家跨年' },
++            { key: 'home', kind: 'relate', label: '回家陪家人', sub: '200 元 · 交情 +1 · 身体 +0.5', cost: 200, pocket: 'relation', rel: 1, st: { body: 0.5 }, memory: '回家跨年' },
+             { key: 'alone', kind: 'save', label: '一个人在宿舍', sub: '0 元 · 经历 −0.5', cost: 0, st: { exp: -0.5 }, memory: '一个人跨年' }
+           ]
+         };
+@@ -3105,7 +3132,7 @@
+         return {
+           key: 'dorm', tag: '宿舍', date: parts.month + ' 月', major: false, scene: 'birthday',
+           title: '宿舍有点冷',
+-          text: '室友最近不怎么跟你说话。你也说不清是从哪件事开始的。' + dormKeeper() + '在群里发了通知。',
++          text: '室友最近不怎么跟你说话。你也说不清是从哪件事开始的。' + dormKeeper() + '在群里发了通知：这周查寝，记得收东西。',
+           options: [
+             { key: 'talk', kind: 'relate', label: '主动坐下来聊聊', sub: '0 元 · 社交 +1.5', cost: 0, rel: 1.5, st: { social: 1.5 }, memory: '主动和解了宿舍关系' },
+             { key: 'meal', kind: 'relate', label: '请他们吃顿夜宵', sub: '120 元 · 社交 +2', cost: 120, pocket: 'relation', rel: 2, st: { social: 2 }, memory: '请室友吃夜宵和好' },
+@@ -3116,7 +3143,7 @@
+     },
+     {
+       months: [3, 4, 5, 9, 10, 11, 12, 1, 2, 6, 7, 8], priority: 2,
+-      when: function (s) { var r = curRomance(); return !!r && r.stage === 'dating'; },
++      when: function (s, m) { var r = curRomance(); return !!r && r.stage === 'dating' && (m - (r.since || 0)) >= 12 && !(state.near.flags && state.near.flags.datingAnniv); },
+       build: function (parts) {
+         var name = (curRomance() && curRomance().name) || 'TA';
+         return {
+@@ -3124,9 +3151,9 @@
+           title: '这个月的约会',
+           text: name + '问你周末有没有空。',
+           options: [
+-            { key: 'date', kind: 'relate', label: '出去约会', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { exp: 0.5 }, memory: '和' + name + '约会' },
+-            { key: 'cheap', kind: 'save', label: '在学校走走', sub: '0 元 · 关系 +0.8', cost: 0, rel: 0.8, memory: '和' + name + '在校园里散步' },
+-            { key: 'busy', kind: 'invest', label: '说忙，要复习', sub: '0 元 · 学业 +1 · 关系 −1.5', cost: 0, st: { study: 1 }, rel: -1.5, memory: '为了复习推掉了约会' }
++            { key: 'date', kind: 'relate', label: '出去约会', sub: '150 元 · 交情 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { exp: 0.5 }, memory: '和' + name + '约会' },
++            { key: 'cheap', kind: 'save', label: '在学校走走', sub: '0 元 · 交情 +0.8', cost: 0, rel: 0.8, memory: '和' + name + '在校园里散步' },
++            { key: 'busy', kind: 'invest', label: '说忙，要复习', sub: '0 元 · 学业 +1 · 交情 −1.5', cost: 0, st: { study: 1 }, rel: -1.5, memory: '为了复习推掉了约会' }
+           ]
+         };
+       }
+@@ -3140,9 +3167,9 @@
+           title: '家里问你：今年回不回？',
+           text: '你已经连着三年寒假没回家了。电话那头沉默了一会儿。',
+           options: [
+-            { key: 'go', kind: 'relate', label: '这次回去', sub: '400 元 · 关系 +4', cost: 400, pocket: 'relation', rel: 4, st: { social: 1 }, memory: '三年后终于回家过年' },
+-            { key: 'call', kind: 'save', label: '回不去，多打几个电话', sub: '0 元 · 关系 +1', cost: 0, rel: 1, memory: '只给家里打了电话' },
+-            { key: 'ignore', kind: 'save', label: '继续不回', sub: '0 元 · 关系 −3', cost: 0, rel: -3, memory: '还是没回家' }
++            { key: 'go', kind: 'relate', label: '这次回去', sub: '400 元 · 交情 +4', cost: 400, pocket: 'relation', rel: 4, st: { social: 1 }, memory: '三年后终于回家过年' },
++            { key: 'call', kind: 'save', label: '回不去，多打几个电话', sub: '0 元 · 交情 +1', cost: 0, rel: 1, memory: '只给家里打了电话' },
++            { key: 'ignore', kind: 'save', label: '继续不回', sub: '0 元 · 交情 −3', cost: 0, rel: -3, memory: '还是没回家' }
+           ]
+         };
+       }
+@@ -3176,7 +3203,7 @@
+           title: '评优材料',
+           text: '辅导员在群里发通知：评奖学金要交材料，截止后天晚上。',
+           options: [
+-            { key: 'full', kind: 'invest', label: '花一晚写满', sub: '0 元 · 学业 +1', cost: 0, st: { study: 1 }, memory: '认真准备了评优材料', gain: 3000 },
++            { key: 'full', kind: 'invest', label: '花一晚写满', sub: '0 元 · 学业 +1 · 奖学金 3,000', cost: 0, st: { study: 1 }, memory: '认真准备了评优材料', gain: 3000 },
+             { key: 'brief', kind: 'save', label: '简单交一份', sub: '0 元 · 学业 +0.3', cost: 0, st: { study: 0.3 }, memory: '评优材料简单交了' },
+             { key: 'skip', kind: 'save', label: '不评了', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '没参加评优' }
+           ]
+@@ -3193,7 +3220,7 @@
+           text: genderWord('学长', '学姐') + '在群里发了内推码。要求不低，但也不是完全没戏。',
+           options: [
+             { key: 'apply', kind: 'invest', label: '改简历，投', sub: '0 元 · 经历 +1.5 · 学业 −0.3', cost: 0, st: { exp: 1.5, study: -0.3 }, memory: '投了实习简历' },
+-            { key: 'ask', kind: 'relate', label: '先请' + genderWord('学长', '学姐') + '喝杯咖啡', sub: '60 元 · 关系 +1.5 · 经历 +1', cost: 60, pocket: 'relation', rel: 1.5, st: { exp: 1 }, memory: '请学长喝咖啡问实习' },
++            { key: 'ask', kind: 'relate', label: '先请' + genderWord('学长', '学姐') + '喝杯咖啡', sub: '60 元 · 交情 +1.5 · 经历 +1', cost: 60, pocket: 'relation', rel: 1.5, st: { exp: 1 }, memory: '请学长喝咖啡问实习' },
+             { key: 'skip', kind: 'save', label: '再等等', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '暂时没投实习' }
+           ]
+         };
+@@ -3226,9 +3253,9 @@
+           title: '室友开口借钱',
+           text: '他家里出了点事，问你能不能先借 800，说下个月还。',
+           options: [
+-            { key: 'lend', kind: 'relate', label: '借 800', sub: '800 元 · 关系 +4', cost: 800, pocket: 'freedom', rel: 4, st: { social: 2 }, memory: '借给室友 800' },
+-            { key: 'half', kind: 'relate', label: '借 300，说明手头也紧', sub: '300 元 · 关系 +2', cost: 300, pocket: 'freedom', rel: 2, st: { social: 1 }, memory: '借给室友 300' },
+-            { key: 'no', kind: 'save', label: '说自己也没钱', sub: '0 元 · 关系 −1.5', cost: 0, rel: -1.5, st: { social: -0.5 }, memory: '没借钱给室友' }
++            { key: 'lend', kind: 'relate', label: '借 800', sub: '800 元（下月还）· 交情 +4', cost: 800, pocket: 'freedom', rel: 4, st: { social: 2 }, receivable: { name: '室友', amount: 800, after: 1 }, memory: '借给室友 800' },
++            { key: 'half', kind: 'relate', label: '借 300，说明手头也紧', sub: '300 元（下月还）· 交情 +2', cost: 300, pocket: 'freedom', rel: 2, st: { social: 1 }, receivable: { name: '室友', amount: 300, after: 1 }, memory: '借给室友 300' },
++            { key: 'no', kind: 'save', label: '说自己也没钱', sub: '0 元 · 交情 −1.5', cost: 0, rel: -1.5, st: { social: -0.5 }, memory: '没借钱给室友' }
+           ]
+         };
+       }
+@@ -3256,11 +3283,11 @@
+         return {
+           key: 'friend-ask', tag: '求助', date: parts.month + ' 月', major: false, scene: 'dorm',
+           title: '朋友找你帮忙',
+-          text: '他明天有个答辩，想借你的笔记本用一下午。你自己也要用。',
++          text: '他明天有个答辩，想借你的笔记本电脑用一下午。你自己也要用。',
+           options: [
+-            { key: 'yes', kind: 'relate', label: '借给他', sub: '0 元 · 关系 +2 · 学业 −0.5', cost: 0, rel: 2, st: { social: 1, study: -0.5 }, memory: '把电脑借给了朋友' },
+-            { key: 'later', kind: 'relate', label: '说晚上才能借', sub: '0 元 · 关系 +1', cost: 0, rel: 1, st: { social: 0.5 }, memory: '晚上才把电脑借给朋友' },
+-            { key: 'no', kind: 'save', label: '说自己要用', sub: '0 元 · 关系 −1', cost: 0, rel: -1, st: { study: 0.5 }, memory: '没借电脑给朋友' }
++            { key: 'yes', kind: 'relate', label: '借给他', sub: '0 元 · 交情 +2 · 学业 −0.5', cost: 0, rel: 2, st: { social: 1, study: -0.5 }, memory: '把电脑借给了朋友' },
++            { key: 'later', kind: 'relate', label: '说晚上才能借', sub: '0 元 · 交情 +1', cost: 0, rel: 1, st: { social: 0.5 }, memory: '晚上才把电脑借给朋友' },
++            { key: 'no', kind: 'save', label: '说自己要用', sub: '0 元 · 交情 −1', cost: 0, rel: -1, st: { study: 0.5 }, memory: '没借电脑给朋友' }
+           ]
+         };
+       }
+@@ -3301,7 +3328,7 @@
+     },
+     {
+       months: [9, 3], priority: 2,
+-      when: function (s) { var r = curRomance(); return !!r && r.stage === 'dating'; },
++      when: function (s, m) { var r = curRomance(); return !!r && r.stage === 'dating' && (m - (r.since || 0)) >= 12 && !(state.near.flags && state.near.flags.datingAnniv); },
+       build: function (parts) {
+         var name = (curRomance() && curRomance().name) || '对方';
+         return {
+@@ -3309,9 +3336,9 @@
+           title: '在一起一周年',
+           text: name + '没提，但你记得。',
+           options: [
+-            { key: 'gift', kind: 'relate', label: '准备个礼物', sub: '300 元 · 关系 +2.5', cost: 300, pocket: 'relation', rel: 2.5, st: { exp: 0.5 }, memory: '纪念日送了' + name + '礼物' },
+-            { key: 'letter', kind: 'save', label: '写封信，不花钱', sub: '0 元 · 关系 +1.5', cost: 0, rel: 1.5, memory: '纪念日写了封信' },
+-            { key: 'forget', kind: 'save', label: '装作忘了', sub: '0 元 · 关系 −2', cost: 0, rel: -2, memory: '把纪念日忘了' }
++            { key: 'gift', kind: 'relate', label: '准备个礼物', sub: '300 元 · 交情 +2.5', cost: 300, pocket: 'relation', rel: 2.5, st: { exp: 0.5 }, flag: 'datingAnniv', memory: '纪念日送了' + name + '礼物' },
++            { key: 'letter', kind: 'save', label: '写封信，不花钱', sub: '0 元 · 交情 +1.5', cost: 0, rel: 1.5, flag: 'datingAnniv', memory: '纪念日写了封信' },
++            { key: 'forget', kind: 'save', label: '装作忘了', sub: '0 元 · 交情 −2', cost: 0, rel: -2, flag: 'datingAnniv', memory: '把纪念日忘了' }
+           ]
+         };
+       }
+@@ -3453,11 +3480,11 @@
+           title: '第一次真的吵架',
+           text: '为了很碎的事吵了一架。你发现' + r.name + '花钱的样子，跟你想的不一样。',
+           options: [
+-            { key: 'talk', kind: 'relate', label: '坐下来认真聊一次', sub: '0 元 · 关系 +2 · 学业 −0.3', cost: 0,
++            { key: 'talk', kind: 'relate', label: '坐下来认真聊一次', sub: '0 元 · 好感 +2 · 学业 −0.3', cost: 0,
+               love: { op: 'love', n: 2 }, st: { study: -0.3 }, memory: '和' + r.name + '认真聊了一次' },
+-            { key: 'compromise', kind: 'relate', label: '各退一步，请顿饭', sub: '100 元 · 关系 +1', cost: 100, pocket: 'relation',
++            { key: 'compromise', kind: 'relate', label: '各退一步，请顿饭', sub: '100 元 · 好感 +1', cost: 100, pocket: 'relation',
+               love: { op: 'love', n: 1 }, memory: '和' + r.name + '各退一步' },
+-            { key: 'cold', kind: 'save', label: '冷战几天再说', sub: '0 元 · 关系 −3 · 社交 −0.5',
++            { key: 'cold', kind: 'save', label: '冷战几天再说', sub: '0 元 · 好感 −3 · 社交 −0.5',
+               love: { op: 'love', n: -3 }, st: { social: -0.5 }, memory: '和' + r.name + '冷战了几天' }
+           ]
+         };
+@@ -3476,9 +3503,9 @@
+           title: '一个要考研，一个要工作',
+           text: '你们第一次认真谈"以后"。方向不一样，谁也不肯先松口。',
+           options: [
+-            { key: 'travel', kind: 'relate', label: '每月见一次，先扛着', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation', recurring: { key: 'love-distance', label: '每月见一次（车票）', amount: 300, kind: 'spend' },
++            { key: 'travel', kind: 'relate', label: '每月见一次，先扛着', sub: '300 元 · 好感 +2', cost: 300, pocket: 'relation', recurring: { key: 'love-distance', label: '每月见一次（车票）', amount: 300, kind: 'spend' },
+               love: { op: 'love', n: 2 }, flag: 'distance', memory: '为了' + r.name + '每月往回跑' },
+-            { key: 'less', kind: 'save', label: '减少见面，各自忙', sub: '0 元 · 关系 −2',
++            { key: 'less', kind: 'save', label: '减少见面，各自忙', sub: '0 元 · 好感 −2',
+               love: { op: 'love', n: -2 }, flag: 'distance', memory: '和' + r.name + '见面越来越少了' },
+             { key: 'split', kind: 'save', label: '谈分开吧', sub: '0 元 · 身体 −1 · 社交 −1',
+               love: { op: 'end', reason: '你们的计划里放不下对方' }, st: { body: -1, social: -1 }, flag: 'distance', memory: '和' + r.name + '分开了' }
+@@ -3502,9 +3529,9 @@
+             ? r.name + '把两个城市的租房信息都发给了你。'
+             : '你们都知道这一天要来。谁都没先开口。',
+           options: [
+-            { key: 'together', kind: 'relate', label: '去同一个城市', sub: '0 元 · 关系 +2 · 经历 +0.5', cost: 0,
++            { key: 'together', kind: 'relate', label: '去同一个城市', sub: '0 元 · 好感 +2 · 经历 +0.5', cost: 0,
+               love: { op: 'love', n: 2 }, st: { exp: 0.5 }, flag: 'together', gradChoice: 'together', memory: '毕业时和' + r.name + '去了同一座城市' },
+-            { key: 'apart', kind: 'save', label: '先异地试试', sub: '0 元 · 关系 −1',
++            { key: 'apart', kind: 'save', label: '先异地试试', sub: '0 元 · 好感 −1',
+               love: { op: 'love', n: -1 }, gradChoice: 'longdist', memory: '和' + r.name + '开始异地' },
+             { key: 'break', kind: 'save', label: '分手吧', sub: '0 元 · 身体 −1.5 · 社交 −1',
+               love: { op: 'end', reason: '毕业那天，你们谁也没说"等我"' }, gradChoice: 'end', st: { body: -1.5, social: -1 }, memory: '毕业时和' + r.name + '分手' }
+@@ -3578,8 +3605,8 @@
+           text: '熄灯前他还在打，一局一局，都在输。耳机没摘。',
+           options: [
+             { key: 'small', kind: 'relate', label: '寒暄一句：「今天打得怎么样」', sub: '安全 · 亲近 +1', cost: 0, st: { social: 0.2 }, memory: '和小王寒暄了几句' },
+-            { key: 'deep', kind: 'relate', label: '问他：「你最近是不是不太对劲」', sub: '交心 · 看你们够不够熟', cost: 0, memory: '问小王最近怎么了' },
+-            { key: 'cross', kind: 'relate', label: '直接说：「有事别自己扛，我可以帮你」', sub: '越界 · 可能更近，也可能翻脸', cost: 0, memory: '跟小王说了有事我帮你' },
++            { key: 'deep', kind: 'relate', label: '问他：「你最近是不是不太对劲」', sub: '交心 · 信任 ≥3：信任 +2、亲近 +1；否则信任 −1', cost: 0, memory: '问小王最近怎么了' },
++            { key: 'cross', kind: 'relate', label: '直接说：「有事别自己扛，我可以帮你」', sub: '越界 · 信任 ≥5：信任 +3、亲近 +2；否则信任 −2、亲近 −1', cost: 0, memory: '跟小王说了有事我帮你' },
+             { key: 'ball', kind: 'relate', label: '约他明天去打球', sub: '180 元 · 亲近 +2 · 身体 +0.3', cost: 180, pocket: 'relation', st: { body: 0.3 }, memory: '约小王打了场球' }
+           ]
+         };
+@@ -3635,8 +3662,8 @@
+           title: '小王开口借三千块',
+           text: '他第一次提家里的事。说完把脸转开：「算了。当我没说。」',
+           options: [
+-            { key: 'lend', kind: 'relate', label: '借他 3,000', sub: '3,000 元 · 信任 +3', cost: 3000, pocket: 'freedom', memory: '借给小王 3,000' },
+-            { key: 'half', kind: 'relate', label: '借 1,500，剩下一起想办法', sub: '1,500 元 · 信任 +2', cost: 1500, pocket: 'freedom', memory: '借给小王 1,500' },
++            { key: 'lend', kind: 'relate', label: '借他 3,000', sub: '3,000 元（约半年后还）· 信任 +3', cost: 3000, pocket: 'freedom', receivable: { name: '小王', amount: 3000, after: 6 }, memory: '借给小王 3,000' },
++            { key: 'half', kind: 'relate', label: '借 1,500，剩下一起想办法', sub: '1,500 元（约半年后还）· 信任 +2', cost: 1500, pocket: 'freedom', receivable: { name: '小王', amount: 1500, after: 6 }, memory: '借给小王 1,500' },
+             { key: 'stay', kind: 'relate', label: '没钱，但陪你坐一晚上', sub: '0 元 · 信任 +1.5', cost: 0, memory: '没钱但陪小王坐了一晚' }
+           ]
+         };
+@@ -3711,11 +3738,11 @@
+         return {
+           key: 'th-social-high', tag: '社交 · 人情', date: parts.month + ' 月', major: true, scene: 'birthday',
+           title: '朋友结婚，请你去当' + role,
+-          text: '高中最好的朋友结婚。他说：你要是不来，这婚礼少一半意思。',
++          text: '高中最好的朋友结婚。对方说：你要是不来，这婚礼少一半意思。',
+           options: [
+-            { key: 'groom', kind: 'relate', label: '去当' + role + '，随 800', sub: '800 元 · 关系 +3 · 社交 +1', cost: 800, pocket: 'relation', rel: 3, st: { social: 1 }, memory: '去当了' + role },
+-            { key: 'money', kind: 'relate', label: '人到不了，随 500', sub: '500 元 · 关系 +1.5', cost: 500, pocket: 'relation', rel: 1.5, memory: '给朋友的婚礼随了份子' },
+-            { key: 'skip', kind: 'save', label: '说去不了，也没随', sub: '0 元 · 关系 −2', cost: 0, rel: -2, st: { social: -1 }, memory: '没去朋友的婚礼' }
++            { key: 'groom', kind: 'relate', label: '去当' + role + '，随 800', sub: '800 元 · 交情 +3 · 社交 +1', cost: 800, pocket: 'relation', rel: 3, st: { social: 1 }, memory: '去当了' + role },
++            { key: 'money', kind: 'relate', label: '人到不了，随 500', sub: '500 元 · 交情 +1.5', cost: 500, pocket: 'relation', rel: 1.5, memory: '给朋友的婚礼随了份子' },
++            { key: 'skip', kind: 'save', label: '说去不了，也没随', sub: '0 元 · 交情 −2', cost: 0, rel: -2, st: { social: -1 }, memory: '没去朋友的婚礼' }
+           ]
+         };
+       }
+@@ -3811,9 +3838,9 @@
+           title: '他把你当自己人',
+           text: '关系最好的那个朋友半夜忽然说：以后你要是有事，跟我说一声。',
+           options: [
+-            { key: 'promise', kind: 'relate', label: '认真应下，也请他记着这句', sub: '0 元 · 关系 +2 · 社交 +1', cost: 0, rel: 2, st: { social: 1 }, memory: '和最好的朋友约定互相照应' },
+-            { key: 'meal', kind: 'relate', label: '第二天请他吃顿饭', sub: '200 元 · 关系 +1.5', cost: 200, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '第二天请朋友吃了饭' },
+-            { key: 'joke', kind: 'save', label: '当玩笑听过就算了', sub: '0 元 · 关系 −1', cost: 0, rel: -1, memory: '把朋友那句话当玩笑' }
++            { key: 'promise', kind: 'relate', label: '认真应下，也请他记着这句', sub: '0 元 · 交情 +2 · 社交 +1', cost: 0, rel: 2, st: { social: 1 }, memory: '和最好的朋友约定互相照应' },
++            { key: 'meal', kind: 'relate', label: '第二天请他吃顿饭', sub: '200 元 · 交情 +1.5', cost: 200, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '第二天请朋友吃了饭' },
++            { key: 'joke', kind: 'save', label: '当玩笑听过就算了', sub: '0 元 · 交情 −1', cost: 0, rel: -1, memory: '把朋友那句话当玩笑' }
+           ]
+         };
+       }
+@@ -3826,8 +3853,8 @@
+           title: '你把他们都处成了点头之交',
+           text: '翻了一圈通讯录，想找个人说说话，发现没有一个能直接拨出去。',
+           options: [
+-            { key: 'reach', kind: 'relate', label: '挑一个，主动约出来', sub: '120 元 · 关系 +2 · 社交 +1', cost: 120, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '主动约了老朋友出来' },
+-            { key: 'family', kind: 'relate', label: '给家里打个电话', sub: '0 元 · 关系 +1 · 身体 +0.5', cost: 0, rel: 1, st: { body: 0.5 }, memory: '给家里打了个长电话' },
++            { key: 'reach', kind: 'relate', label: '挑一个，主动约出来', sub: '120 元 · 交情 +2 · 社交 +1', cost: 120, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '主动约了老朋友出来' },
++            { key: 'family', kind: 'relate', label: '给家里打个电话', sub: '0 元 · 交情 +1 · 身体 +0.5', cost: 0, rel: 1, st: { body: 0.5 }, memory: '给家里打了个长电话' },
+             { key: 'alone', kind: 'save', label: '把手机放下，一个人待着', sub: '0 元 · 社交 −0.5', cost: 0, st: { social: -0.5 }, memory: '一个人待着没找人说话' }
+           ]
+         };
+@@ -3929,6 +3956,85 @@
+     }
+   function loveFlags() {     var r = curRomance();     var cid = (r && r.charId) || 'x';     var store = state.near.flags || (state.near.flags = {});     var o = {};     ['aa','gift','rent','warnMoney','parents','saveTogether','story','storyDone','mine','time','fam','future','distance'].forEach(function (k) {       Object.defineProperty(o, k, { get: function () { return store['r_' + k + '_' + cid]; }, set: function (v) { store['r_' + k + '_' + cid] = v; } });     });     return o;   }
+   /** 钱观事件：每次给 2–3 个方向，没有标准答案。 */
++  /** 恋爱故事选项：按故事分别写，不再用一套“陪着/买东西/什么也没做”套所有钱观冲突。 */
++  var LOVE_STORY_OPTS = {
++    'xb-1': [
++      { key: 'a', kind: 'relate', label: '把外套还回去，一起走', sub: '0 元 · 好感 +1', cost: 0, love: { op: 'love', n: 1 }, memory: '闭馆时把外套还了回去' },
++      { key: 'b', kind: 'relate', label: '披着，第二天洗干净还', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '披着TA的外套回了宿舍' },
++      { key: 'c', kind: 'invest', label: '第二天买杯热饮还人情', sub: '15 元 · 好感 +1', cost: 15, pocket: 'relation', love: { op: 'love', n: 1 }, memory: '第二天请TA喝了热饮' }
++    ],
++    'xb-2': [
++      { key: 'a', kind: 'relate', label: '装作没看见，照常打招呼', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '撞见TA兼职，没多问' },
++      { key: 'b', kind: 'invest', label: '买瓶水，多付 20 不用找', sub: '20 元 · 好感 +1', cost: 20, pocket: 'relation', love: { op: 'love', n: 1 }, memory: '在便利店多付了 20' },
++      { key: 'c', kind: 'save', label: '劝TA别那么累', sub: '0 元 · 好感 −1 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '劝TA别那么累' }
++    ],
++    'xb-3': [
++      { key: 'a', kind: 'invest', label: '收下，回送一件差不多的', sub: '200 元 · 好感 +2', cost: 200, pocket: 'relation', mv: -1, love: { op: 'love', n: 2 }, memory: '收了笔，回了礼' },
++      { key: 'b', kind: 'relate', label: '收下，记在心里', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '收下TA送的笔' },
++      { key: 'c', kind: 'save', label: '太贵了，退回去', sub: '0 元 · 好感 −1 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '把笔退了回去' }
++    ],
++    'xq-1': [
++      { key: 'a', kind: 'invest', label: '去，费用我来出一半', sub: '400 元 · 好感 +3 · 经历 +0.5', cost: 400, pocket: 'memory', mv: -1, st: { exp: 0.5 }, love: { op: 'love', n: 3 }, memory: '说走就走去了黄山' },
++      { key: 'b', kind: 'invest', label: '去，AA', sub: '300 元 · 好感 +2 · 经历 +0.5', cost: 300, pocket: 'memory', st: { exp: 0.5 }, love: { op: 'love', n: 2 }, memory: 'AA 去了黄山' },
++      { key: 'c', kind: 'save', label: '这周要复习，下次吧', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, memory: '没去成说走就走的旅行' }
++    ],
++    'xq-2': [
++      { key: 'a', kind: 'relate', label: '支持，陪TA一起挑', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '支持TA买相机' },
++      { key: 'b', kind: 'relate', label: '先算算这个月还剩多少', sub: '0 元 · 好感 +1', cost: 0, love: { op: 'love', n: 1 }, memory: '和TA算了买相机的账' },
++      { key: 'c', kind: 'save', label: '五千块，太冲动了', sub: '0 元 · 好感 −2 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -2 }, memory: '说TA买相机太冲动' }
++    ],
++    'xq-3': [
++      { key: 'a', kind: 'invest', label: '早起去，全程陪着', sub: '200 元 · 好感 +2 · 经历 +0.5', cost: 200, pocket: 'memory', mv: -1, st: { exp: 0.5 }, love: { op: 'love', n: 2 }, memory: '周末和TA去了城郊' },
++      { key: 'b', kind: 'invest', label: '只去一天，另一天复习', sub: '100 元 · 好感 +1', cost: 100, pocket: 'memory', love: { op: 'love', n: 1 }, memory: '陪TA去了半天' },
++      { key: 'c', kind: 'save', label: '这周末想自己待着', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, memory: '周末没陪TA出去' }
++    ],
++    'xj-1': [
++      { key: 'a', kind: 'relate', label: '夸一句，也把自己的账给它看', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '和TA互相看了记账表' },
++      { key: 'b', kind: 'save', label: '开玩笑说太细了', sub: '0 元 · 好感 −1 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '笑TA记账太细' },
++      { key: 'c', kind: 'relate', label: '问TA要不要一起用同一个表', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '和TA共用一本账' }
++    ],
++    'xj-2': [
++      { key: 'a', kind: 'invest', label: '值，我陪你一起报', sub: '400 元 · 好感 +2 · 学业 +0.5', cost: 400, pocket: 'skill', mv: -1, st: { study: 0.5 }, love: { op: 'love', n: 2 }, memory: '陪TA报了考研班' },
++      { key: 'b', kind: 'relate', label: '先试听，别急着交钱', sub: '0 元 · 好感 +1', cost: 0, love: { op: 'love', n: 1 }, memory: '建议TA先试听' },
++      { key: 'c', kind: 'save', label: '太贵了，自学不行吗', sub: '0 元 · 好感 −1 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '觉得考研班太贵' }
++    ],
++    'xj-3': [
++      { key: 'a', kind: 'relate', label: '好，从下个月开始', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '答应和TA一起存钱' },
++      { key: 'b', kind: 'save', label: '先各存各的，看一年', sub: '0 元 · 好感 0', cost: 0, love: { op: 'love', n: 0 }, memory: '说先各存各的' },
++      { key: 'c', kind: 'save', label: '钱的事以后再说', sub: '0 元 · 好感 −1 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '钱的事往后推了' }
++    ],
++    'xl-1': [
++      { key: 'a', kind: 'invest', label: '这次我来买', sub: '200 元 · 好感 +2', cost: 200, pocket: 'relation', mv: -1, love: { op: 'love', n: 2 }, memory: '第三次终于我来买单' },
++      { key: 'b', kind: 'relate', label: '把账算清楚，AA 吧', sub: '0 元 · 好感 +1', cost: 0, love: { op: 'love', n: 1 }, memory: '提出 AA' },
++      { key: 'c', kind: 'save', label: '随TA去，下次再说', sub: '0 元 · 好感 −1 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '让TA买了第三次单' }
++    ],
++    'xl-2': [
++      { key: 'a', kind: 'invest', label: '先帮TA把最低还款垫上', sub: '300 元 · 好感 +2', cost: 300, pocket: 'relation', mv: -1, love: { op: 'love', n: 2 }, memory: '帮TA垫了花呗最低还款' },
++      { key: 'b', kind: 'relate', label: '陪TA一起列还款计划', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '陪TA列了还款计划' },
++      { key: 'c', kind: 'save', label: '装作没看见', sub: '0 元 · 好感 0 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: 0 }, memory: '当没看见TA的账单' }
++    ],
++    'xl-3': [
++      { key: 'a', kind: 'invest', label: '「那这个月我请，一起花」', sub: '150 元 · 好感 +1 · 经历 +0.5', cost: 150, pocket: 'memory', mv: -1, st: { exp: 0.5 }, love: { op: 'love', n: 1 }, memory: '陪TA把钱花了' },
++      { key: 'b', kind: 'save', label: '「攒一点，心里不慌」', sub: '0 元 · 好感 −1 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '劝TA攒一点' },
++      { key: 'c', kind: 'save', label: '各有各的活法，不接话', sub: '0 元 · 好感 0', cost: 0, love: { op: 'love', n: 0 }, memory: '没接TA的话' }
++    ],
++    'xz-1': [
++      { key: 'a', kind: 'relate', label: '尊重TA，把账分开', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '和TA各付各的' },
++      { key: 'b', kind: 'invest', label: '这顿我请，下次你请', sub: '120 元 · 好感 +1', cost: 120, pocket: 'relation', love: { op: 'love', n: 1 }, memory: '这顿我请，下次TA请' },
++      { key: 'c', kind: 'save', label: '有点见外，坚持我来', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, memory: '坚持买单让TA有点不自在' }
++    ],
++    'xz-2': [
++      { key: 'a', kind: 'relate', label: '收回来，问TA真正想要什么', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '把礼物收回，问TA想要什么' },
++      { key: 'b', kind: 'save', label: '留着，换个方式送', sub: '0 元 · 好感 0', cost: 0, love: { op: 'love', n: 0 }, memory: '礼物被退回，没再坚持' },
++      { key: 'c', kind: 'save', label: '生气：我一片心意', sub: '0 元 · 好感 −2 · 分歧 +1', cost: 0, gap: 1, love: { op: 'love', n: -2 }, memory: '为退礼物生了气' }
++    ],
++    'xz-3': [
++      { key: 'a', kind: 'relate', label: '让TA请，认真吃完这顿', sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '吃了TA奖学金请的饭' },
++      { key: 'b', kind: 'invest', label: '这顿我来，算祝贺', sub: '120 元 · 好感 +1', cost: 120, pocket: 'relation', love: { op: 'love', n: 1 }, memory: '请TA吃了顿庆功饭' },
++      { key: 'c', kind: 'save', label: '替你高兴，但饭就算了', sub: '0 元 · 好感 0', cost: 0, love: { op: 'love', n: 0 }, memory: '没去吃那顿奖学金饭' }
++    ]
++  };
++
+   function romanceEventFor(m, parts, stats, rnd) {
+     var n = state.near;
+     var r = curRomance();
+@@ -3967,7 +4073,7 @@
+           title: '又碰到了',
+           text: sc.scene + '，又看见' + sc.name + '。' + scP + '先看见的你：「上次那本书，我看完了。」',
+           options: [
+-            { key: 'eat', kind: 'relate', label: '一起走一段', sub: '0 元 · 关系 +', cost: 0,
++            { key: 'eat', kind: 'relate', label: '一起走一段', sub: '0 元 · 社交 +0.5', cost: 0,
+               love: { op: 'crush', name: sc.name, charId: sc.id }, st: { social: 0.5 }, mv: 0,
+               memory: '又遇到' + sc.name + '，一起走了一段' },
+             { key: 'help', kind: 'save', label: '帮' + scP + '个小忙', sub: '0 元',
+@@ -3993,15 +4099,12 @@
+         return {
+           key: 'love-story', tag: '关系', date: mo + ' 月', major: true, scene: 'dating',
+           title: __st.title,
+-          text: __st.text + ' ' + __cs.name + '：' + __cs.lines[1],
+-          options: [
+-            { key: 'with', kind: 'relate', label: '陪着' + P2, sub: '0 元 · 好感 +2', cost: 0, mv: 0, love: { op: 'love', n: 2 },
+-              memory: '陪' + P2 + '走过一段难的时候' },
+-            { key: 'gift', kind: 'relate', label: '买点东西送' + P2, sub: '200 元 · 好感 +3', cost: 200, pocket: 'relation', mv: -1, love: { op: 'love', n: 3 },
+-              memory: '给' + P2 + '买了点东西' },
+-            { key: 'none', kind: 'save', label: '什么也没做', sub: '0 元 · 好感 −1', cost: 0, mv: 0, gap: 1, love: { op: 'love', n: -1 },
+-              memory: '那段时间什么也没做' }
+-          ]
++          text: __st.text,
++    options: (LOVE_STORY_OPTS[__st.key] || [
++      { key: 'with', kind: 'relate', label: '陪着' + P2, sub: '0 元 · 好感 +2', cost: 0, love: { op: 'love', n: 2 }, memory: '陪' + P2 + '走过一段难的时候' },
++      { key: 'gift', kind: 'invest', label: '买点东西送' + P2, sub: '200 元 · 好感 +3', cost: 200, pocket: 'relation', mv: -1, love: { op: 'love', n: 3 }, memory: '给' + P2 + '买了点东西' },
++      { key: 'none', kind: 'save', label: '什么也没做', sub: '0 元 · 好感 −1', cost: 0, gap: 1, love: { op: 'love', n: -1 }, memory: '那段时间什么也没做' }
++    ])
+         };
+       }
+       if (year >= 5 && !f.parents && mo === 10 && r.love >= 6 && (m - (r.since || 0)) >= 12) {
+@@ -4218,6 +4321,7 @@
+     var n = state.near;
+     var mo = parts.month;
+     var year = yearIndex(m) + 1;
++    if (year > 2) return null;   // 大三大四让位给 4/10 月普通事件（清明/秋游/社团/运动会等），避免 focus 永久挡住
+     if (state.birthday && Number(state.birthday) === mo) return null;
+     if (mo !== 4 && mo !== 10) return null;   // 4/10 月：避开 3/9 月开学采购与 2 月春节
+     var slot = year + '-' + (mo === 10 ? 'fall' : 'spring');
+@@ -4239,6 +4343,60 @@
+   }
+ 
+ 
++  /** 毕业后（第 5–7 年）的专属事件：工作 / 读研 / 备考，各一条，每年 10 月出现。 */
++  function postgradEventFor(m, parts) {
++    var n = state.near;
++    var year = yearIndex(m) + 1;
++    if (year < 5 || parts.month !== 10) return null;
++    var ag = n.afterGrad;
++    if (ag === 'work') {
++      return {
++        key: 'pg-work', tag: '职场', date: '10 月', major: false, scene: 'intern',
++        title: '年底的绩效面谈',
++        text: '入职一年多了。主管把自评表推过来：「照实写。」',
++        options: [
++          { key: 'push', kind: 'invest', label: '把成绩写满，争一争', sub: '0 元 · 经历 +1 · 身体 −0.5', cost: 0, st: { exp: 1, body: -0.5 }, memory: '年底绩效面谈，争了一次' },
++          { key: 'steady', kind: 'save', label: '按部就班', sub: '0 元 · 社交 +0.5', cost: 0, st: { social: 0.5 }, memory: '绩效面谈按部就班' },
++          { key: 'slack', kind: 'save', label: '差不多就行', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '绩效面谈没太用力' }
++        ]
++      };
++    }
++    if (ag === 'grad') {
++      return {
++        key: 'pg-grad', tag: '读研', date: '10 月', major: false, scene: 'final',
++        title: '导师的新课题',
++        text: '组会上，导师把新课题分给了你：「这学期先跟这个。」',
++        options: [
++          { key: 'lab', kind: 'invest', label: '泡在实验室', sub: '0 元 · 学业 +1 · 身体 −0.5', cost: 0, st: { study: 1, body: -0.5 }, memory: '这学期泡在实验室' },
++          { key: 'intern', kind: 'relate', label: '偷偷去实习', sub: '0 元 · 经历 +1.5 · 学业 −0.5', cost: 0, st: { exp: 1.5, study: -0.5 }, memory: '读研期间偷偷去实习' },
++          { key: 'chill', kind: 'save', label: '先混着', sub: '0 元 · 身体 +0.5', cost: 0, st: { body: 0.5 }, memory: '课题先混着' }
++        ]
++      };
++    }
++    if (ag === 'exam') {
++      return {
++        key: 'pg-exam', tag: '备考', date: '10 月', major: false, scene: 'newterm',
++        title: '第二次备考',
++        text: '书还是那几本，人比去年安静。',
++        options: [
++          { key: 'full', kind: 'invest', label: '脱产再冲一年', sub: '0 元 · 学业 +1 · 身体 −0.5', cost: 0, st: { study: 1, body: -0.5 }, memory: '脱产再冲一年' },
++          { key: 'part', kind: 'relate', label: '边做兼职边考', sub: '0 元 · 经历 +1 · 学业 +0.3', cost: 0, st: { exp: 1, study: 0.3 }, memory: '边做兼职边备考' },
++          { key: 'job', kind: 'save', label: '先找份工作', sub: '0 元 · 经历 +0.5 · 社交 +0.5', cost: 0, st: { exp: 0.5, social: 0.5 }, memory: '先找了份工作' }
++        ]
++      };
++    }
++    return null;
++  }
++
++  /** 毕业后不再出现的校园事件（避免"毕业后还在上大学"）。 */
++  var CAMPUS_KEYS = { newterm: 1, newterm2: 1, final: 1, cet: 1, club: 1, 'sports-meet': 1, 'class-dinner': 1, 'callback-path': 1, 'callback-warn': 1, graduation: 1, 'roommate-borrow': 1, 'scholar-apply': 1, scholar: 1, 'gym-card': 1, assignment: 1, contest: 1, 'intern-apply': 1 };
++  function campusBlocked(m, ev) {
++    if (yearIndex(m) + 1 < 5) return false;
++    var k = ev && ev.key;
++    if (k === 'kaoyan') return state.near.afterGrad !== 'exam';
++    return !!CAMPUS_KEYS[k];
++  }
++
+   /** 大四 7 月：毕业去向（决定第 5 年起的收入与固定支出）。 */
+   function afterGradEventFor(m, parts) {
+     var n = state.near;
+@@ -4408,8 +4566,63 @@
+   }
+ 
+ 
++  /** D7：高学业期末兜底（大一大二大三 6 月，学业 ≥7），避免被毕业/实习等高优先事件抢占。 */
++  function finalHighEventFor(parts) {
++    return {
++      key: 'final', tag: '期末', date: parts.month + ' 月下旬', major: false, scene: 'final',
++      title: '期末周',
++      text: ((state.near.stats.body || 5) <= 3 ? '你已经连着一周没在两点前睡。书翻到第三遍，字开始飘。' : '该背的都背了，剩下的看状态。图书馆的位置得靠抢。'),
++      options: [
++        { key: 'study', kind: 'invest', label: '泡图书馆两周', sub: '80 元 · 学业 +1.5 · 身体 −1', cost: 80, pocket: 'skill', st: { study: 1.5, body: -1 }, memory: '期末泡了两周图书馆' },
++        { key: 'normal', kind: 'save', label: '正常复习', sub: '0 元 · 学业 +0.5', cost: 0, st: { study: 0.5 }, memory: '期末正常复习' },
++        { key: 'slack', kind: 'save', label: '看情况，先玩两天', sub: '0 元 · 学业 −0.5 · 经历 +1', cost: 0, st: { study: -0.5, exp: 1 }, memory: '期末先玩了两天' }
++      ]
++    };
++  }
++
++  /** 大四 6 月：毕业前的岔路（成绩够时）。选完即定去向（afterGrad），7 月不再重复问。 */
++  function callbackPathEventFor(m, parts, stats) {
++    var n = state.near;
++    if (yearIndex(m) + 1 !== 4 || parts.month !== 6) return null;
++    if (n.flags && n.flags.callbackPath) return null;
++    if (n.afterGrad) return null;
++    if (!stats || (stats.study || 0) < 6.5) return null;
++    return {
++      key: 'callback-path', tag: '岔路', date: '6 月', major: true, scene: 'graduation',
++      title: '毕业前的岔路',
++      text: '成绩不错，三条路都还开着：保研、直接工作、再考一年。',
++      options: [
++        { key: 'postgrad', kind: 'invest', label: '争取保研', sub: '0 元 · 学业 +1 · 经历 +0.5 · 去向：读研', cost: 0, st: { study: 1, exp: 0.5 }, flag: 'callbackPath', afterGrad: 'grad', memory: '决定争取保研' },
++        { key: 'job', kind: 'invest', label: '直接工作', sub: '0 元 · 经历 +2 · 去向：工作', cost: 0, st: { exp: 2 }, flag: 'callbackPath', afterGrad: 'work', memory: '决定直接工作' },
++        { key: 'rest', kind: 'save', label: '再考一年，先不就业', sub: '0 元 · 身体 +2 · 学业 −1 · 去向：备考', cost: 0, st: { body: 2, study: -1 }, flag: 'callbackPath', afterGrad: 'exam', memory: '毕业后先备考一年' }
++      ]
++    };
++  }
++
++  /** 大四 6 月：毕业恋爱抉择（在一起才出现，且只问一次）。 */
++  function loveGraduationEventFor(m, parts) {
++    var n = state.near;
++    if (yearIndex(m) + 1 !== 4 || parts.month !== 6) return null;
++    if (n.flags && n.flags.gradChoice) return null;
++    var r = curRomance();
++    if (!r || r.stage !== 'dating') return null;
++    var strong = r.love >= 6;
++    return {
++      key: 'love-graduation', tag: '毕业抉择', date: '6 月', major: true, scene: 'graduation',
++      title: '毕业了，你们怎么办',
++      text: strong
++        ? r.name + '把两个城市的租房信息都发给了你。'
++        : '你们都知道这一天要来。谁都没先开口。',
++      options: [
++        { key: 'together', kind: 'relate', label: '去同一个城市', sub: '0 元 · 好感 +2 · 经历 +0.5', cost: 0, love: { op: 'love', n: 2 }, st: { exp: 0.5 }, flag: 'together', gradChoice: 'together', memory: '毕业时和' + r.name + '去了同一座城市' },
++        { key: 'apart', kind: 'save', label: '先异地试试', sub: '0 元 · 好感 −1', cost: 0, love: { op: 'love', n: -1 }, gradChoice: 'longdist', memory: '和' + r.name + '开始异地' },
++        { key: 'break', kind: 'save', label: '分手吧', sub: '0 元 · 身体 −1.5 · 社交 −1', cost: 0, love: { op: 'end', reason: '毕业那天，你们谁也没说"等我"' }, gradChoice: 'end', st: { body: -1.5, social: -1 }, memory: '毕业时和' + r.name + '分手' }
++      ]
++    };
++  }
++
+   /** 一次性关键事件的兜底：到最后一个窗口月仍未出现，就强制安排（在余波之后、余波/门槛/危机之前）。 */
+-  function deadlineEventFor(m, parts) {
++  function deadlineEventFor(m, parts, stats) {
+     var n = state.near;
+     var f = n.flags || {};
+     var ev = null;
+@@ -4418,6 +4631,13 @@
+     if (m === 30 && !f.bigPc) { ev = bigSpendEventFor(m, parts); if (ev && ev.key === 'big-pc') return ev; }        // 电脑：大三 3 月
+     if (m === 32 && !f.w_intern) { ev = windowEventFor(m, parts); if (ev) return ev; }          // 实习：大三 4/5 月，最后 5 月
+     if (m === 34 && !f.bigCam) { ev = bigSpendEventFor(m, parts); if (ev && ev.key === 'big-camera') return ev; }   // 相机：大三 4/5/7/10/11 月，最后 7 月
++    if ((m === 9 || m === 21 || m === 33) && stats && (stats.study || 0) >= 7) return finalHighEventFor(parts);   // D7：高学业期末必现（大一大二大三 6 月）
++    if (m === 45) {   // 大四 6 月：先恋爱毕业抉择，再成绩岔路（两者都带去向/抉择，且只问一次）
++      var __lg = loveGraduationEventFor(m, parts);
++      if (__lg) return __lg;
++      var __cp = callbackPathEventFor(m, parts, stats);
++      if (__cp) return __cp;
++    }
+     if (m === 47 && !n.afterGrad) { ev = afterGradEventFor(m, parts); if (ev) return ev; }      // 毕业去向：大四 7/8 月，最后 8 月
+     return null;
+   }
+@@ -4433,7 +4653,7 @@
+     // 1. 余波最高优先
+     var fu = followupFor(m);
+     if (fu) return fu;
+-    var dl = deadlineEventFor(m, parts);
++    var dl = deadlineEventFor(m, parts, stats);
+     if (dl) return dl;
+ 
+     // 余波之后：状态刚跨过门槛的那个月，演专属剧情
+@@ -4444,6 +4664,10 @@
+ 
+     var rme = romanceEventFor(m, parts, stats, rnd);
+     if (rme) return rme;
++    if (year >= 5) {
++      var __pg = postgradEventFor(m, parts);
++      if (__pg) return __pg;
++    }
+ 
+ 
+     // 3. 优先级 3 的大事件先挑（暑假 / 寒假 / 春节 / 双十一 / 实习 / 毕业 / 期末）
+@@ -4463,22 +4687,26 @@
+     // 恋爱机会：独立于大事件，按概率触发
+     var rm = romanceMeetEvent(m, parts, stats, rnd);
+     if (rm) return rm;
+-    var fo = focusEventFor(m, parts, stats);
+-    if (fo) return fo;
+-    var ch = charEventFor(m, parts, stats, rnd, false);
+-    if (ch) return localizeFriendText(ch);
+-
+-    // 3. 没有大事件，才轮到生日
+-    if (state.birthday && mo === Number(state.birthday)) return birthdayEvent(mo);
+-    var friend = FRIENDS.filter(function (f) { return f.birthday === mo; })[0];
+-    if (friend && rnd() < 0.55) return localizeFriendText(friendBirthdayEvent(friend, mo, m, year));
+-
+-    // 4. 其余普通事件
+-    var poolEv = tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
+-    if (poolEv) return localizeFriendText(poolEv);
+-    var chd = charEventFor(m, parts, stats, rnd, true);
+-    if (chd) return localizeFriendText(chd);
+-    return tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
++    var fo = focusEventFor(m, parts, stats);
++    if (fo) return fo;
++
++    // 3. 生日优先于普通事件池
++    if (state.birthday && mo === Number(state.birthday)) return birthdayEvent(mo);
++    var friend = FRIENDS.filter(function (f) { return f.birthday === mo; })[0];
++    if (friend && rnd() < 0.55) return localizeFriendText(friendBirthdayEvent(friend, mo, m, year));
++
++    // 4. 普通事件池（清明/秋游/社团/运动会/评优/借笔记…）放在舍友日常之前，避免被 focus/日常长期挤到不可见
++    var poolEv = tryBuildGroup(candsFor(mo, stats, m, year, 1, 2), parts, stats, rnd, m, year);
++    if (poolEv) return localizeFriendText(poolEv);
++
++    // 5. 舍友剧情点兜底（毕业后不再出现）
++    if (year < 5) {
++      var ch = charEventFor(m, parts, stats, rnd, false);
++      if (ch) return localizeFriendText(ch);
++      var chd = charEventFor(m, parts, stats, rnd, true);
++      if (chd) return localizeFriendText(chd);
++    }
++    return null;
+   }
+ 
+   /** 按月份 + 状态 + 优先级区间筛候选。 */
+@@ -4504,7 +4732,7 @@
+       var ev = typeof group[k].build === 'function'
+         ? group[k].build(parts, stats, rnd, m, year)
+         : group[k].build;
+-      if (ev) return ev;
++      if (ev && !campusBlocked(m, ev)) return ev;
+     }
+     return null;
+   }
+@@ -4905,14 +5133,13 @@
+   function friendBirthdayEvent(friend, mo, monthIndex, year) {
+     var nm = friend.charId ? charName(friend.charId) : friend.name;
+     var n = state.near;
+-    var rel = (n.relations && n.relations[nm]) || 0;
++  var __fid0 = (friend.name === '小张') ? 'zh' : (friend.name === '小郑' ? 'zhg' : null);
++  var rel = __fid0 ? ((n.friends && n.friends[__fid0] && n.friends[__fid0].closeness) || 0) : ((n.relations && n.relations['交情']) || 0);
+     var tier = relTier(rel);
+ 
+     // 去年同一个月的关系值 → 判断今年是不是"升级了"
+     var prevRel = null;
+-    if (n.relSnap && n.relSnap[monthIndex - 12] && typeof n.relSnap[monthIndex - 12][nm] === 'number') {
+-      prevRel = n.relSnap[monthIndex - 12][nm];
+-    }
++    if (!__fid0 && n.relSnap && n.relSnap[monthIndex - 12] && typeof n.relSnap[monthIndex - 12]['交情'] === 'number') prevRel = n.relSnap[monthIndex - 12]['交情'];
+     var upgraded = prevRel != null && relTier(prevRel) < tier;
+ 
+     var head = '';
+@@ -4931,27 +5158,38 @@
+       // 还不熟：只有轻量选项
+       text = '你的' + friend.role + nm + '要过生日了。你们还不算熟。' + yearTone;
+       options = [
+-        { key: 'redpack', kind: 'save', label: '发个红包意思一下', sub: '66 元 · 关系 +0.5', cost: 66, pocket: 'relation', rel: 0.5, st: { social: 0.3 }, memory: '给' + nm + '发了生日红包' },
+-        { key: 'gift', kind: 'relate', label: '挑个小礼物', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + nm + '礼物' },
+-        { key: 'skip', kind: 'save', label: '装作不知道', sub: '0 元 · 关系 −2', cost: 0, rel: -2, memory: '错过了' + nm + '的生日' }
++        { key: 'redpack', kind: 'save', label: '发个红包意思一下', sub: '66 元 · 交情 +0.5', cost: 66, pocket: 'relation', rel: 0.5, st: { social: 0.3 }, memory: '给' + nm + '发了生日红包' },
++        { key: 'gift', kind: 'relate', label: '挑个小礼物', sub: '150 元 · 交情 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + nm + '礼物' },
++        { key: 'skip', kind: 'save', label: '装作不知道', sub: '0 元 · 交情 −2', cost: 0, rel: -2, memory: '错过了' + nm + '的生日' }
+       ];
+     } else if (tier === 2) {
+       options = [
+-        { key: 'meal', kind: 'relate', label: '请他吃顿饭', sub: '200 元 · 关系 +2', cost: 200, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '给' + nm + '过生日' },
+-        { key: 'gift', kind: 'relate', label: '送他一直想要的那本书', sub: '150 元 · 关系 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + nm + '一本书' },
+-        { key: 'redpack', kind: 'save', label: '发个红包', sub: '66 元 · 关系 +0.5', cost: 66, pocket: 'relation', rel: 0.5 },
+-        { key: 'forget', kind: 'save', label: '忘了，第二天才想起来', sub: '0 元 · 关系 −2.5', cost: 0, rel: -2.5, st: { social: -1 }, memory: '忘了' + nm + '的生日' }
++        { key: 'meal', kind: 'relate', label: '请他吃顿饭', sub: '200 元 · 交情 +2', cost: 200, pocket: 'relation', rel: 2, st: { social: 1 }, memory: '给' + nm + '过生日' },
++        { key: 'gift', kind: 'relate', label: '送他一直想要的那本书', sub: '150 元 · 交情 +1.5', cost: 150, pocket: 'relation', rel: 1.5, st: { social: 0.5 }, memory: '送了' + nm + '一本书' },
++        { key: 'redpack', kind: 'save', label: '发个红包', sub: '66 元 · 交情 +0.5', cost: 66, pocket: 'relation', rel: 0.5 },
++        { key: 'forget', kind: 'save', label: '忘了，第二天才想起来', sub: '0 元 · 交情 −2.5', cost: 0, rel: -2.5, st: { social: -1 }, memory: '忘了' + nm + '的生日' }
+       ];
+     } else {
+       // 铁哥们：专属情节
+       text = '你的' + friend.role + nm + '要过生日了。' + yearTone + '你们已经很熟，熟到不用太客气。';
+       options = [
+-        { key: 'talk', kind: 'relate', label: '陪他走一圈操场，听他说说心里话', sub: '180 元 · 关系 +2.5 · 社交 +1', cost: 180, pocket: 'relation', rel: 2.5, st: { social: 1, body: -0.3 }, memory: '陪' + nm + '喝了一场，听他说了心里话' },
+-        { key: 'wish', kind: 'relate', label: '把他念叨过的东西买下来', sub: '300 元 · 关系 +2', cost: 300, pocket: 'relation', rel: 2, st: { social: 0.5 }, memory: '把' + nm + '念叨的东西买下来了' },
+-        { key: 'simple', kind: 'save', label: '就一起吃个食堂', sub: '30 元 · 关系 +1', cost: 30, pocket: 'relation', rel: 1, memory: '和' + nm + '在食堂过了生日' }
++        { key: 'talk', kind: 'relate', label: '陪他走一圈操场，听他说说心里话', sub: '180 元 · 交情 +2.5 · 社交 +1', cost: 180, pocket: 'relation', rel: 2.5, st: { social: 1, body: -0.3 }, memory: '陪' + nm + '喝了一场，听他说了心里话' },
++        { key: 'wish', kind: 'relate', label: '把他念叨过的东西买下来', sub: '300 元 · 交情 +2', cost: 300, pocket: 'relation', rel: 2, st: { social: 0.5 }, memory: '把' + nm + '念叨的东西买下来了' },
++        { key: 'simple', kind: 'save', label: '就一起吃个食堂', sub: '30 元 · 交情 +1', cost: 30, pocket: 'relation', rel: 1, memory: '和' + nm + '在食堂过了生日' }
+       ];
+     }
+ 
++  // 小张/小郑 已在新朋友面板：生日效果写进 friends（亲近/信任），不再只写隐藏的旧 relations
++  var __fid = __fid0;
++  if (__fid) {
++    options.forEach(function (o) {
++      if (typeof o.rel !== "number") return;
++      var __tr = o.rel > 0 ? 0.5 : (o.rel < 0 ? -0.3 : 0);
++      o.friend = { id: __fid, closeness: o.rel, trust: __tr };
++      o.sub = o.sub.replace(/交情 ([+−])([\d.]+)/, function (m0, s0, v0) { return '亲近 ' + s0 + v0 + (__tr ? (' · 信任 ' + (__tr > 0 ? '+' : '−') + '0.5') : ''); });
++    });
++  }
++
+     if (upgraded) text = head + text;
+ 
+     return {
+@@ -4989,9 +5227,9 @@
+         title: '室友提起了那部旧手机',
+         text: '他说：“那手机你要用就先用着。”语气很轻，但你知道意思。',
+         options: [
+-          { key: 'meal', label: '请他吃顿饭', sub: '200 元 · 关系 +2', cost: 200, pocket: 'relation', rel: 2, memory: '请室友吃饭，还了手机人情' },
+-          { key: 'newone', label: '买台新的还他', sub: '1,200 元 · 关系 +4', cost: 1200, pocket: 'relation', rel: 4, memory: '还了室友一台新手机' },
+-          { key: 'ignore', label: '当没听懂', sub: '0 元 · 关系 −2', cost: 0, rel: -2, memory: '欠了室友的人情没还' }
++          { key: 'meal', label: '请他吃顿饭', sub: '200 元 · 交情 +2', cost: 200, pocket: 'relation', rel: 2, memory: '请室友吃饭，还了手机人情' },
++          { key: 'newone', label: '买台新的还他', sub: '1,200 元 · 交情 +4', cost: 1200, pocket: 'relation', rel: 4, memory: '还了室友一台新手机' },
++          { key: 'ignore', label: '当没听懂', sub: '0 元 · 交情 −2', cost: 0, rel: -2, memory: '欠了室友的人情没还' }
+         ]
+       };
+     }
+@@ -5016,7 +5254,7 @@
+         text: '拖了大半年，这门课现在变成毕业前必须解决的事。',
+         options: [
+           { key: 'cram', label: '报个冲刺班', sub: '500 元 · 一把过', cost: 500, pocket: 'skill', clearFlag: 'delay', memory: '报班把那门课补过了' },
+-          { key: 'beg', label: '找老师求情', sub: '0 元 · 关系 −2，五成能过', cost: 0, rel: -2, gamblePass: 0.5, memory: '找老师求情，过了' },
++          { key: 'beg', label: '找老师求情', sub: '0 元 · 交情 −2，五成能过', cost: 0, rel: -2, gamblePass: 0.5, memory: '找老师求情，过了' },
+           { key: 'giveup', label: '继续拖', sub: '0 元 · 延毕风险真的来了', cost: 0, flag: 'delay', memory: '重修一直拖到毕业' }
+         ]
+       };
+@@ -5091,7 +5329,7 @@
+         cost += 1200;
+       }
+     }
+-    if (opt.rel) addRelation('朋友', opt.rel);
++    if (opt.rel) addRelation('交情', opt.rel);
+     if (opt.flag) {
+       n.flags = n.flags || {};
+       n.flags[opt.flag] = true;
+@@ -5105,11 +5343,14 @@
+ 
+   /* ---------- 事件应用 ---------- */
+ 
+-  function addRelation(name, delta) {
+-    if (!name) return;
+-    state.near.relations = state.near.relations || {};
+-    state.near.relations[name] = Math.max(0, Math.round(((state.near.relations[name] || 0) + delta) * 10) / 10);
+-  }
++  function addRelation(name, delta) {
++    // 旧朋友/室友统一记入“交情”一个账本；小张/小郑走 friends（不再并存同名两套）
++    var n = state.near;
++    n.relations = n.relations || {};
++    var key = '交情';
++    n.relations[key] = Math.max(0, Math.round(((n.relations[key] || 0) + delta) * 10) / 10);
++    return n.relations[key];
++  }
+ 
+   function spendFrom(pocket, amount) {
+     var n = state.near;
+@@ -5354,7 +5595,7 @@
+   }
+ 
+   var POCKET_LABEL = {
+-    money: '钱袋', skill: '能力袋', memory: '经历袋', relation: '关系袋', freedom: '应急备用金'
++    money: '钱袋', skill: '能力袋', memory: '经历袋', relation: '人情袋', freedom: '应急备用金'
+   };
+ 
+   /**
+@@ -5471,6 +5712,8 @@
+     if (cost2 > 0) spendCash(cost2, opt.pocket);
+     if (cost2 > 0 && /^(money-|love-|win-|ex-)/.test(ev.key)) state.near.loveSpent = (state.near.loveSpent || 0) + cost2;
+     state.near.borrowPref = null;
++    if (opt.moveToMoney) { var __mv = Math.min(opt.moveToMoney, Math.max(0, state.near.cash)); state.near.cash -= __mv; state.near.money += __mv; }
++  if (opt.receivable) { state.near.receivables = state.near.receivables || []; state.near.receivables.push({ name: opt.receivable.name, amount: opt.receivable.amount, due: monthIndex + (opt.receivable.after || 1), text: opt.receivable.text || '借出去的钱' }); }
+     // 宿舍角色事件
+     if (ev.charId) {
+       var __msg = '';
+@@ -5544,7 +5787,7 @@
+       n.cash += opt.gain;
+       n.events.push({ t: ev.title + '（收入）', y: y, m: mo, amt: opt.gain, note: '到账', special: ev.key });
+     }
+-    if (opt.rel) addRelation(ev.friend ? ev.friend.name : '朋友', opt.rel);
++    if (opt.rel && !opt.friend) addRelation('交情', opt.rel);   // 小张/小郑只走 friends，避免双记
+     // 恋爱：选项带 win 时先判定，失败只留一条"差点"
+     if (opt.love) {
+       if (opt.win === false) {
+@@ -5719,11 +5962,15 @@
+     var list = $('#relationList');
+     if (!section || !list) return;
+     var rel = state.near.relations || {};
++  var __fr = state.near.friends || {};
++  var __fnames = {};
++  Object.keys(__fr).forEach(function (id) { __fnames[__fr[id].name] = 1; });
+     var names = Object.keys(rel);
+     var romance = curRomance();
+     if (!names.length && !romance && !(state.near.friends && Object.keys(state.near.friends).length)) { section.hidden = true; return; }
+     section.hidden = false;
+     var html = '';
++  names = names.filter(function (n) { return !__fnames[n]; });   // 小张/小郑 已由新朋友面板显示
+     names.forEach(function (name) {
+       var v = rel[name];
+       var mood = v >= 4 ? '很铁' : v >= 2 ? '不错' : v > 0 ? '一般' : '有点冷';
+@@ -5747,7 +5994,7 @@
+       var stage = f.trust >= 4 ? '能托付' : (f.trust >= 2 ? '不错' : '点头之交');
+       html += '<div class="rel-row"><span>' + f.name + ' · ' + f.role + '（亲近 ' + f.closeness + ' · 信任 ' + f.trust + '）</span><b>' + stage + '</b></div>';
+     });
+-    list.innerHTML = html;
++    list.innerHTML = html + '<p class="rel-legend">交情＝室友/老朋友合计（旧账已并入这一本）；亲近·信任＝小张/小郑；好感＝恋爱；人情＝钱口袋（请客/家人/朋友）。</p>';
+   }
+ 
+   /** 状态层：学业 / 社交 / 经历 / 身体。 */
+@@ -6372,6 +6619,8 @@
+     var bestFriend = Object.keys(friends).sort(function (x, y) { return friends[y] - friends[x]; })[0];
+     var relTotal = relTotalOf(friends);
+     var romance = n.romance;
++    var ag = n.afterGrad || null;
++    var __gc0 = flags.gradChoice || '';
+ 
+     var ENDING_IDS = {
+ 
+@@ -6417,6 +6666,13 @@
+         '十年后：你把"早睡"写进了日程表，体检报告成了你每年最紧张的一张纸。');
+     }
+ 
++    // 明确的毕业恋爱抉择优先：选“分手吧”就不再被学业/去向结局覆盖
++    if (__gc0 === 'end') {
++      return pick('谈过，但没走到最后', '你在大学里爱过一个人',
++        '（' + ((romance && romance.name) || '那个人') + '）毕业那天，你们把话说开了，也把路分开了。',
++        '十年后：你偶尔还会想起那几年。后来的感情里，你学会了先说清楚要什么。');
++    }
++
+     // 恋爱与学业同时在线：一条合并的结局
+     if (romance && romance.stage === 'dating' && romance.love >= 7 && s.study >= 6.5) {
+       return pick('两个人一起往上走',
+@@ -6425,33 +6681,46 @@
+         '十年后：你们在一间不大的出租屋里回过头看，那几年最紧的时候，也是最好过的时候。');
+     }
+ 
+-    // 学业高 + 社交不差：读书这条路走得最顺
+-    if (s.study >= 8.5 && s.social >= 6 && flags.cet6) {
++    // 学业高 + 社交不差：读书这条路走得最顺（只有去向允许读书时才走学术结局：工作/备考不产出保研；选了恋爱毕业抉择也交给恋爱线）
++    var __academic = (ag !== 'work' && ag !== 'exam') && !__gc0;
++    if (__academic && s.study >= 8.5 && s.social >= 6 && flags.cet6) {
+       return pick('保研（带着人脉）',
+         '你保研去了另一座城市，导师是朋友介绍的',
+         '成绩一直排在前头，关系也没落下。有人替你说了那句话。',
+         '十年后：你留在了那座城市，' + genderWord('师兄', '师姐') + '成了合伙人，你们一起开了间小公司。');
+     }
+     // 学业够，但卡在六级——这是现实里最常见的一种"差一点"
+-    if (s.study >= 7.5 && !flags.cet6) {
++    if (__academic && s.study >= 7.5 && !flags.cet6) {
+       return pick('六级这一关',
+         '你的成绩够保研，但六级没过',
+         '排名在前，老师也愿意要你。最后卡在一条 425 的线上。',
+         '十年后：你偶尔还会想起那次考试。后来你花了很多时间补英语，也算补上了。');
+     }
+-    if (s.study >= 8 && flags.cet6) {
++    if (__academic && s.study >= 8 && flags.cet6) {
+       return pick('保研',
+         '你去了另一座城市读研',
+         '成绩一直排在前面。毕业那天，导师问你愿不愿意直博，你想了想，说再读三年吧。',
+         '十年后：你在实验室里带自己的学生，偶尔想起当年那 84 次选择。');
+     }
+-    if (s.study >= 6.5) {
++    if (__academic && s.study >= 6.5) {
+       return pick('考研上岸',
+         '你把那半年交给了图书馆',
+         '初试过了，复试也过了。录取通知来的时候，你在出租屋里自己煮了碗面。',
+         '十年后：你在一线城市做着不算热爱但很稳定的工作，每年回一次南京。');
+     }
+ 
++    // 读研 / 二战：去向是“读研/备考”但学术条件没够时，仍给一个与去向一致的结局
++    if (ag === 'grad' && !__gc0) {
++      return pick('考研上岸', '你去了另一座城市读研',
++        '分数不算拔尖，调剂系统开的那晚你守到两点。',
++        '十年后：你在那座城市留了下来，偶尔回南京。');
++    }
++    if (ag === 'exam' && s.study >= 6.5 && !__gc0) {
++      return pick('考研上岸', '第二年，你上岸了',
++        '书还是那几本，人比去年安静。录取通知来的时候，你正在兼职的店里。',
++        '十年后：你比同届晚了一年入职，但更清楚自己要什么。');
++    }
++
+     // 恋爱线收束
+     // 恋爱线：在一起 / 谈过但分开
+     var nearMisses = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
+@@ -6462,6 +6731,13 @@
+         '十年后：你不觉得少了什么。');
+     }
+ 
++    // 中途分手（love-distance / money-break）也收束到“谈过，但没走到最后”；毕业抉择的分手在上面已提前返回
++    if (romance && romance.stage === 'ended' && !flags.noRomance) {
++      return pick('谈过，但没走到最后', '你在大学里爱过一个人',
++        '（' + (romance.name || '那个人') + '）后来的路，你们没有一起走。',
++        '十年后：你偶尔还会想起那几年。后来的感情里，你学会了先说清楚要什么。');
++    }
++
+     if (romance && romance.stage === 'dating') {
+       var nm = romance.name || '那个人';
+       var __gc = flags.gradChoice || '';
+@@ -6534,6 +6810,18 @@
+         '十年后：回想起来，你不觉得少了什么。');
+     }
+ 
++    // 去向兜底：工作 / 备考不能被归成“普通毕业”或学术结局
++    if (ag === 'work') {
++      return pick('直接工作', '毕业第二天，你就去上班了',
++        '没有间隔年，也没有再考一次。第一份工资到账那天，你请自己吃了顿好的。',
++        '十年后：你还在这个行业，换过两座城市。');
++    }
++    if (ag === 'exam') {
++      return pick('直接工作', '考了一年，最后还是先去上班了',
++        '书收进了纸箱。简历上多了一年空白，你学会了在面试里解释它。',
++        '十年后：你偶尔还会想起那间自习室。');
++    }
++
+     return pick('普通地毕业',
+       '你和大多数同学一样，按时毕业',
+       '没有特别高的成绩，也没有特别糟的运气。这已经比很多人好。',
+@@ -7707,6 +7995,16 @@
+       build: function (m) { try { var e = buildEvent(m); return e ? e.key : 'NULL'; } catch (err) { return 'ERR:' + err.message; } },
+     share: function () { return shareUrl(); },
+     score: function () { try { return challengeScore(); } catch (e) { return null; } },
++    path: function () { try { var p = lifePathBase(); return { id: p.id, tag: p.tag, title: p.title }; } catch (e) { return null; } },
++    probe: function (m) { try { var e = buildEvent(m); return e ? { key: e.key, title: e.title, opts: (e.options || []).map(function (o) { return o.key; }) } : null; } catch (err) { return { err: String(err) }; } },
++    debugSet: function (o) { Object.assign(state.near, o); return true; },
++    setStats: function (o) { state.near.stats = Object.assign({}, state.near.stats || {}, o); return state.near.stats; },
++    prepRomance: function (stage, since, love) { var r = curRomance() || { name: '小张', charId: 'xz', gender: 'any', flags: {}, gapBonus: 0 }; r.stage = stage; r.since = since; r.love = love; state.near.romance = r; state.near.romanceSnap = []; state.near.flags = state.near.flags || {}; delete state.near.flags.gradChoice; return true; },
++    inject: function (m, d) { state.near.decisions[m] = Object.assign({}, state.near.decisions[m] || {}, d); return true; },
++    goto: function (m) { state.slider = m; runNearTo(m); return true; },
++    testReceivable: function (amount, after) { state.near.receivables = state.near.receivables || []; state.near.receivables.push({ name: '测试朋友', amount: amount, due: state.slider + (after || 1), text: '测试' }); return state.near.receivables.length; },
++    clearRomance: function () { state.near.romance = null; state.near.flags = state.near.flags || {}; delete state.near.flags.gradChoice; return true; },
++    pathFor: function (ag) { var old = state.near.afterGrad; state.near.afterGrad = ag; var p = null; try { p = lifePathBase(); } catch (e) {} state.near.afterGrad = old; return p ? { id: p.id, tag: p.tag, title: p.title } : null; },
+     ach: function () { return Object.keys(progress.achievements); },
+     checkAch: function () { try { return checkAchievements(); } catch (err) { return 'ERR:' + err.message; } },
+     pickPhoto: function (family, body, social) {
+@@ -7729,16 +8027,16 @@
+         return {
+           romance: r ? { name: r.name, charId: r.charId, gender: r.gender, stage: r.stage, flags: r.flags, gapBonus: r.gapBonus, since: r.since } : null,
+           focus: state.near.focus, focusSlots: state.near.focusSlots, moneyView: state.near.moneyView,
+-          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, partnerGender: state.partnerGender, afterGrad: state.near.afterGrad, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed, loveSpent: state.near.loveSpent, lastAutoSave: state.near.lastAutoSave, lastChallengeSave: state.near.lastChallengeSave, decChoice: (state.near.decisions[state.slider] || {}).eventChoice || null, decBorrow: (state.near.decisions[state.slider] || {}).borrow || null, slider: state.slider, money: state.near.money, skill: state.near.skill, memory: state.near.memory, relation: state.near.relation, freedom: state.near.freedom, decCount: Object.keys(state.near.decisions || {}).length, curPlan: (state.near.decisions[state.slider] || {}).plan || null, dec0: state.near.decisions[0] || null, ev0Key: (function () { try { var e = eventFor(0); return e ? e.key : null; } catch (e) { return 'ERR'; } })()
++          gap: loveGap(), slowId: state.near.slowId, noRomance: !!(state.near.flags && state.near.flags.noRomance), month: state.slider, partnerGender: state.partnerGender, afterGrad: state.near.afterGrad, stats: state.near.stats, receivables: state.near.receivables || [], repaid: state.near.repaidByMonth || {}, recurring: state.near.recurring, joint: state.near.joint, installments: state.near.installments, debt: state.near.debt, overdue: !!(state.near.flags && state.near.flags.debtOverdue), income: monthlyAllowance(state.slider), cash: state.near.cash, debtSum: debtTotal(), friends: state.near.friends, favors: state.near.favors, friendLog: state.near.friendLog, missed: state.near.missed, loveSpent: state.near.loveSpent, lastAutoSave: state.near.lastAutoSave, lastChallengeSave: state.near.lastChallengeSave, decChoice: (state.near.decisions[state.slider] || {}).eventChoice || null, decBorrow: (state.near.decisions[state.slider] || {}).borrow || null, slider: state.slider, money: state.near.money, skill: state.near.skill, memory: state.near.memory, relation: state.near.relation, freedom: state.near.freedom, decCount: Object.keys(state.near.decisions || {}).length, curPlan: (state.near.decisions[state.slider] || {}).plan || null, dec0: state.near.decisions[0] || null, ev0Key: (function () { try { var e = eventFor(0); return e ? e.key : null; } catch (e) { return 'ERR'; } })()
+     
+         };
+       },
+     decide: function (m, key) { state.slider = m; decideEvent(key, { companion: 'solo' }); },
+     next: function () { nextMonth(); },
+     /** 程序化跑 N 个月：优先选恋爱/关系选项，其余选第一个。返回每月事件日志。 */
+-    auto: function (months) {
++    auto: function (months, prefOverride) {
+       var log = [];
+-      var pref = ['inst', 'talk', 'confess', 'with', 'yes', 'go', 'pen', 'cook', 'help', 'adjust', 'apologize', 'explain', 'stay', 'library', 'club', 'half'];
++      var pref = prefOverride || ['inst', 'talk', 'confess', 'with', 'yes', 'go', 'pen', 'cook', 'help', 'adjust', 'apologize', 'explain', 'stay', 'library', 'club', 'half'];
+       for (var m = 0; m < months; m++) {
+         state.slider = m;
+         var ev = eventFor(m);

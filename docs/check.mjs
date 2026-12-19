@@ -332,6 +332,13 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('v100：D5 中途分手收束', js.includes("romance.stage === 'ended' && !flags.noRomance") && js.includes('后来的路，你们没有一起走'))
   check('v100：关系单一旧账（交情）', js.includes("var key = '交情';") && js.includes("if (opt.rel && !opt.friend) addRelation('交情', opt.rel);") && !js.includes('交情 +2 · 学业 −0.3') && js.includes('好感 +2 · 学业 −0.3'))
   check('v100：小张/小郑走 friends', js.includes("var rel = __fid0 ? ((n.friends && n.friends[__fid0] && n.friends[__fid0].closeness) || 0)") && js.includes("if (!__fid0 && n.relSnap"))
+
+  // v101：v100 复测残留
+  check('v101：xw-talk/dorm 毕业后屏蔽', js.includes("'xw-talk': 1, dorm: 1"))
+  check('v101：club 可达', js.includes('function clubEventFor') && js.includes('return year <= 4;') && js.includes('if (m === 37 && !f.club) return clubEventFor(parts);') && js.includes("flag: 'club'"))
+  check('v101：dating 与周年解耦', js.includes("key: 'dating', tag: '恋爱'") && (js.match(/datingAnniv/g) || []).length >= 4 && js.includes("when: function (s, m) { var r = curRomance(); return !!r && r.stage === 'dating'; },"))
+  check('v101：暑期价格即时换算', js.includes('__subTxt') && js.includes('sm.textContent = oo.sub.replace(fmtMoney(oo.cost)') && js.includes("c.key === travelCompanion"))
+  check('v101：考研班/租房/奖学金可达 + 档案', js.includes('var bge = bigEventFor(m, parts)') && js.includes('function scholarEventFor') && js.includes("yearIndex(m) + 1, mo = parts.month") && js.includes('__identityArchText'))
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）
