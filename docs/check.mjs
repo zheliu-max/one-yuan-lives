@@ -322,6 +322,11 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('v98：全进钱袋真的进钱袋', js.includes('moveToMoney: 2000') && js.includes('moveToMoney: 3000') && js.includes('opt.moveToMoney'))
   check('v98：名字/关系去重/文案', js.includes("xl: { m: '小陈'") && js.includes('__fnames') && js.includes('笔记本电脑') && js.includes('datingAnniv') && !js.includes('把页面关了'))
   check('v98：身份承诺与新手文案', html.includes('故事发生在南京') && !html.includes('data-school="other"') && html.includes('人性税') && html.includes('pocket-legend') && html.includes('decideHint') && js.includes("'还剩 '"))
+  // v99：玩家视角 S2 剩余（恋爱故事/借出钱/关系命名/暑期价格/xw-talk）
+  check('v99：恋爱故事分故事选项', js.includes('var LOVE_STORY_OPTS = {') && js.includes("'xb-1': [") && js.includes("'xz-3': [") && js.includes('text: __st.text,') && !js.includes("__st.text + ' ' + __cs.name"))
+  check('v99：借出去的钱有还款闭环', js.includes('receivable: { name: \'室友\'') && js.includes('receivable: { name: \'小王\'') && js.includes('n.repaidByMonth') && js.includes('别人还钱') && js.includes("addEventListener('receivable'") === false)
+  check('v99：关系命名与合并', js.includes("relation: '人情'") && js.includes("relation: '人情袋'") && js.includes("addRelation('交情'") && js.includes('__fid') && js.includes('rel-legend') && !js.includes('· 关系 +') && !js.includes('· 关系 −'))
+  check('v99：暑期价格与宿舍/xw 文案', js.includes('下面价格按同行者系数即时换算') && js.includes('这周查寝') && js.includes('信任 ≥3：信任 +2') && js.includes('信任 ≥5：信任 +3'))
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）

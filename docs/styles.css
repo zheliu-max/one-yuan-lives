@@ -2162,3 +2162,5 @@ body.codex-open { overflow: hidden; }
 /* 玩家理解辅助（v98） */
 .pocket-legend{margin:6px 0 2px;font-size:11.5px;line-height:1.7;color:#8f8576;letter-spacing:.01em}
 .decide-hint{margin:6px 0 0;font-size:11.5px;line-height:1.7;color:#8f8576}
+
+.rel-legend{margin:10px 2px 0;font-size:11.5px;line-height:1.7;color:#8f8576}
