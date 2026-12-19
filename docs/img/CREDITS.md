@@ -45,3 +45,14 @@
 | `concert-c.jpg` | Large crowd at nighttime concert event (Pexels 36027794) | Fausto Ferreira | Pexels License | https://www.pexels.com/photo/large-crowd-at-nighttime-concert-event-36027794/ |
 | `parcels-b.jpg` | Stack of empty cardboard boxes prepared for relocation (Pexels 7203699) | SHVETS production | Pexels License | https://www.pexels.com/photo/stack-of-empty-cardboard-boxes-prepared-for-relocation-from-home-7203699/ |
 | `graduation-b.jpg` | Joyeuse remise de diplômes en plein air / Graduation caps thrown outdoors (Pexels 36347353) | Skylight Views | Pexels License | https://www.pexels.com/photo/36347353/ |
+
+---
+
+## AI 辅助预生成素材（v103）
+
+- **结局家族插画（6 张）**：docs/img/ai/{study,work,love,body,single,normal}.png（768×512，本地预渲染矢量稿）。
+  - 制作方式：AI（本项目的编码智能体）按 6 个结局家族设计并生成 SVG 矢量插画（剪纸/丝网风、米白纸底、赤陶与低饱和辅色），本地渲染为 PNG；**不是由图像生成模型产出的像素图，也不在运行时调用任何在线服务**。
+  - 对应结局家族：学业（图书馆/台灯/书）、工作（城市天际线/通勤）、恋爱（伞/车票/出租屋灯）、身体（病房窗/心电线/水杯）、单身（一个人的房间/月亮/植物）、普通（街尾小屋/自行车/树）。
+  - 用途：纪念海报（720×1080 与 1080×1920 手机竖版）顶部主视觉；未接入时自动退回本地 Canvas 矢量母题。
+- **候选金句（18 句）**：docs/app.js 的 ENDING_QUOTES（每家族 3 句，AI 预生成后人工挑选；程序按结局 id + 每天金额稳定选句；endingFamily.second 保留保底模板）。
+- **说明**：如后续换成图像模型生成的 17 张/6 家族插画，只需替换 docs/img/ai/*.png 并在本文件登记来源与许可；海报版式与“AI 辅助”标注无需改动逻辑。

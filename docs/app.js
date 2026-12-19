@@ -7087,6 +7087,7 @@
   /* ---------- 纪念海报 ---------- */
 
   var reportCanvas = null;
+  var reportStoryCanvas = null;
 
   function wrapText(ctx, text, maxWidth) {
     var lines = [];
@@ -7095,7 +7096,8 @@
       var ch = text.charAt(i);
       if (ch === '\n') { lines.push(line); line = ''; continue; }
       var next = line + ch;
-      if (line && ctx.measureText(next).width > maxWidth) {
+      var PUNCT = '。，、；：！？）」』】…,.!?;:)';   // v103：标点不另起一行
+      if (line && ctx.measureText(next).width > maxWidth && PUNCT.indexOf(ch) < 0) {
         lines.push(line);
         line = ch;
       } else {
@@ -7181,72 +7183,145 @@
     ctx.restore();
   }
 
+  /* ---------- v103：AI 辅助预生成插画 & 候选金句（本地素材，不依赖运行时） ---------- */
+  var AI_ART = {
+    study: 'img/ai/study.png',
+    work: 'img/ai/work.png',
+    love: 'img/ai/love.png',
+    body: 'img/ai/body.png',
+    single: 'img/ai/single.png',
+    normal: 'img/ai/normal.png'
+  };
+  var AI_ART_CACHE = {};
+  function loadArtImage(key) {
+    return new Promise(function (resolve) {
+      if (AI_ART_CACHE[key]) { resolve(AI_ART_CACHE[key]); return; }
+      var im = new Image();
+      im.onload = function () { AI_ART_CACHE[key] = im; resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = AI_ART[key] || '';
+    });
+  }
+
+  /** AI 预生成候选金句（每个结局家族 3 句，程序按结局 id + 每天金额稳定选一句；保底模板仍在 endingFamily.second）。 */
+  var ENDING_QUOTES = {
+    study: ['剩下的，时间替你翻成了下一页。', '剩下的，时间替你换了一张更长的书桌。', '书合上了，路还长。'],
+    work: ['剩下的，时间替你换成了下一站。', '剩下的，时间替你换成了工牌和早班车。', '钱开始有了去处，人也是。'],
+    love: ['剩下的，时间替你留成了两个人的账。', '剩下的，时间替你留了一盏两个人的灯。', '账一起算，日子也一起过。'],
+    body: ['剩下的，时间先替你记在了身体上。', '剩下的，时间替你换成了早睡和体检单。', '慢一点，也是往前走。'],
+    single: ['剩下的，时间替你留给了自己。', '剩下的，时间替你留成了一个人的房间。', '一个人的账，也算得清清楚楚。'],
+    normal: ['剩下的，时间替你慢慢放好了。', '剩下的，时间替你折进了普通的一天。', '普通的日子，也是一笔一笔过出来的。']
+  };
+
+  /** 圆角矩形路径（兼容旧浏览器）。 */
+  function rrPath(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  /** 以 cover 方式把插画裁进圆角框；失败时退回本地矢量母题。 */
+  function drawArtFrame(ctx, img, fam, x, y, w, h, r, label) {
+    ctx.save();
+    rrPath(ctx, x, y, w, h, r);
+    ctx.clip();
+    if (img && img.width) {
+      var ir = img.width / img.height, br = w / h;
+      var sw, sh, sx, sy;
+      if (ir > br) { sh = img.height; sw = sh * br; sx = (img.width - sw) / 2; sy = 0; }
+      else { sw = img.width; sh = sw / br; sx = 0; sy = (img.height - sh) / 2; }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    } else {
+      ctx.fillStyle = '#f3ead8'; ctx.fillRect(x, y, w, h);
+      drawPosterMotif(ctx, fam, x + w / 2, y + h / 2, fam.color);
+    }
+    ctx.restore();
+    ctx.strokeStyle = fam.color; ctx.lineWidth = 2; rrPath(ctx, x, y, w, h, r); ctx.stroke();
+    if (label) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(248,242,230,.92)';
+      rrPath(ctx, x + 8, y + h - 30, w - 16, 22, 8); ctx.fill();
+      ctx.fillStyle = fam.color; ctx.textAlign = 'center';
+      var __f = ctx.font; ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(label, x + w / 2, y + h - 14);
+      ctx.font = __f; ctx.textAlign = 'left';
+      ctx.restore();
+    }
+  }
+
   function renderReport() {
+    var path = lifePath();
+    var fam = endingFamily(path.id);
+    return loadArtImage(fam.key).then(function (art) {
+      reportCanvas = drawReportCanvas(path, fam, art);
+      reportStoryCanvas = drawStoryCanvas(path, fam, art);
+      var img = $('#reportImg');
+      img.src = reportCanvas.toDataURL('image/png');
+      img.dataset.ready = '1';
+      var sImg = $('#reportStoryImg');
+      if (sImg) { sImg.src = reportStoryCanvas.toDataURL('image/png'); sImg.dataset.ready = '1'; }
+      $('#reportLine').textContent = '这一张海报，是你刚才那几分钟留下的东西：你的结局、五口袋、三十年，还有几句只属于这一局的话。手机竖版也已一并生成（9:16）。';
+      return true;
+    });
+  }
+
+  /** 720×1080 主海报：结局主角 + AI 辅助插画 + 动态金句 + 五口袋 + 记忆碎片。 */
+  function drawReportCanvas(path, fam, art) {
     var canvas = document.createElement('canvas');
     var W = 720, H = 1080;
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext('2d');
-    var path = lifePath();
-    var fam = endingFamily(path.id);
     var accent = fam.color;
-
     function font(weight, size, serif) {
       ctx.font = weight + ' ' + size + 'px ' + (serif ? '"Songti SC","STSong","SimSun",serif' : '"PingFang SC","Microsoft YaHei",sans-serif');
     }
-
-    ctx.fillStyle = '#f8f2e6';
-    ctx.fillRect(0, 0, W, H);
-
-    /* 角落点阵 */
+    ctx.fillStyle = '#f8f2e6'; ctx.fillRect(0, 0, W, H);
     var rnd = mulberry32(77);
     ctx.fillStyle = 'rgba(191, 90, 44, .10)';
-    for (var i = 0; i < 800; i++) {
-      var px = 440 + rnd() * 250, py = 36 + rnd() * 120;
-      ctx.fillRect(px, py, 1.6, 1.6);
-    }
+    for (var i = 0; i < 700; i++) { var px = 440 + rnd() * 250, py = 36 + rnd() * 120; ctx.fillRect(px, py, 1.6, 1.6); }
 
-    /* 抬头 */
     ctx.fillStyle = '#bf5a2c'; font(600, 19, false);
     ctx.fillText('AI 创客大赛 · 数字内容与创意表达类', 60, 74);
 
-    /* 结局当主角 */
     ctx.fillStyle = accent; font(600, 23, false);
     ctx.fillText('结局 · ' + fam.name + ' · ' + path.tag, 60, 118);
-    ctx.fillStyle = '#241f1b'; font(600, 39, true);
-    var tl = wrapText(ctx, path.title, 430);
+    ctx.fillStyle = '#241f1b'; font(600, 35, true);
+    var tl = wrapText(ctx, path.title, 392);
     if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = tl[1].slice(0, Math.max(1, tl[1].length - 1)) + '…'; }
     var ty = 170;
-    for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], 60, ty + ti * 47);
+    for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], 60, ty + ti * 44);
 
-    /* 插画母题 */
-    drawPosterMotif(ctx, fam, 604, 148, accent);
-    ctx.fillStyle = accent; font(600, 15, false);
-    ctx.textAlign = 'center';
-    ctx.fillText(fam.name + ' · 母题', 604, 226);
-    ctx.textAlign = 'left';
+    /* 插画（AI 辅助设计、本地预生成矢量） */
+    drawArtFrame(ctx, art, fam, 486, 86, 178, 208, 14, '预生成插画 · ' + fam.name);
 
-    /* 分隔线 */
-    var lineY = Math.max(ty + (tl.length - 1) * 47 + 32, 274);
+    var lineY = Math.max(ty + (tl.length - 1) * 44 + 34, 316);
     ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(60, lineY); ctx.lineTo(W - 60, lineY); ctx.stroke();
 
-    /* 十年后 */
     var dec = (path.sections && path.sections[0] && path.sections[0].v) || '';
     ctx.fillStyle = '#6b5f54'; font(400, 19, false);
     var dl = wrapText(ctx, dec, 600);
     if (dl.length > 2) dl = dl.slice(0, 2);
     var dy = lineY + 30;
     for (var di = 0; di < dl.length; di++) ctx.fillText(dl[di], 60, dy + di * 28);
-    var y = dy + dl.length * 28 + 12;
+    var y = dy + dl.length * 28 + 10;
 
-    /* 七年五口袋合计（第二视觉层） */
     ctx.fillStyle = '#8b7c68'; font(400, 16, false);
     ctx.fillText('七年五口袋合计', 60, y + 12);
-    ctx.fillStyle = accent; font(600, 54, true);
-    ctx.fillText(fmtMoney(nearPocketTotal()), 60, y + 64);
+    ctx.fillStyle = accent; font(600, 52, true);
+    ctx.fillText(fmtMoney(nearPocketTotal()), 60, y + 62);
     ctx.fillStyle = '#6b5f54'; font(400, 16, false);
-    ctx.fillText('每月生活费 ' + fmtMoney(state.budget) + ' · 每天随手花掉 ' + fmtMoney(state.amount), 60, y + 94);
-    y = y + 120;
+    ctx.fillText('每月生活费 ' + fmtMoney(state.budget) + ' · 每天随手花掉 ' + fmtMoney(state.amount), 60, y + 91);
+    y = y + 114;
 
     function row(label, value) {
       ctx.fillStyle = '#8b7c68'; font(400, 17, false);
@@ -7257,7 +7332,7 @@
       ctx.fillText(value, W - 60 - vw, y + 19);
       ctx.strokeStyle = 'rgba(220,203,178,.75)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(60, y + 31); ctx.lineTo(W - 60, y + 31); ctx.stroke();
-      y += 38;
+      y += 36;
     }
     row('身份', schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel());
     var __r = state.near.romance;
@@ -7266,69 +7341,170 @@
       : __r.stage === 'ended' ? '谈过，后来分开' : '暧昧中（' + __r.name + '）';
     row('关系', __rel);
 
-    /* 五口袋：5 条小柱，全部列全（旧版只列 3 个） */
     ctx.fillStyle = '#8b7c68'; font(400, 16, false);
-    ctx.fillText('五口袋', 60, y + 16);
-    y += 28;
+    ctx.fillText('五口袋', 60, y + 15);
+    y += 26;
     var pk = [['钱袋', state.near.money], ['能力', state.near.skill], ['经历', state.near.memory], ['人情', state.near.relation], ['选择权', state.near.freedom]];
     var maxV = Math.max(1, nearPocketTotal());
     pk.forEach(function (it) {
       ctx.fillStyle = '#6b5f54'; font(400, 16, false);
-      ctx.fillText(it[0], 60, y + 13);
+      ctx.fillText(it[0], 60, y + 12);
       var bx = 148, bw = 360, bh = 8;
-      ctx.fillStyle = 'rgba(220,203,178,.7)'; ctx.fillRect(bx, y + 5, bw, bh);
+      ctx.fillStyle = 'rgba(220,203,178,.7)'; ctx.fillRect(bx, y + 4, bw, bh);
       var w = it[1] > 0 ? Math.max(3, Math.round(bw * it[1] / maxV)) : 0;
-      ctx.fillStyle = accent; ctx.fillRect(bx, y + 5, w, bh);
+      ctx.fillStyle = accent; ctx.fillRect(bx, y + 4, w, bh);
       ctx.fillStyle = '#241f1b'; font(600, 16, true);
       var av = fmtMoney(it[1]); var aw = ctx.measureText(av).width;
-      ctx.fillText(av, W - 60 - aw, y + 14);
-      y += 27;
+      ctx.fillText(av, W - 60 - aw, y + 13);
+      y += 26;
     });
     y += 8;
 
-    /* 三十年后 */
     ctx.fillStyle = '#6b5f54'; font(400, 17, false);
     ctx.fillText('三十年后', 60, y + 15);
     ctx.fillStyle = '#241f1b'; font(600, 19, true);
     var far = '实际 ' + fmtMoney(farLineActual()) + ' · 理想 ' + fmtMoney(farLineIdeal());
     var fw = ctx.measureText(far).width;
     ctx.fillText(far, W - 60 - fw, y + 15);
-    y += 40;
+    y += 38;
 
-    /* 记忆碎片 */
     var frags = posterFragments();
-    if (frags.length && y < 880) {
+    if (frags.length && y < 890) {
       ctx.fillStyle = '#8b7c68'; font(400, 15, false);
-      ctx.fillText('记忆碎片', 60, y + 12);
+      ctx.fillText('记忆碎片', 60, y + 11);
       ctx.fillStyle = '#6b5f54'; font(400, 16, false);
       var fl = wrapText(ctx, frags.join(' · '), 480);
-      if (fl.length > 2) fl = fl.slice(0, 2);
-      for (var fi = 0; fi < fl.length; fi++) ctx.fillText(fl[fi], 142, y + 12 + fi * 24);
+      if (fl.length > 1) fl = fl.slice(0, 1);
+      ctx.fillText(fl[0], 142, y + 11);
     }
 
-    /* 金句：固定安全区，两行都画（旧版第二行被挤出画布） */
     ctx.fillStyle = '#4a4038'; font(400, 25, true);
     var qLines = cardQuote().split('\n');
-    var qy = 936;
-    for (var qi = 0; qi < qLines.length && qy < H - 76; qi++) {
+    var qy = 942;
+    for (var qi = 0; qi < qLines.length && qy < H - 74; qi++) {
       var qw = wrapText(ctx, qLines[qi], 600);
-      for (var qj = 0; qj < qw.length && qy < H - 76; qj++) {
-        ctx.fillText(qw[qj], 60, qy);
-        qy += 34;
-      }
+      for (var qj = 0; qj < qw.length && qy < H - 74; qj++) { ctx.fillText(qw[qj], 60, qy); qy += 34; }
     }
 
-    /* 页脚 */
     ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(60, H - 70); ctx.lineTo(W - 60, H - 70); ctx.stroke();
-    ctx.fillStyle = '#9a8b78'; font(400, 17, false);
-    ctx.fillText('一块钱的两万种人生 · 结局与五口袋 · 插画为本局母题（本地绘制）', 60, H - 36);
+    ctx.beginPath(); ctx.moveTo(60, H - 68); ctx.lineTo(W - 60, H - 68); ctx.stroke();
+    ctx.fillStyle = '#9a8b78'; font(400, 15, false);
+    ctx.fillText('一块钱的两万种人生 · 结局与五口袋 · 插画与金句为 AI 辅助预生成（本地素材）', 60, H - 36);
+    return canvas;
+  }
 
-    var img = $('#reportImg');
-    img.src = canvas.toDataURL('image/png');
-    img.dataset.ready = '1';
-    $('#reportLine').textContent = '这一张海报，是你刚才那几分钟留下的东西：你的结局、五口袋、三十年，还有几句只属于这一局的话。';
-    reportCanvas = canvas;
+  /** 1080×1920 手机竖版（9:16）：插画放上 1/3，文字与数字留安全区。 */
+  function drawStoryCanvas(path, fam, art) {
+    var canvas = document.createElement('canvas');
+    var W = 1080, H = 1920;
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    var accent = fam.color, M = 76;
+    function font(weight, size, serif) {
+      ctx.font = weight + ' ' + size + 'px ' + (serif ? '"Songti SC","STSong","SimSun",serif' : '"PingFang SC","Microsoft YaHei",sans-serif');
+    }
+    ctx.fillStyle = '#f8f2e6'; ctx.fillRect(0, 0, W, H);
+    var rnd = mulberry32(91);
+    ctx.fillStyle = 'rgba(191, 90, 44, .10)';
+    for (var i = 0; i < 700; i++) { ctx.fillRect(M + rnd() * (W - 2 * M), 40 + rnd() * 120, 2, 2); }
+    ctx.fillStyle = '#bf5a2c'; font(600, 28, false);
+    ctx.fillText('AI 创客大赛 · 数字内容与创意表达类', M, 108);
+    ctx.fillStyle = accent; font(600, 34, false);
+    ctx.fillText('结局 · ' + fam.name + ' · ' + path.tag, M, 172);
+    ctx.fillStyle = '#241f1b'; font(600, 56, true);
+    var tl = wrapText(ctx, path.title, 920);
+    if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = tl[1].slice(0, Math.max(1, tl[1].length - 1)) + '…'; }
+    var ty = 252;
+    for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], M, ty + ti * 68);
+
+    var imgY = ty + (tl.length - 1) * 68 + 40;
+    drawArtFrame(ctx, art, fam, M, imgY, W - 2 * M, 540, 22, '预生成插画 · ' + fam.name + '（AI 辅助设计 / 本地矢量）');
+    var y = imgY + 540 + 46;
+
+    var dec = (path.sections && path.sections[0] && path.sections[0].v) || '';
+    ctx.fillStyle = '#6b5f54'; font(400, 27, false);
+    var dl = wrapText(ctx, dec, 920);
+    if (dl.length > 2) dl = dl.slice(0, 2);
+    for (var di = 0; di < dl.length; di++) ctx.fillText(dl[di], M, y + di * 40);
+    y += dl.length * 40 + 22;
+
+    ctx.fillStyle = '#8b7c68'; font(400, 24, false);
+    ctx.fillText('七年五口袋合计', M, y + 16);
+    ctx.fillStyle = accent; font(600, 82, true);
+    ctx.fillText(fmtMoney(nearPocketTotal()), M, y + 104);
+    ctx.fillStyle = '#6b5f54'; font(400, 24, false);
+    ctx.fillText('每月生活费 ' + fmtMoney(state.budget) + ' · 每天随手花掉 ' + fmtMoney(state.amount), M, y + 146);
+    y += 190;
+
+    function row(label, value) {
+      ctx.fillStyle = '#8b7c68'; font(400, 25, false);
+      ctx.fillText(label, M, y + 26);
+      ctx.fillStyle = '#241f1b'; font(600, 27, true);
+      var vw = ctx.measureText(value).width;
+      if (vw > 700) { font(600, 22, true); vw = ctx.measureText(value).width; }
+      ctx.fillText(value, W - M - vw, y + 26);
+      ctx.strokeStyle = 'rgba(220,203,178,.75)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(M, y + 42); ctx.lineTo(W - M, y + 42); ctx.stroke();
+      y += 52;
+    }
+    row('身份', schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel());
+    var __r = state.near.romance;
+    var __rel = !__r ? (state.near.flags && state.near.flags.noRomance ? '一个人（自己选的）' : '一个人')
+      : __r.stage === 'dating' ? '恋爱中（' + __r.name + '）'
+      : __r.stage === 'ended' ? '谈过，后来分开' : '暧昧中（' + __r.name + '）';
+    row('关系', __rel);
+
+    y += 4;
+    ctx.fillStyle = '#8b7c68'; font(400, 24, false);
+    ctx.fillText('五口袋', M, y + 22);
+    y += 34;
+    var pk = [['钱袋', state.near.money], ['能力', state.near.skill], ['经历', state.near.memory], ['人情', state.near.relation], ['选择权', state.near.freedom]];
+    var maxV = Math.max(1, nearPocketTotal());
+    pk.forEach(function (it) {
+      ctx.fillStyle = '#6b5f54'; font(400, 24, false);
+      ctx.fillText(it[0], M, y + 18);
+      var bx = M + 160, bw = 520, bh = 12;
+      ctx.fillStyle = 'rgba(220,203,178,.7)'; ctx.fillRect(bx, y + 6, bw, bh);
+      var w = it[1] > 0 ? Math.max(4, Math.round(bw * it[1] / maxV)) : 0;
+      ctx.fillStyle = accent; ctx.fillRect(bx, y + 6, w, bh);
+      ctx.fillStyle = '#241f1b'; font(600, 24, true);
+      var av = fmtMoney(it[1]); var aw = ctx.measureText(av).width;
+      ctx.fillText(av, W - M - aw, y + 19);
+      y += 38;
+    });
+    y += 10;
+
+    ctx.fillStyle = '#6b5f54'; font(400, 24, false);
+    ctx.fillText('三十年后', M, y + 20);
+    ctx.fillStyle = '#241f1b'; font(600, 26, true);
+    var far = '实际 ' + fmtMoney(farLineActual()) + ' · 理想 ' + fmtMoney(farLineIdeal());
+    var fw = ctx.measureText(far).width;
+    ctx.fillText(far, W - M - fw, y + 20);
+    y += 54;
+
+    var frags = posterFragments();
+    if (frags.length && y < 1640) {
+      ctx.fillStyle = '#8b7c68'; font(400, 22, false);
+      ctx.fillText('记忆碎片', M, y + 16);
+      ctx.fillStyle = '#6b5f54'; font(400, 23, false);
+      var fl = wrapText(ctx, frags.join(' · '), 760);
+      if (fl.length > 1) fl = fl.slice(0, 1);
+      ctx.fillText(fl[0], M + 118, y + 16);
+      y += 44;
+    }
+
+    ctx.fillStyle = '#4a4038'; font(400, 38, true);
+    var qLines = cardQuote().split('\n');
+    var qy = Math.max(y + 40, 1706);
+    for (var qi = 0; qi < qLines.length && qy < H - 96; qi++) {
+      var qw = wrapText(ctx, qLines[qi], 920);
+      for (var qj = 0; qj < qw.length && qy < H - 96; qj++) { ctx.fillText(qw[qj], M, qy); qy += 52; }
+    }
+    ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(M, H - 92); ctx.lineTo(W - M, H - 92); ctx.stroke();
+    ctx.fillStyle = '#9a8b78'; font(400, 22, false);
+    ctx.fillText('一块钱的两万种人生 · 9:16 手机竖版 · 插画与金句为 AI 辅助预生成（本地素材）', M, H - 48);
+    return canvas;
   }
 
   function endingFamily(id) {
@@ -7342,7 +7518,16 @@
 
   function cardQuote() {
     var second = '剩下的，时间替你做了。';
-    try { second = endingFamily(lifePath().id).second; } catch (e) {}
+    try {
+      var p = lifePath();
+      var fam = endingFamily(p.id);
+      var arr = ENDING_QUOTES[fam.key] || [];
+      if (arr.length) {
+        var seed = (state.amount || 0);
+        for (var i = 0; i < p.id.length; i++) seed += p.id.charCodeAt(i);
+        second = arr[seed % arr.length];
+      } else second = fam.second;
+    } catch (e) {}
     return '你当年只是把 ' + state.amount + ' 块换了个地方放。\n' + second;
   }
 
@@ -7354,6 +7539,22 @@
       var a = document.createElement('a');
       a.href = url;
       a.download = '我的一种人生.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }, 'image/png');
+  }
+
+  /** v103：下载 9:16 手机竖版。 */
+  function downloadStoryReport() {
+    if (!reportStoryCanvas) return;
+    reportStoryCanvas.toBlob(function (blob) {
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '我的一种人生_竖版.png';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -8007,6 +8208,7 @@
     });
 
     $('#downloadBtn').addEventListener('click', downloadReport);
+  if ($('#downloadStoryBtn')) $('#downloadStoryBtn').addEventListener('click', downloadStoryReport);
     $('#videoBtn').addEventListener('click', generateVideo);
     $('#restartBtn').addEventListener('click', restart);
     $('#shareRunBtn').addEventListener('click', function () {

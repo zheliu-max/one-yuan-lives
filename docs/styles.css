@@ -2174,3 +2174,17 @@ body.codex-open { overflow: hidden; }
 .ending-jump:hover{background:#bf5a2c;color:#fff}
 .later-row{display:flex;gap:10px;margin:0 0 8px;line-height:1.8}
 .later-k{flex:0 0 auto;min-width:4.5em;color:#bf5a2c;font-weight:600}
+
+/* v103：9:16 手机竖版预览 */
+.story-preview{margin:10px 0 14px;font-size:13px;color:#6b5f54}
+.story-preview summary{cursor:pointer;padding:6px 0}
+.story-preview img{display:block;max-width:300px;width:100%;height:auto;margin:10px auto;border:1px solid #dccbb2;border-radius:10px}
+
+/* v103：真实 390×844 审计后的触摸目标修复（原 27–33px 高） */
+.icon-btn{min-width:40px;min-height:40px}
+.income-summary{min-height:40px}
+.ending-jump{min-height:38px;padding:8px 14px}
+.codex-tab{min-height:38px}
+.codex-close{min-width:40px;min-height:40px}
+.codex-reset{min-height:36px;padding:6px 10px}
+.story-preview summary{min-height:40px;display:flex;align-items:center}

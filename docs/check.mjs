@@ -345,6 +345,10 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('v102：独行的七年', js.includes("'独行的七年'") && !js.includes('独行的四年'))
   check('v102：结局页顶部摘要与分段', html.includes('endingLead') && html.includes('endingJump') && js.includes('endingLeadTag') && js.includes("block: 'center'") && js.includes('p.sections = []') && js.includes('later-row') && js.includes('恋爱花销'))
   check('v102：海报有结局/动态金句/五口袋/碎片', js.includes('function endingFamily(id)') && js.includes('function drawPosterMotif') && js.includes("'结局 · ' + fam.name + ' · ' + path.tag") && js.includes("'你当年只是把 ' + state.amount + ' 块换了个地方放。") && !js.includes('把 15 块换了个地方放') && js.includes('五口袋') && js.includes('记忆碎片') && js.includes("['选择权', state.near.freedom]") && js.includes('function posterFragments'))
+  // v103：AI 辅助插画/金句、9:16、标点、触摸目标
+  check('v103：AI 辅助插画与金句', js.includes('var ENDING_QUOTES = {') && js.includes('function loadArtImage') && js.includes('function drawArtFrame') && js.includes("study: 'img/ai/study.png'") && js.includes('AI 辅助预生成'))
+  check('v103：9:16 手机竖版', js.includes('function drawStoryCanvas') && js.includes('var W = 1080, H = 1920') && js.includes('reportStoryCanvas') && js.includes('function downloadStoryReport') && html.includes('downloadStoryBtn') && html.includes('reportStoryImg'))
+  check('v103：标点不孤行与触摸目标', js.includes('PUNCT.indexOf(ch) < 0') && css.includes('.icon-btn{min-width:40px') && css.includes('.codex-tab{min-height:38px}'))
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）
