@@ -176,7 +176,7 @@ add({ id: 'missed-two', cat: '隐藏', rarity: 2, name: '过了这村', desc: '�
     { id: 'firstpot', name: '带着第一桶金', hint: '攒下一笔钱毕业' },
     { id: 'network', name: '人脉很厚', hint: '社交极高' },
     { id: 'single-near', name: '一个人也很好', hint: '有几次差点，但都没走那一步' },
-    { id: 'single', name: '独行的四年', hint: '没恋爱，但七年没白过' },
+    { id: 'single', name: '独行的七年', hint: '没恋爱，但七年没白过' },
     { id: 'normal', name: '普通地毕业', hint: '和大多数人一样' }
   ];
 })();

@@ -279,7 +279,7 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('恋爱状态按月快照', js.includes('romanceSnap') && js.includes('function curRomance'))
   check('情感年表（含"差点"）', js.includes('romanceLog') && html.includes('id="loveTimeline"') && css.includes('.love-timeline'))
   check('自动处理不会写不存在的选项', js.includes('cheapest = opts.slice()'))
-  check('单身结局分支存在', js.includes("'一个人也很好'") && js.includes("'独行的四年'"))
+  check('单身结局分支存在', js.includes("'一个人也很好'") && js.includes("'独行的七年'"))
 }
 
 // v12：成就系统 + 结局图鉴
@@ -339,6 +339,12 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('v101：dating 与周年解耦', js.includes("key: 'dating', tag: '恋爱'") && (js.match(/datingAnniv/g) || []).length >= 4 && js.includes("when: function (s, m) { var r = curRomance(); return !!r && r.stage === 'dating'; },"))
   check('v101：暑期价格即时换算', js.includes('__subTxt') && js.includes('sm.textContent = oo.sub.replace(fmtMoney(oo.cost)') && js.includes("c.key === travelCompanion"))
   check('v101：考研班/租房/奖学金可达 + 档案', js.includes('var bge = bigEventFor(m, parts)') && js.includes('function scholarEventFor') && js.includes("yearIndex(m) + 1, mo = parts.month") && js.includes('__identityArchText'))
+  // v102：结局与海报评审
+  check('v102：学年口径（第 7 年 8 月）', js.includes('year: Math.floor(monthIndex / 12) + 1') && js.includes('month: ((monthIndex + START_MONTH - 1) % 12) + 1') && !js.includes('year: Math.floor(abs / 12) + 1'))
+  check('v102：档案起点与学校', js.includes("sc === 'other' ? '其他城市'") && js.includes("' · 起点' + gradeLabel() + '（入学）→ 毕业后第三年。'") && js.includes('function majorLabel()'))
+  check('v102：独行的七年', js.includes("'独行的七年'") && !js.includes('独行的四年'))
+  check('v102：结局页顶部摘要与分段', html.includes('endingLead') && html.includes('endingJump') && js.includes('endingLeadTag') && js.includes("block: 'center'") && js.includes('p.sections = []') && js.includes('later-row') && js.includes('恋爱花销'))
+  check('v102：海报有结局/动态金句/五口袋/碎片', js.includes('function endingFamily(id)') && js.includes('function drawPosterMotif') && js.includes("'结局 · ' + fam.name + ' · ' + path.tag") && js.includes("'你当年只是把 ' + state.amount + ' 块换了个地方放。") && !js.includes('把 15 块换了个地方放') && js.includes('五口袋') && js.includes('记忆碎片') && js.includes("['选择权', state.near.freedom]") && js.includes('function posterFragments'))
 }
 
 // v13：现金与五口袋（支付顺序 / 常驻显示 / 预览 / 应急金确认）

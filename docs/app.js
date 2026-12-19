@@ -86,10 +86,10 @@
 
   /** 把月份索引换算成真实学年：第几年、几月。 */
   function monthParts(monthIndex) {
-    var abs = monthIndex + START_MONTH - 1;
+    // v102：学年口径（第 1 年 9 月 → 第 7 年 8 月）。旧实现按自然年 +8 取整，1 月起跳成下一年，导致最终月显示“第 8 年 · 8 月”。
     return {
-      year: Math.floor(abs / 12) + 1,
-      month: (abs % 12) + 1
+      year: Math.floor(monthIndex / 12) + 1,
+      month: ((monthIndex + START_MONTH - 1) % 12) + 1
     };
   }
 
@@ -6687,7 +6687,7 @@
       '一直在路上': 'ontheroad', '直接工作': 'work', '带着第一桶金': 'firstpot',
 
 
-      '人脉很厚': 'network', '一个人也很好': 'single-near', '独行的四年': 'single',
+      '人脉很厚': 'network', '一个人也很好': 'single-near', '独行的七年': 'single',
 
 
       '普通地毕业': 'normal'
@@ -6776,7 +6776,7 @@
     var nearMisses = (n.romanceLog || []).filter(function (x) { return x.kind === 'near'; }).length;
     if ((!romance || (romance && romance.stage === 'ended')) && flags.noRomance) {
       var __hadEx = !!(romance && romance.stage === 'ended');
-      return pick('独行的四年', __hadEx ? '后来你选择了一个人' : '你选择了不谈恋爱',
+      return pick('独行的七年', __hadEx ? '后来你选择了一个人' : '你选择了不谈恋爱',
         __hadEx ? '你谈过一次，后来发现一个人更自在。不是失败，是选择。' : '不是没人追，也不是错过——是你把时间留给了自己，把日子过成了自己的。',
         '十年后：你不觉得少了什么。');
     }
@@ -6854,7 +6854,7 @@
         '十年后：你把那几年过得很扎实。再想起那些人时，心里是平的。');
     }
     if (!romance && (s.exp >= 6 || relTotal >= 5)) {
-      return pick('独行的四年',
+      return pick('独行的七年',
         '你没谈恋爱，但七年没白过',
         '你把时间给了自己、给了朋友、给了外面那些地方。',
         '十年后：回想起来，你不觉得少了什么。');
@@ -6916,16 +6916,32 @@
   }
 
   /** v101：结局“档案”行：把学校/专业/年级写进结局，兑现身份承诺（不改变 84 月长度）。 */
+  var MAJOR_LABELS = { stem: '理工', econ: '经管', human: '文史', med: '医药', art: '艺术' };
+  function schoolLabel() {
+    var sc = state.school;
+    return sc === 'seu' ? '东南大学' : (sc === 'nj' ? '南京其他高校' : (sc === 'other' ? '其他城市' : '—'));
+  }
+  function majorLabel() { return MAJOR_LABELS[state.major] || '其他专业'; }
+  function gradeLabel() { return (GRADES[state.grade] && GRADES[state.grade].label) || '大一'; }
+  /** v102：档案写“起点…（入学）→ 毕业后第三年”，不再把开学年级当成毕业时的身份；其他城市不再写成南京。 */
   function __identityArchText() {
-    var sc = state.school === 'seu' ? '东南大学' : (state.school === 'nj' ? '南京其他高校' : '南京');
-    var mj = ({ stem: '理工', econ: '经管', human: '文史', med: '医药', art: '艺术' })[state.major] || '其他专业';
-    var gr = (GRADES[state.grade] && GRADES[state.grade].label) || '大一';
-    return '档案：' + sc + ' · ' + mj + ' · ' + gr + '。';
+    return '档案：' + schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel() + '（入学）→ 毕业后第三年。';
   }
 
   function lifePath() {
     var p = lifePathBase();
-    p.later = (p.later || '') + ' ' + __identityArchText() + ' ' + romanceEpilogueText() + ' ' + friendEpilogueText() + ' ' + loveOpportunityText();
+    var base = p.later || '';
+    var arch = __identityArchText();
+    var rom = romanceEpilogueText();
+    var fr = friendEpilogueText();
+    var lo = loveOpportunityText();
+    p.sections = [];
+    if (base) p.sections.push({ k: '十年后', v: base.replace(/^十年后：/, '') });
+    if (arch) p.sections.push({ k: '档案', v: arch.replace(/^档案：/, '') });
+    if (rom) p.sections.push({ k: '关系', v: rom.replace(/^关系：/, '') });
+    if (fr) p.sections.push({ k: '朋友', v: fr.replace(/^朋友：/, '') });
+    if (lo) p.sections.push({ k: '恋爱花销', v: lo });
+    p.later = p.sections.map(function (x) { return x.v; }).join(' ');   // 兼容旧调用（视频/分享等）
     return p;
   }
 
@@ -7027,6 +7043,16 @@
       }
     }
 
+    // v102：第一屏就给“你的结局”，可跳到人生走向卡（不再让人先看三笔钱）
+    var __lead = $('#endingLead');
+    if (__lead) {
+      __lead.hidden = false;
+      $('#endingLeadTag').textContent = __path.tag;
+      $('#endingLeadTitle').textContent = '「' + __path.title + '」';
+      var __jb = $('#endingJump');
+      if (__jb) __jb.onclick = function () { var lc = $('#lifeCard'); if (lc && lc.scrollIntoView) lc.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    }
+
     // 人生走向：状态层决定你成了谁
     var path = lifePath();
     var pathCard = $('#lifeCard');
@@ -7037,10 +7063,15 @@
       $('#lifeText').textContent = path.text;
       renderChallengeResult();
       var laterEl = $('#lifeLater');
-      if (laterEl) {
+    if (laterEl) {
+      if (path.sections && path.sections.length) {
+        laterEl.innerHTML = path.sections.map(function (x) { return '<div class="later-row"><b class="later-k">' + x.k + '</b><span>' + x.v + '</span></div>'; }).join('');
+        laterEl.hidden = false;
+      } else {
         laterEl.textContent = path.later || '';
         laterEl.hidden = !path.later;
       }
+    }
       var s2 = state.near.stats || blankStats();
       $('#lifeStats').textContent = '学业 ' + s2.study.toFixed(1) +
         ' · 社交 ' + s2.social.toFixed(1) +
@@ -7096,108 +7127,223 @@
     return rows;
   }
 
+  /** v102：海报记忆碎片（从本局真实记忆/事件里抽 3 条短句，不用空泛模板）。 */
+  function posterFragments() {
+    var n = state.near || {};
+    var seen = {}, out = [];
+    var src = [];
+    (n.memories || []).forEach(function (m) { if (m && m.text && m.text.length <= 14) src.push(m.text); });
+    (n.events || []).forEach(function (e) { if (e && e.t && e.t.length <= 14 && ['cet', 'gain', 'rent', 'save'].indexOf(e.special) < 0) src.push(e.t); });
+    for (var i = src.length - 1; i >= 0 && out.length < 3; i--) {
+      var t = String(src[i]).replace(/[。.]$/, '').trim();
+      if (!t || seen[t]) continue;
+      if (/^(英语四|四六级|体检|分期|生活费|固定支出|每天省)/.test(t)) continue;
+      seen[t] = 1; out.push(t);
+    }
+    return out.reverse();
+  }
+
+  /** v102：海报插画母题——按结局家族画剪纸/几何风小画（本地绘制，不冒充 AI 生成图）。 */
+  function drawPosterMotif(ctx, fam, cx, cy, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.9;
+    if (fam.key === 'study') {
+      ctx.beginPath(); ctx.moveTo(-38, -8); ctx.lineTo(0, 4); ctx.lineTo(38, -8); ctx.lineTo(38, 24); ctx.lineTo(0, 36); ctx.lineTo(-38, 24); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, 36); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-26, 2); ctx.lineTo(-10, 7); ctx.moveTo(10, 7); ctx.lineTo(26, 2); ctx.stroke();
+    } else if (fam.key === 'work') {
+      ctx.strokeRect(-34, -4, 68, 42);
+      ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(-12, -18); ctx.lineTo(12, -18); ctx.lineTo(12, -4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-34, 14); ctx.lineTo(34, 14); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 14, 5, 0, Math.PI * 2); ctx.fill();
+    } else if (fam.key === 'love') {
+      ctx.beginPath(); ctx.arc(-14, 8, 25, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(14, 8, 25, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-8, -16); ctx.lineTo(-8, 34); ctx.stroke();
+    } else if (fam.key === 'body') {
+      ctx.beginPath(); ctx.moveTo(0, 32); ctx.bezierCurveTo(-46, 2, -34, -30, 0, -8); ctx.bezierCurveTo(34, -30, 46, 2, 0, 32); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-24, 6); ctx.lineTo(-10, 6); ctx.lineTo(-4, -6); ctx.lineTo(4, 16); ctx.lineTo(10, 6); ctx.lineTo(24, 6); ctx.stroke();
+    } else if (fam.key === 'single') {
+      ctx.strokeRect(-30, -26, 60, 56);
+      ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, 30); ctx.moveTo(-30, 2); ctx.lineTo(30, 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(16, -12, 8, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.moveTo(-36, 6); ctx.lineTo(0, -26); ctx.lineTo(36, 6); ctx.stroke();
+      ctx.strokeRect(-26, 6, 52, 34);
+      ctx.beginPath(); ctx.moveTo(-8, 40); ctx.lineTo(-8, 20); ctx.lineTo(8, 20); ctx.lineTo(8, 40); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function renderReport() {
     var canvas = document.createElement('canvas');
-    var W = 720;
-    var H = 1080;
-    canvas.width = W;
-    canvas.height = H;
+    var W = 720, H = 1080;
+    canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext('2d');
+    var path = lifePath();
+    var fam = endingFamily(path.id);
+    var accent = fam.color;
 
-    var startYear = new Date().getFullYear();
+    function font(weight, size, serif) {
+      ctx.font = weight + ' ' + size + 'px ' + (serif ? '"Songti SC","STSong","SimSun",serif' : '"PingFang SC","Microsoft YaHei",sans-serif');
+    }
 
     ctx.fillStyle = '#f8f2e6';
     ctx.fillRect(0, 0, W, H);
 
-    /* 角落的点阵 */
+    /* 角落点阵 */
     var rnd = mulberry32(77);
     ctx.fillStyle = 'rgba(191, 90, 44, .10)';
-    for (var i = 0; i < 900; i++) {
-      var x = 400 + rnd() * 300;
-      var y = 60 + rnd() * 150;
-      ctx.fillRect(x, y, 1.6, 1.6);
+    for (var i = 0; i < 800; i++) {
+      var px = 440 + rnd() * 250, py = 36 + rnd() * 120;
+      ctx.fillRect(px, py, 1.6, 1.6);
     }
 
-    ctx.fillStyle = '#bf5a2c';
-    ctx.font = '600 22px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('AI 创客大赛 · 数字内容与创意表达类', 60, 96);
+    /* 抬头 */
+    ctx.fillStyle = '#bf5a2c'; font(600, 19, false);
+    ctx.fillText('AI 创客大赛 · 数字内容与创意表达类', 60, 74);
 
-    ctx.fillStyle = '#241f1b';
-    ctx.font = '600 46px "Songti SC", "STSong", "SimSun", serif';
-    ctx.fillText('你的这一种人生', 60, 168);
+    /* 结局当主角 */
+    ctx.fillStyle = accent; font(600, 23, false);
+    ctx.fillText('结局 · ' + fam.name + ' · ' + path.tag, 60, 118);
+    ctx.fillStyle = '#241f1b'; font(600, 39, true);
+    var tl = wrapText(ctx, path.title, 430);
+    if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = tl[1].slice(0, Math.max(1, tl[1].length - 1)) + '…'; }
+    var ty = 170;
+    for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], 60, ty + ti * 47);
 
-    ctx.strokeStyle = '#dccbb2';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(60, 208);
-    ctx.lineTo(W - 60, 208);
-    ctx.stroke();
+    /* 插画母题 */
+    drawPosterMotif(ctx, fam, 604, 148, accent);
+    ctx.fillStyle = accent; font(600, 15, false);
+    ctx.textAlign = 'center';
+    ctx.fillText(fam.name + ' · 母题', 604, 226);
+    ctx.textAlign = 'left';
 
-    var head = fmtMoney(nearPocketTotal());
-    ctx.fillStyle = '#bf5a2c';
-    ctx.font = '600 88px "Songti SC", serif';
-    ctx.fillText(head, 60, 330);
+    /* 分隔线 */
+    var lineY = Math.max(ty + (tl.length - 1) * 47 + 32, 274);
+    ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(60, lineY); ctx.lineTo(W - 60, lineY); ctx.stroke();
 
-    ctx.fillStyle = '#6b5f54';
-    ctx.font = '400 26px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('七年五口袋 · ' + startYear + ' 年', 60, 386);
+    /* 十年后 */
+    var dec = (path.sections && path.sections[0] && path.sections[0].v) || '';
+    ctx.fillStyle = '#6b5f54'; font(400, 19, false);
+    var dl = wrapText(ctx, dec, 600);
+    if (dl.length > 2) dl = dl.slice(0, 2);
+    var dy = lineY + 30;
+    for (var di = 0; di < dl.length; di++) ctx.fillText(dl[di], 60, dy + di * 28);
+    var y = dy + dl.length * 28 + 12;
 
-    var rows = reportRows();
-    var y = 470;
-    for (var r = 0; r < rows.length; r++) {
-      var label = rows[r][0];
-      var value = rows[r][1];
-      ctx.fillStyle = '#6b5f54';
-      ctx.font = '400 22px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText(label, 60, y);
+    /* 七年五口袋合计（第二视觉层） */
+    ctx.fillStyle = '#8b7c68'; font(400, 16, false);
+    ctx.fillText('七年五口袋合计', 60, y + 12);
+    ctx.fillStyle = accent; font(600, 54, true);
+    ctx.fillText(fmtMoney(nearPocketTotal()), 60, y + 64);
+    ctx.fillStyle = '#6b5f54'; font(400, 16, false);
+    ctx.fillText('每月生活费 ' + fmtMoney(state.budget) + ' · 每天随手花掉 ' + fmtMoney(state.amount), 60, y + 94);
+    y = y + 120;
 
-      ctx.fillStyle = '#241f1b';
-      ctx.font = '600 23px "Songti SC", "STSong", serif';
+    function row(label, value) {
+      ctx.fillStyle = '#8b7c68'; font(400, 17, false);
+      ctx.fillText(label, 60, y + 19);
+      ctx.fillStyle = '#241f1b'; font(600, 19, true);
       var vw = ctx.measureText(value).width;
-      ctx.fillText(value, W - 60 - vw, y);
+      if (vw > 440) { font(600, 16, true); vw = ctx.measureText(value).width; }
+      ctx.fillText(value, W - 60 - vw, y + 19);
+      ctx.strokeStyle = 'rgba(220,203,178,.75)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(60, y + 31); ctx.lineTo(W - 60, y + 31); ctx.stroke();
+      y += 38;
+    }
+    row('身份', schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel());
+    var __r = state.near.romance;
+    var __rel = !__r ? (state.near.flags && state.near.flags.noRomance ? '一个人（自己选的）' : '一个人')
+      : __r.stage === 'dating' ? '恋爱中（' + __r.name + '）'
+      : __r.stage === 'ended' ? '谈过，后来分开' : '暧昧中（' + __r.name + '）';
+    row('关系', __rel);
 
-      ctx.strokeStyle = 'rgba(220, 203, 178, .8)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(60, y + 17);
-      ctx.lineTo(W - 60, y + 17);
-      ctx.stroke();
+    /* 五口袋：5 条小柱，全部列全（旧版只列 3 个） */
+    ctx.fillStyle = '#8b7c68'; font(400, 16, false);
+    ctx.fillText('五口袋', 60, y + 16);
+    y += 28;
+    var pk = [['钱袋', state.near.money], ['能力', state.near.skill], ['经历', state.near.memory], ['人情', state.near.relation], ['选择权', state.near.freedom]];
+    var maxV = Math.max(1, nearPocketTotal());
+    pk.forEach(function (it) {
+      ctx.fillStyle = '#6b5f54'; font(400, 16, false);
+      ctx.fillText(it[0], 60, y + 13);
+      var bx = 148, bw = 360, bh = 8;
+      ctx.fillStyle = 'rgba(220,203,178,.7)'; ctx.fillRect(bx, y + 5, bw, bh);
+      var w = it[1] > 0 ? Math.max(3, Math.round(bw * it[1] / maxV)) : 0;
+      ctx.fillStyle = accent; ctx.fillRect(bx, y + 5, w, bh);
+      ctx.fillStyle = '#241f1b'; font(600, 16, true);
+      var av = fmtMoney(it[1]); var aw = ctx.measureText(av).width;
+      ctx.fillText(av, W - 60 - aw, y + 14);
+      y += 27;
+    });
+    y += 8;
 
-      y += 46;
+    /* 三十年后 */
+    ctx.fillStyle = '#6b5f54'; font(400, 17, false);
+    ctx.fillText('三十年后', 60, y + 15);
+    ctx.fillStyle = '#241f1b'; font(600, 19, true);
+    var far = '实际 ' + fmtMoney(farLineActual()) + ' · 理想 ' + fmtMoney(farLineIdeal());
+    var fw = ctx.measureText(far).width;
+    ctx.fillText(far, W - 60 - fw, y + 15);
+    y += 40;
+
+    /* 记忆碎片 */
+    var frags = posterFragments();
+    if (frags.length && y < 880) {
+      ctx.fillStyle = '#8b7c68'; font(400, 15, false);
+      ctx.fillText('记忆碎片', 60, y + 12);
+      ctx.fillStyle = '#6b5f54'; font(400, 16, false);
+      var fl = wrapText(ctx, frags.join(' · '), 480);
+      if (fl.length > 2) fl = fl.slice(0, 2);
+      for (var fi = 0; fi < fl.length; fi++) ctx.fillText(fl[fi], 142, y + 12 + fi * 24);
     }
 
-    var quote = cardQuote();
-    ctx.fillStyle = '#4a4038';
-    ctx.font = '400 27px "Songti SC", "STSong", serif';
-    var lines = wrapText(ctx, quote, W - 140);
-    var qy = Math.max(y + 40, 880);
-    for (var l = 0; l < lines.length && qy < H - 96; l++) {
-      ctx.fillText(lines[l], 60, qy);
-      qy += 38;
+    /* 金句：固定安全区，两行都画（旧版第二行被挤出画布） */
+    ctx.fillStyle = '#4a4038'; font(400, 25, true);
+    var qLines = cardQuote().split('\n');
+    var qy = 936;
+    for (var qi = 0; qi < qLines.length && qy < H - 76; qi++) {
+      var qw = wrapText(ctx, qLines[qi], 600);
+      for (var qj = 0; qj < qw.length && qy < H - 76; qj++) {
+        ctx.fillText(qw[qj], 60, qy);
+        qy += 34;
+      }
     }
 
-    ctx.strokeStyle = '#dccbb2';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(60, H - 84);
-    ctx.lineTo(W - 60, H - 84);
-    ctx.stroke();
-
-    ctx.fillStyle = '#9a8b78';
-    ctx.font = '400 21px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('一块钱的两万种人生 · 五类去向，互相转化', 60, H - 44);
+    /* 页脚 */
+    ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(60, H - 70); ctx.lineTo(W - 60, H - 70); ctx.stroke();
+    ctx.fillStyle = '#9a8b78'; font(400, 17, false);
+    ctx.fillText('一块钱的两万种人生 · 结局与五口袋 · 插画为本局母题（本地绘制）', 60, H - 36);
 
     var img = $('#reportImg');
     img.src = canvas.toDataURL('image/png');
     img.dataset.ready = '1';
-
-    $('#reportLine').textContent = '这一张海报，是你刚才那几分钟留下的东西。';
-
+    $('#reportLine').textContent = '这一张海报，是你刚才那几分钟留下的东西：你的结局、五口袋、三十年，还有几句只属于这一局的话。';
     reportCanvas = canvas;
   }
 
+  function endingFamily(id) {
+    if (['baoyan-rel', 'baoyan', 'kaoyan', 'cet-block'].indexOf(id) >= 0) return { key: 'study', name: '学业', color: '#2f5d50', second: '剩下的，时间替你翻成了下一页。' };
+    if (['work', 'firstpot', 'network', 'ontheroad'].indexOf(id) >= 0) return { key: 'work', name: '工作', color: '#2f4b6e', second: '剩下的，时间替你换成了下一站。' };
+    if (['both-up', 'together', 'longdist', 'ended'].indexOf(id) >= 0) return { key: 'love', name: '恋爱', color: '#b4553f', second: '剩下的，时间替你留成了两个人的账。' };
+    if (['body-red', 'delay'].indexOf(id) >= 0) return { key: 'body', name: '身体', color: '#8f3b32', second: '剩下的，时间先替你记在了身体上。' };
+    if (['single', 'single-near'].indexOf(id) >= 0) return { key: 'single', name: '单身', color: '#566273', second: '剩下的，时间替你留给了自己。' };
+    return { key: 'normal', name: '普通', color: '#7a6a55', second: '剩下的，时间替你慢慢放好了。' };
+  }
+
   function cardQuote() {
-    return '你当年只是把 15 块换了个地方放。\n剩下的，时间替你做了。';
+    var second = '剩下的，时间替你做了。';
+    try { second = endingFamily(lifePath().id).second; } catch (e) {}
+    return '你当年只是把 ' + state.amount + ' 块换了个地方放。\n' + second;
   }
 
   function downloadReport() {
@@ -8056,6 +8202,7 @@
     path: function () { try { var p = lifePathBase(); return { id: p.id, tag: p.tag, title: p.title }; } catch (e) { return null; } },
     probe: function (m) { try { var e = buildEvent(m); return e ? { key: e.key, title: e.title, opts: (e.options || []).map(function (o) { return o.key; }) } : null; } catch (err) { return { err: String(err) }; } },
     debugSet: function (o) { Object.assign(state.near, o); return true; },
+    debugSetTop: function (o) { Object.assign(state, o); return true; },
     setSnap: function (m, o) { state.near.statsAtMonth = state.near.statsAtMonth || []; state.near.statsAtMonth[m] = Object.assign({}, state.near.statsAtMonth[m] || {}, o); return state.near.statsAtMonth[m]; },
     setStats: function (o) { state.near.stats = Object.assign({}, state.near.stats || {}, o); return state.near.stats; },
     prepRomance: function (stage, since, love) { var r = curRomance() || { name: '小张', charId: 'xz', gender: 'any', flags: {}, gapBonus: 0 }; r.stage = stage; r.since = since; r.love = love; state.near.romance = r; state.near.romanceSnap = []; state.near.flags = state.near.flags || {}; delete state.near.flags.gradChoice; return true; },

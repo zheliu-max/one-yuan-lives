@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=101">
+<link rel="stylesheet" href="styles.css?v=102">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -434,6 +434,13 @@
     <p class="kicker">结局 · 这三个人</p>
     <h2 class="step-title">同一笔钱，三十年，<br>三条路。</h2>
 
+    <div class="ending-lead" id="endingLead" hidden>
+      <span class="ending-lead-k">你的结局</span>
+      <b id="endingLeadTag">—</b>
+      <span class="ending-lead-title" id="endingLeadTitle"></span>
+      <button type="button" class="ending-jump" id="endingJump">看人生走向 ↓</button>
+    </div>
+
     <div class="three-lines">
       <div class="line-card line-actual">
         <span class="line-tag">实际走的</span>
@@ -456,15 +463,15 @@
     <p class="fineprint" id="taxLine"></p>
     <p class="fineprint" id="paceLine" hidden></p>
 
-    <div class="love-timeline" id="loveTimeline" hidden></div>
-
     <div class="life-card" id="lifeCard" hidden>
       <span class="life-tag" id="lifeTag">—</span>
       <p class="life-title" id="lifeTitle"></p>
       <p class="life-text" id="lifeText"></p>
-      <p class="life-later" id="lifeLater" hidden></p>
+      <div class="life-later" id="lifeLater" hidden></div>
       <p class="life-stats" id="lifeStats"></p>
     </div>
+
+    <div class="love-timeline" id="loveTimeline" hidden></div>
 
     <div class="if-block" id="ifCards" hidden>
       <p class="if-title">如果你当时走了另一条路</p>
@@ -526,9 +533,9 @@
 
 
 
-<script src="data/prices.js?v=101"></script>
-<script src="data/romance.js?v=101"></script>
-<script src="data/achievements.js?v=101"></script>
-<script src="app.js?v=101"></script>
+<script src="data/prices.js?v=102"></script>
+<script src="data/romance.js?v=102"></script>
+<script src="data/achievements.js?v=102"></script>
+<script src="app.js?v=102"></script>
 </body>
 </html>
