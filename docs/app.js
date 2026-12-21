@@ -1151,6 +1151,7 @@
   };
 
   var EVENT_PHOTO = {
+    'focus': 'library',
     'winter-home': 'station', 'callback-home': 'station',
     'lucky-money': 'redpacket',
     'newterm': 'campus', 'newterm2': 'campus', 'club': 'campus',
@@ -7066,13 +7067,20 @@
     } else {
       $('#paceLine').hidden = true;
     }
+    if (state.fast && state.fast.on) {
+      var __kn = state.fast.direct ? 0 : (state.fast.nodesSeen || state.fast.nodeNo || 0);
+      $('#paceLine').textContent = state.fast.direct
+        ? '七年里，84 个月都按「' + fastStrategyLabel(state.fast.strategy) + '」自动安排（测试直达）。'
+        : '七年里，其余 ' + Math.max(0, NEAR_MONTHS - __kn) + ' 个月按「' + fastStrategyLabel(state.fast.strategy) + '」自动安排；' + __kn + ' 个关键节点由你亲手决定。';
+      $('#paceLine').hidden = false;
+    }
     var __fn0 = $('#fastNoteEnding');
     if (__fn0) {
       if (state.fast && state.fast.on) {
         __fn0.hidden = false;
         __fn0.textContent = state.fast.direct
           ? '快速体验版 · 测试直达：84 个月按「' + fastStrategyLabel(state.fast.strategy) + '」全自动跑完。'
-          : '快速体验版：除 ' + (state.fast.nodesSeen || state.fast.nodeNo || 0) + ' 个关键节点外，其余月份按「' + fastStrategyLabel(state.fast.strategy) + '」自动安排；结局与完整版同一套判定。';
+          : '快速体验版 · 关键节点版：其余月份自动安排；结局、海报与 17 结局判定与完整版一致。';
       } else { __fn0.hidden = true; }
     }
 
@@ -8487,8 +8495,7 @@ function fastUpdateBar() {
   if (state.timelineMode === 'far') {
     pr.textContent = '长线 · 三十年三线';
   } else {
-    var ev = eventFor(state.slider);
-    pr.textContent = '关键节点 ' + (state.fast.nodeNo || 1) + ' · ' + fastMonthLabel(state.slider) + (ev && ev.title ? ' · ' + ev.title : '');
+    pr.textContent = '关键节点 ' + (state.fast.nodeNo || 1) + ' · ' + fastMonthLabel(state.slider);
   }
 }
 

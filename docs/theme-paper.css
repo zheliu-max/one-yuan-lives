@@ -1628,7 +1628,7 @@ body.dark-screen .fast-entry-note { color: #857868; }
 }
 .fast-exit:hover { color: var(--terra); }
 .fast-mode .mode-seg { display: none !important; }
-.fast-mode .machine-top { justify-content: flex-end; margin-bottom: 0; }
+.fast-mode .machine-top { display: none !important; }
 .fast-mode #pauseBtn, .fast-mode #resetMonthBtn, .fast-mode .btn-play,
 .fast-mode #paceSeg, .fast-mode #rollBtn { display: none !important; }
 .fast-mode #nextMonthBtn { letter-spacing: .06em; }
@@ -1683,7 +1683,8 @@ body.dark-screen .fast-entry-note { color: #857868; }
 .fast-opts .chip { min-height: 36px; }
 .fast-modal-note { font-size: 9.5px; line-height: 1.7; color: var(--ink-mute); margin: 0 0 12px; }
 .fast-panel .btn { min-height: 44px; margin-top: 7px; font-size: 12.5px; letter-spacing: .04em; }
-.fast-panel .fast-go { background: var(--ink); color: var(--paper); }
+.fast-panel .fast-go { background: var(--ink) !important; color: var(--paper) !important; border-color: var(--ink) !important; }
+.fast-panel .fast-go:hover { background: #352c25 !important; border-color: #352c25 !important; }
 .fast-panel .btn.btn-ghost { color: var(--ink); }
 .fast-modal-tip { font-size: 8.5px; line-height: 1.7; color: var(--ink-mute); margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
 body.fast-modal-open { overflow: hidden; }
