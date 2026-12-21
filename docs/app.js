@@ -1,4 +1,4 @@
-/* 一块钱的两万种人生 —— 互动叙事 demo v2
+﻿/* 一块钱的两万种人生 —— 互动叙事 demo v2
  * 纯静态脚本，无依赖、无网络请求，断网也能完整演完。
  *
  * 结构：
@@ -7355,7 +7355,7 @@ function drawReportCanvas(path, fam, art) {
 
   /* 顶部标签（纸签） */
   function chip(x, y, w, h, r) { ctx.fillStyle = 'rgba(246,239,226,.93)'; rrPath(ctx, x, y, w, h, r || 2); ctx.fill(); }
-  var brand = 'AI 创客大赛 · 数字内容与创意表达类';
+  var brand = 'AI 创客大赛 · 数字交互类';
   font(500, 11.5, SANS);
   var bw = ctx.measureText(brand).width;
   chip(44, 30, bw + 22, 26);
@@ -7597,7 +7597,7 @@ function drawStoryCanvas(path, fam, art) {
 
   /* 顶部纸签 */
   function chip(x, y, w, h, r) { ctx.fillStyle = 'rgba(246,239,226,.93)'; rrPath(ctx, x, y, w, h, r || 3); ctx.fill(); }
-  var brand = 'AI 创客大赛 · 数字内容与创意表达类';
+  var brand = 'AI 创客大赛 · 数字交互类';
   font(500, 19, SANS); var bw = ctx.measureText(brand).width;
   chip(64, 44, bw + 34, 40);
   fill(C.ink); ctx.fillText(brand, 81, 71);
