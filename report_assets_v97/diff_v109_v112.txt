@@ -1,0 +1,137 @@
+﻿diff --git "a/oyl\\app_v109_backup.js" "b/oyl\\app.js"
+index d749d04..f752eb1 100644
+--- "a/oyl\\app_v109_backup.js"
++++ "b/oyl\\app.js"
+@@ -2359,7 +2359,7 @@
+           evBody.innerHTML = '<p class="special-done">你放弃了这场演出。</p>';
+         } else if (chosenOpt) {
+           var costText = chosenOpt.cost ? '（−' + fmtMoney(chosenOpt.cost) + '）' : '';
+-          evBody.innerHTML = '<p class="special-done">你选择了：' + chosenOpt.label + costText + '</p>';
++          evBody.innerHTML = '<p class="special-done">你选择了：' + chosenOpt.label + costText + ((chosenOpt.win === false) ? '（' + (chosenOpt.failText || '没接上') + '）' : '') + '</p>';
+         }
+         // 事件花掉的钱直接从本月闲钱里出，把"还剩多少"摆出来
+         if (eventResolved(ev, decided)) {
+@@ -2758,7 +2758,9 @@
+       if (!(d && d.plan)) {
+         var free = monthFreeMoney(m);
+         if (free > 0) {
+-          state.near.decisions[m] = { plan: scalePlan(plan, free), auto: true };
++          // v112：保留本月已做的事件/意外选择，只补 plan；旧写法 {plan,auto} 会把 eventChoice 冲掉，
++          // 导致学年模式下“选了事件 → 自动跑年 → 选择丢失 → 事件下月继续出现”
++          state.near.decisions[m] = Object.assign({}, d || {}, { plan: scalePlan(plan, free), auto: true });
+         }
+       }
+     }
+@@ -4013,12 +4015,12 @@
+       options.push({
+         key: 'talk' + tag, kind: 'relate', label: '主动认识' + c.name + '，约下次', sub: '0 元 · 社交越高越稳', cost: 0,
+         win: forced ? true : (rnd() < pTalk), love: { op: 'crush', name: c.name, charId: c.id }, st: { social: 0.5 },
+-        failText: '你主动开了口，但话没接上', memory: '主动认识了' + c.name
++        failText: '你主动开了口，但话没接上', failMemory: '和' + c.name + '搭话，但没接上', memory: '主动认识了' + c.name
+       });
+       options.push({
+         key: 'contact' + tag, kind: 'save', label: '先加' + c.name + '的微信，慢慢来', sub: '0 元 · 成功率低一些', cost: 0,
+         win: forced ? true : (rnd() < pContact), love: { op: 'crush', name: c.name, charId: c.id }, st: { social: 0.2 },
+-        failText: '微信加上了，但一直没说话', memory: '加了' + c.name + '的微信'
++        failText: '微信加上了，但一直没说话', failMemory: '加了' + c.name + '的微信，但没再说话', memory: '加了' + c.name + '的微信'
+       });
+     }
+     addFor(A, 'a');
+@@ -4029,8 +4031,10 @@
+     });
+     options.push({
+       key: 'notalk', kind: 'save', label: '这学期先一个人', sub: '0 元 · 把时间留给自己', cost: 0, focus: 'alone',
+-      love: { op: 'none', text: '你把话岔开了，这学期更想一个人' }, memory: '这学期更想一个人'
++      love: { op: 'none', text: '你把话岔开了，这学期更想一个人' }, memory: '这学期更想一个人', slowId: A.id
+     });
++    // v111：这次遇见里的 A/B 都算“见过”；以后不会再以陌生人身份重新自我介绍；想续上只能靠“又碰到了”
++    options.forEach(function (o) { o.markMet = [A.id].concat(B ? [B.id] : []); });
+     return {
+       key: 'meet', tag: '遇见', date: parts.month + ' 月', major: true, scene: 'dating',
+       title: B ? '这个月，遇见两个人' : ('在' + A.scene + '遇见' + A.name),
+@@ -4069,7 +4073,7 @@
+     if (hasCurrentRomance()) return null;
+     var metCount = Object.keys(n.romanceMet || {}).length;
+     var force = false;
+-    if (m === 18 && metCount === 0) force = true;
++    if (m === 18 && !hasCurrentRomance()) force = true;   // v111：只要还单着就保底一次（已见过的从候选里排除）
+     if (m === 35) force = true;
+     if (!force) return null;
+     var picks = pickRomanceCandidates(stats, rnd, m === 35 ? 1 : 2);
+@@ -4239,12 +4243,12 @@
+           text: '手机亮了一下，是' + pickCh.name + '。\n' + (__OPEN[pickCh.id] || '「在吗？」') + '\n' + pickCh.name + ' · ' + pickCh.scene + ' ｜ 看起来' + (pickCh.traits || []).join('、') + ' ｜ 花钱观：' + moneyViewWord(pickCh.moneyView),
+           options: [
+             { key: 'yes', kind: 'relate', label: '想认真认识一下', sub: '0 元 · 也许能开始', cost: 0,
+-              love: { op: 'crush', name: pickCh.name, charId: pickCh.id }, st: { social: 0.5 },
++              love: { op: 'crush', name: pickCh.name, charId: pickCh.id }, st: { social: 0.5 }, markMet: [pickCh.id],
+               memory: '和' + pickCh.name + '聊了起来' },
+             { key: 'friend', kind: 'save', label: '先当朋友，慢慢了解', sub: '0 元 · 不急着开始', cost: 0,
+-              love: { op: 'none', text: '你回得客气，先当朋友' }, memory: '和' + pickCh.name + '先做朋友', slowId: pickCh.id },
++              love: { op: 'none', text: '你回得客气，先当朋友' }, markMet: [pickCh.id], memory: '和' + pickCh.name + '先做朋友', slowId: pickCh.id },
+             { key: 'no', kind: 'save', label: '婉拒：最近有点忙', sub: '0 元',
+-              love: { op: 'none', text: '有人先开了口，你婉拒了' }, memory: '婉拒了' + pickCh.name }
++              love: { op: 'none', text: '有人先开了口，你婉拒了' }, markMet: [pickCh.id], memory: '婉拒了' + pickCh.name }
+           ]
+         };
+       }
+@@ -4402,9 +4406,9 @@
+             ['「留在南京，我陪你。」', '0 元 · 好感 +2', 0, 2, 0, '让TA留在南京'],
+             ['「回去也挺好。」', '0 元 · 好感 −1', 0, -1, 0, '劝TA回老家'] ] },
+           xq: { t: '小青想去西北', x: '小青说想去西北一年。「趁年轻。」' + __cs.name + '看着你，手机里存着路线图，已经标了七个点。', o: [
+-            ['「去吧，我等你。」', '0 元 · 好感 +2', 0, 2, 0, '支持TA去gap一年'],
+-            ['一起算一遍钱', '0 元 · 好感 +1', 0, 1, 0, '和TA一起算gap的账'],
+-            ['「太不稳了。」', '0 元 · 好感 −2', 0, -1, 1, '劝TA别gap'] ] },
++            ['「去吧，我等你。」', '0 元 · 好感 +2', 0, 2, 0, '支持TA去间隔年'],
++            ['一起算一遍钱', '0 元 · 好感 +1', 0, 1, 0, '和TA一起算间隔年的账'],
++            ['「太不稳了。」', '0 元 · 好感 −2', 0, -1, 1, '劝TA别去间隔年'] ] },
+           xb: { t: '小白问：过年去谁家', x: '小白把车票截图发给你，又撤回，换成一句：「过年……你回哪边？」爸妈在外地打工，一年就见这一回。', o: [
+             ['去小白家', '300 元 · 好感 +2', 300, 2, 0, '过年去了小白家'],
+             ['各回各家', '0 元 · 好感 0', 0, 0, 0, '过年各回各家'],
+@@ -6115,6 +6119,8 @@
+     if (opt.love) {
+       if (opt.win === false) {
+         loveLog(monthIndex, (opt.failText || '你开了口，但没接上'), 'near');
++        // v111：没接上也算认识过；记下 slowId，之后是“又碰到了”，不再发一张陌生人卡
++        if (opt.love.charId) n.slowId = opt.love.charId;
+       } else {
+         applyLoveEffect(monthIndex, opt);
+       }
+@@ -6150,15 +6156,17 @@
+     if (opt.favor) { (state.near.favors || (state.near.favors = [])).push({ from: opt.favor.from, text: opt.favor.text, owed: true, at: monthIndex }); }
+     if (opt.clearFavor) { var __fc = (state.near.favors || []).filter(function (x) { return x.owed && x.from === (opt.friend && opt.friend.id); })[0]; if (__fc) __fc.owed = false; }
+     if (opt.slowId) state.near.slowId = opt.slowId;
++    if (opt.markMet) { n.romanceMet = n.romanceMet || {}; opt.markMet.forEach(function (id) { if (id) n.romanceMet[id] = true; }); }
+     var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '挑了一份生日礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '去见了家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
+     if (ev.key === 'love-story') loveLog(monthIndex, ((n.romance && n.romance.name) || 'TA') + '：' + (ev.title || '一件事'), 'note');
+     if (ev.key === 'love-family') loveLog(monthIndex, ev.title || '一件家里的事', 'note'); else if (__RM[ev.key]) loveLog(monthIndex, __RM[ev.key], 'note');
+     if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
+-    if (opt.memory && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st || opt.focus)) {
+-      n.memories.push({ text: opt.memory, y: y, m: mo });
++    var __memText = (opt.win === false && opt.failMemory) ? opt.failMemory : opt.memory;
++    if (__memText && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st || opt.focus)) {
++      n.memories.push({ text: __memText, y: y, m: mo });
+     }
+     n.events.push({
+-      t: opt.key === 'skip' ? ev.title : (opt.memory || ev.title),
++      t: opt.key === 'skip' ? ev.title : (__memText || ev.title),
+       y: y, m: mo, amt: -cost2, note: opt.key === 'skip' ? '你放弃了' : (ev.tag || ''),
+       special: ev.key, chosen: opt.key !== 'skip'
+     });
+@@ -6525,7 +6533,7 @@
+     var opt = (ev.options || []).filter(function (o) { return o.key === key; })[0];
+     if (ev.key === 'concert' && opt && opt.win === false) return;
+     var __opt = (ev.options || []).filter(function (o) { return o.key === key; })[0];
+-    showEcho('你选了「' + ((__opt && __opt.label) || key) + '」', __before, moneySnapshot(), month);
++    showEcho('你选了「' + ((__opt && __opt.label) || key) + '」' + ((__opt && __opt.win === false) ? ' · ' + (__opt.failText || '没接上') : ''), __before, moneySnapshot(), month);
+     renderEcho();
+     sfx(__opt && __opt.cost > 0 ? 'spend' : 'pick');
+     maybeAdvance();
+@@ -6664,7 +6672,7 @@
+     if (state.timelineMode === 'near') {
+       for (var m = 0; m < NEAR_MONTHS; m++) {
+         if (!monthDecided(m) && monthFreeMoney(m) > 0) {
+-          state.near.decisions[m] = { plan: { money: monthFreeMoney(m) } };
++          state.near.decisions[m] = Object.assign({}, state.near.decisions[m] || {}, { plan: { money: monthFreeMoney(m) } });
+         }
+       }
+       state.slider = NEAR_MONTHS - 1;
