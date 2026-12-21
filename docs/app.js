@@ -4010,6 +4010,7 @@
     var lines = [card(A, 'A')];
     if (B) { lines.push(''); lines.push(card(B, 'B')); }
     lines.push(''); lines.push('想认识谁？还是这学期先一个人？');
+    lines.push('（一次只能选一位；没选的，之后不会再以新人出现。）');
     var options = [];
     function addFor(c, tag) {
       options.push({

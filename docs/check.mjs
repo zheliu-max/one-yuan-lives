@@ -350,7 +350,7 @@ check('图标按钮有可读名称', html.includes('aria-label="查看账本"') 
   check('v103：标点不孤行与触摸目标', js.includes('PUNCT.indexOf(ch) < 0') && css.includes('.icon-btn{min-width:40px') && css.includes('.codex-tab{min-height:38px}'))
 
 // v104：一册七年（纸本编辑部）· 拉页版画 · 精修
-check('v104：纸本主题与页码', html.includes('theme-paper.css?v=112') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
+check('v104：纸本主题与页码', html.includes('theme-paper.css?v=113') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
 check('v104：月度页事件优先 + 账本折叠', html.indexOf('id="specialCard"') < html.indexOf('id="monthCard"') && html.includes('id="specialTitle"') && html.includes('id="specialNo"') && js.includes("summaryEl.textContent = '这个月的账　闲钱 '") && js.includes("card.classList.toggle('is-open', open)") && theme.includes('.month-card:not(.is-open) #monthBill'))
 check('v104：夜色封面与幕间', js.includes("document.body.classList.toggle('dark-screen', name === 'cover' || name === 'reveal')") && theme.includes('body:not(.dark-screen)[data-season="autumn"]') && theme.includes('body.dark-screen .btn'))
 check('v104：拉页版画海报 v2（720/1080 与 1080/1920）', js.includes('拉页版画 · 720×1080') && js.includes('FIVE POCKETS') && js.includes('30 YRS') && js.includes('PLATE 01 · 你的这一种人生') && js.includes('编者按') && js.includes('EDITION 001 / 2026') && js.includes('var HERO = 430, SHEET = 350') && js.includes('var HERO = 700, SHEET = 610'))
@@ -385,6 +385,8 @@ check('v111：没接上有可见反馈', js.includes("'（' + (chosenOpt.failTex
 check('v111：m18 仍单着就保底，候选人排除已认识', js.includes('if (m === 18 && !hasCurrentRomance()) force = true;') && js.includes('var rest = all.filter(function (c) { return !met[c.id]; });'))
 // v112：学年模式自动跑年不再冲掉已做事件选择（“要不要说开”连月重复）
 check('v112：autoRunYear 保留事件选择只补 plan', js.includes('Object.assign({}, d || {}, { plan: scalePlan(plan, free), auto: true })') && !js.includes('state.near.decisions[m] = { plan: scalePlan(plan, free), auto: true };') && js.includes('Object.assign({}, state.near.decisions[m] || {}, { plan: { money: monthFreeMoney(m) } })'))
+// v113：确认“一次只能选一位、未选者退场”的设计，并在遇见页说明
+check('v113：遇见页说明未选者退场', js.includes("（一次只能选一位；没选的，之后不会再以新人出现。）") && js.includes("o.markMet = [A.id].concat(B ? [B.id] : []);"))
 
 }
 
