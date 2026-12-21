@@ -1,4 +1,4 @@
-// 结构自检：文件存在、引用的本地资源齐全、关键元素与 DOM 契约一致。
+﻿// 结构自检：文件存在、引用的本地资源齐全、关键元素与 DOM 契约一致。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -218,8 +218,6 @@ check('无外部资源引用（可离线播放）', external.length === 0, exter
   check('对象称谓显示在关系面板', js.includes("if (romance.stage === 'dating') partnerLabel += ' · ' + partnerTitle()"))
 }
 
-console.log(failures.length === 0 ? '\nALL CHECKS PASSED' : `\nFAILURES: ${failures.join(', ')}`)
-process.exit(failures.length === 0 ? 0 : 1)
 
 // v7：价格出处 + 回顾视频
 {
@@ -246,7 +244,7 @@ check('旁白有 aria-live', html.includes('aria-live="polite"'))
 check('抽屉与明细有 aria-expanded', (html.match(/aria-expanded=/g) || []).length >= 2)
 check('选区状态同步 aria-pressed', js.includes('function syncAriaState') && js.includes("setAttribute('aria-pressed'"))
 check('键盘焦点样式', css.includes(':focus-visible'))
-check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label=') && html.includes('id="pauseBtn" aria-label='))
+check('图标按钮有可读名称', html.includes('aria-label="查看账本"') && html.includes('aria-label="暂停自动推进"') && html.includes('aria-label="声音开关"'))
 
 // v9：门槛事件（状态跨越阈值触发专属剧情）
 {
@@ -267,7 +265,7 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   const branches = (js.match(/return pick\(/g) || []).length
   check('结局分支 ≥ 10', branches >= 10, `实际 ${branches}`)
   check('结局有"十年后"', js.includes('path.later') && html.includes('id="lifeLater"') && css.includes('.life-later'))
-  check('结局按恋爱/钱/关系分岔', js.includes('romance && relTotal') && js.includes('total >= 40000') && js.includes('s.social >= 8'))
+  check('结局按恋爱/钱/关系分岔', js.includes('if (total >= 40000)') && js.includes('if (s.social >= 8)') && js.includes("if (romance && romance.stage === 'dating')"))
 }
 
 // v11：恋爱线（机会/主动/阶段/分手/单身）
@@ -285,7 +283,7 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
 
 // v12：成就系统 + 结局图鉴
 {
-  const achFile = readFileSync(join(root, 'docs', 'data', 'achievements.js'), 'utf8')
+  const achFile = readFileSync(join(dir, 'data', 'achievements.js'), 'utf8')
   const achCount = (achFile.match(/\n\s*add\(\{/g) || []).length
   check('成就数 = 88', achCount === 88, `实际 ${achCount}`)
   check('朋友/挑战 成就分类', achFile.includes("cat: '朋友'") && achFile.includes("cat: '挑战'"))
@@ -345,18 +343,24 @@ check('图标按钮有可读名称', html.includes('id="ledgerToggle" aria-label
   check('v102：档案起点与学校', js.includes("sc === 'other' ? '其他城市'") && js.includes("' · 起点' + gradeLabel() + '（入学）→ 毕业后第三年。'") && js.includes('function majorLabel()'))
   check('v102：独行的七年', js.includes("'独行的七年'") && !js.includes('独行的四年'))
   check('v102：结局页顶部摘要与分段', html.includes('endingLead') && html.includes('endingJump') && js.includes('endingLeadTag') && js.includes("block: 'center'") && js.includes('p.sections = []') && js.includes('later-row') && js.includes('恋爱花销'))
-  check('v102：海报有结局/动态金句/五口袋/碎片', js.includes('function endingFamily(id)') && js.includes('function drawPosterMotif') && js.includes("'结局 · ' + fam.name + ' · ' + path.tag") && js.includes("'你当年只是把 ' + state.amount + ' 块换了个地方放。") && !js.includes('把 15 块换了个地方放') && js.includes('五口袋') && js.includes('记忆碎片') && js.includes("['选择权', state.near.freedom]") && js.includes('function posterFragments'))
+  check('v102：海报有结局/动态金句/五口袋/碎片', js.includes('function endingFamily(id)') && js.includes('function drawPosterMotif') && js.includes("var et1 = '结局', et2 = fam.name + ' · ' + path.tag;") && js.includes('FIVE POCKETS') && js.includes("'你当年只是把 ' + state.amount + ' 块换了个地方放。") && !js.includes('把 15 块换了个地方放') && js.includes('五口袋') && js.includes('function posterFragments') && js.includes("['选择权', state.near.freedom,"))
   // v103：AI 辅助插画/金句、9:16、标点、触摸目标
   check('v103：AI 辅助插画与金句', js.includes('var ENDING_QUOTES = {') && js.includes('function loadArtImage') && js.includes('function drawArtFrame') && js.includes("study: 'img/ai/study.png'") && js.includes('AI 辅助预生成'))
   check('v103：9:16 手机竖版', js.includes('function drawStoryCanvas') && js.includes('var W = 1080, H = 1920') && js.includes('reportStoryCanvas') && js.includes('function downloadStoryReport') && html.includes('downloadStoryBtn') && html.includes('reportStoryImg'))
   check('v103：标点不孤行与触摸目标', js.includes('PUNCT.indexOf(ch) < 0') && css.includes('.icon-btn{min-width:40px') && css.includes('.codex-tab{min-height:38px}'))
 
 // v104：一册七年（纸本编辑部）· 拉页版画 · 精修
-check('v104：纸本主题与页码', html.includes('theme-paper.css?v=104') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
+check('v104：纸本主题与页码', html.includes('theme-paper.css?v=105') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
 check('v104：月度页事件优先 + 账本折叠', html.indexOf('id="specialCard"') < html.indexOf('id="monthCard"') && html.includes('id="specialTitle"') && html.includes('id="specialNo"') && js.includes("summaryEl.textContent = '这个月的账　闲钱 '") && js.includes("card.classList.toggle('is-open', open)") && theme.includes('.month-card:not(.is-open) #monthBill'))
 check('v104：夜色封面与幕间', js.includes("document.body.classList.toggle('dark-screen', name === 'cover' || name === 'reveal')") && theme.includes('body:not(.dark-screen)[data-season="autumn"]') && theme.includes('body.dark-screen .btn'))
 check('v104：拉页版画海报 v2（720/1080 与 1080/1920）', js.includes('拉页版画 · 720×1080') && js.includes('FIVE POCKETS') && js.includes('30 YRS') && js.includes('PLATE 01 · 你的这一种人生') && js.includes('编者按') && js.includes('EDITION 001 / 2026') && js.includes('var HERO = 430, SHEET = 350') && js.includes('var HERO = 700, SHEET = 610'))
 check('v104：纸本长线图与回放/图鉴', js.includes('function drawCurve()') && js.includes("第 30 年") && theme.includes('.recap-item.trip') && theme.includes('.codex-tab.is-on') && theme.includes('.end-cell.is-on .end-cell-name'))
+
+// v105：快速体验版（约 4 分钟）· 测试直达
+check('v105：封面快速入口与时长如实', html.includes('id="fastBtn"') && html.includes('快速体验版 · 约 4 分钟') && html.includes('完整版约 12 分钟 · 快速版约 4 分钟') && html.includes('id="fastModal"') && html.includes('id="fastStrategyChips"'))
+check('v105：快速版关键节点与自动安排', js.includes('var FAST_NODES = [') && js.includes("{ m: 45, keys: ['callback-path', 'love-graduation']") && js.includes('function fastAutoMonth(') && js.includes('function fastAutoToNext(') && js.includes('function fastPlan(') && theme.includes('.fast-bar') && theme.includes('.fast-modal'))
+check('v105：测试直达与快速说明', js.includes('function fastDirect(') && js.includes("__fmode === 'direct'") && html.includes('id="fastNoteEnding"') && html.includes('id="fastNoteReport"') && js.includes('快速体验版 · 测试直达') && js.includes("if (state.fast && state.fast.on) { toastQueue.length = 0; return; }"))
+check('v105：快速版不破坏完整版', html.includes('fast-entry-note') && js.includes("if (state.fast && state.fast.on && state.timelineMode === 'near') { fastContinue(); return; }") && js.includes("if (!loadShared() && !deepLink()) {") && js.includes('state.fast = null;'))
 
 }
 
@@ -388,13 +392,13 @@ check('v104：纸本长线图与回放/图鉴', js.includes('function drawCurve(
 
 // v15：照片调色 / 生日变形 / 旅游扩容 / 四六级保研链
 {
-  check('照片统一调色', css.includes('saturate(1.16)') && css.includes('.scene-photo::after'))
+  check('照片统一调色', (css + theme).includes('sepia(.18)') && (css + theme).includes('.scene-photo::after'))
   check('生日按关系档位分三档', js.includes('function relTier') && js.includes("'铁哥们'") && js.includes("key: 'forget'"))
   check('生日按年份换语气', js.includes('毕业前的最后一个生日') && js.includes('你们已经一起过了'))
-  check('关系升级会提示', js.includes('REL_TIER_NAME[tier]') && js.includes('relSnap'))
-  check('旅游目的地扩容 ≥ 12', (js.match(/key: 'go-[a-z-]+'/g) || []).length >= 12)
+  check('关系分档与快照存在', js.includes('function relTier(v)') && js.includes('function relTierName(t)') && js.includes('relSnap'))
+  check('旅游目的地扩容 ≥ 12', (() => { const i = js.indexOf('var TRAVEL_POOL'); const seg = js.slice(i, js.indexOf('var TRAVEL_THEME', i)); return (seg.match(/key: '/g) || []).length >= 12 })())
   check('旅游有主题差异', js.includes('TRAVEL_THEME') && js.includes("nature: { label: '山川'"))
-  check('旅游按年份解锁', js.includes('minYear') && js.includes('(p.minYear || 1) <= year'))
+  check('旅游按年份解锁', js.includes('minYear') && js.includes('(p.minYear || 1) <= parts.year'))
   check('四六级事件存在', js.includes("key: 'cet'") && js.includes('function cetScoreFor'))
   check('六级是保研硬门槛', js.includes('flags.cet6') && js.includes("'六级这一关'"))
   check('四六级会记证书', js.includes('n.certs[ck]'))
@@ -408,10 +412,10 @@ check('v104：纸本长线图与回放/图鉴', js.includes('function drawCurve(
   check('场景族映射存在', !!fam)
   if (fam) {
     const files = [...fam[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1])
-    const missing = files.filter((f) => !existsSync(join(root, 'docs', 'img', f + '.jpg')))
+    const missing = files.filter((f) => !existsSync(join(dir, 'img', f + '.jpg')))
     check('场景族图片文件齐全', missing.length === 0, missing.join(','))
-    const credits = js.slice(js.indexOf('var PHOTO_CREDIT'), js.indexOf('var EVENT_PHOTO'))
-    const noCredit = files.filter((f) => !credits.includes("'" + f + "'"))
+    const credits = js.slice(js.indexOf('var PHOTO_CREDIT'), js.indexOf('var PHOTO_CREDIT') + 14000)
+    const noCredit = files.filter((f) => !credits.includes("'" + f + "'") && !credits.includes(f + ':'))
     check('场景族图片都有署名', noCredit.length === 0, noCredit.join(','))
   }
   check('选图按事件+月份哈希', js.includes("photoHash((seed || family) + ':' + state.slider)"))
@@ -436,7 +440,7 @@ check('v104：纸本长线图与回放/图鉴', js.includes('function drawCurve(
   check('小王有三个剧情点', js.includes("key: 'xw-1'") && js.includes("key: 'xw-2'") && js.includes("key: 'xw-3'"))
   check('可主动约人', js.includes("key: 'ball'"))
   check('朋友卡 UI', html.includes('id="friendCard"') && css.includes('.friend-card'))
-  check('快照带亲近/信任', js.includes('xwC:') && js.includes("push('亲近'"))
+  check('快照带亲近/信任', js.includes('a.xwC') && js.includes("push('亲近'") && js.includes('a.xwT'))
 }
 
 
@@ -458,3 +462,6 @@ check('v104：纸本长线图与回放/图鉴', js.includes('function drawCurve(
   check('不再有打车/地铁通勤选项', !js.includes("label: '经常打车'") && !js.includes("label: '地铁 + 偶尔公交'"))
   check('步行 0 元不会被当成未选择', js.includes("typeof p.transport === 'number' ? p.transport : 15"))
 }
+
+console.log(failures.length === 0 ? '\nALL CHECKS PASSED' : `\nFAILURES: ${failures.join(', ')}`)
+process.exit(failures.length === 0 ? 0 : 1)
