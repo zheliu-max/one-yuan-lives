@@ -2758,7 +2758,9 @@
       if (!(d && d.plan)) {
         var free = monthFreeMoney(m);
         if (free > 0) {
-          state.near.decisions[m] = { plan: scalePlan(plan, free), auto: true };
+          // v112：保留本月已做的事件/意外选择，只补 plan；旧写法 {plan,auto} 会把 eventChoice 冲掉，
+          // 导致学年模式下“选了事件 → 自动跑年 → 选择丢失 → 事件下月继续出现”
+          state.near.decisions[m] = Object.assign({}, d || {}, { plan: scalePlan(plan, free), auto: true });
         }
       }
     }
@@ -6670,7 +6672,7 @@
     if (state.timelineMode === 'near') {
       for (var m = 0; m < NEAR_MONTHS; m++) {
         if (!monthDecided(m) && monthFreeMoney(m) > 0) {
-          state.near.decisions[m] = { plan: { money: monthFreeMoney(m) } };
+          state.near.decisions[m] = Object.assign({}, state.near.decisions[m] || {}, { plan: { money: monthFreeMoney(m) } });
         }
       }
       state.slider = NEAR_MONTHS - 1;
