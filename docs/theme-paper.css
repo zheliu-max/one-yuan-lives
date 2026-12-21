@@ -1707,3 +1707,5 @@ body.fast-modal-open { overflow: hidden; }
 
 .fast-panel .fast-direct { margin-top: 6px !important; }
 .fast-panel .fast-full { margin-top: 4px !important; }
+
+.chips-compact .chip { min-width: 40px; }

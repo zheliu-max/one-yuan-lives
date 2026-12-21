@@ -5935,6 +5935,7 @@
    * 如果这个月还有没决定的事（闲钱没分配 / 大日子没回应），就原地等。
    */
   function maybeAdvance() {
+    if (state.fast && state.fast.on) return;   // v105：快速版由「继续 →」控制节点，不自动跳月
     if (state.timelineMode !== 'near' || state.autoPaused) return;
     clearTimeout(autoTimer);
     autoTimer = setTimeout(function () {
@@ -8613,10 +8614,10 @@ function fastApplyDefaults() {
   state.school = 'seu';
   state.major = 'econ';
   state.birthday = 11;
-  state.budget = 1800;
-  state.amount = 15;
+  state.budget = 2500;
+  state.amount = 10;
   state.habit = 3;
-  state.profile = { breakfast: 4, lunch: 12, dinner: 10, transport: 0, social: 50 };
+  state.profile = { breakfast: 5, lunch: 12, dinner: 10, transport: 0, social: 50 };
   state.challenge = null;
   state.pace = 'monthly';
   state.timelineMode = 'near';
@@ -9184,7 +9185,7 @@ function bindFast() {
         var f = state.fast || {};
         var p = lifePathBase();
         var sc = document.querySelector('.screen.is-active');
-        return { strategy: f.strategy || null, direct: !!f.direct, nodes: f.nodesSeen || 0, nodeNo: f.nodeNo || 0, screen: sc && sc.dataset ? sc.dataset.screen : '', path: { id: p.id, tag: p.tag, title: p.title }, stats: state.near.stats, flags: state.near.flags, afterGrad: state.near.afterGrad || null, romance: state.near.romance ? { stage: state.near.romance.stage, love: state.near.romance.love, name: state.near.romance.name } : null, money: Math.round(state.near.money), cash: Math.round(state.near.cash), debt: Math.round(debtTotal()), total: nearPocketTotal(), slider: state.slider };
+        return { strategy: f.strategy || null, direct: !!f.direct, nodes: f.nodesSeen || 0, nodeNo: f.nodeNo || 0, screen: sc && sc.dataset ? sc.dataset.screen : '', path: { id: p.id, tag: p.tag, title: p.title }, stats: state.near.stats, flags: state.near.flags, afterGrad: state.near.afterGrad || null, romance: state.near.romance ? { stage: state.near.romance.stage, love: state.near.romance.love, name: state.near.romance.name } : null, money: Math.round(state.near.money), cash: Math.round(state.near.cash), debt: Math.round(debtTotal()), total: nearPocketTotal(), slider: state.slider, budget: state.budget, amount: state.amount, habit: state.habit, free: monthFreeMoney(state.slider) };
       } catch (e) { return { error: String(e) }; }
     },
     };
