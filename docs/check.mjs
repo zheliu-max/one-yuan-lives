@@ -350,7 +350,7 @@ check('图标按钮有可读名称', html.includes('aria-label="查看账本"') 
   check('v103：标点不孤行与触摸目标', js.includes('PUNCT.indexOf(ch) < 0') && css.includes('.icon-btn{min-width:40px') && css.includes('.codex-tab{min-height:38px}'))
 
 // v104：一册七年（纸本编辑部）· 拉页版画 · 精修
-check('v104：纸本主题与页码', html.includes('theme-paper.css?v=107') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
+check('v104：纸本主题与页码', html.includes('theme-paper.css?v=108') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
 check('v104：月度页事件优先 + 账本折叠', html.indexOf('id="specialCard"') < html.indexOf('id="monthCard"') && html.includes('id="specialTitle"') && html.includes('id="specialNo"') && js.includes("summaryEl.textContent = '这个月的账　闲钱 '") && js.includes("card.classList.toggle('is-open', open)") && theme.includes('.month-card:not(.is-open) #monthBill'))
 check('v104：夜色封面与幕间', js.includes("document.body.classList.toggle('dark-screen', name === 'cover' || name === 'reveal')") && theme.includes('body:not(.dark-screen)[data-season="autumn"]') && theme.includes('body.dark-screen .btn'))
 check('v104：拉页版画海报 v2（720/1080 与 1080/1920）', js.includes('拉页版画 · 720×1080') && js.includes('FIVE POCKETS') && js.includes('30 YRS') && js.includes('PLATE 01 · 你的这一种人生') && js.includes('编者按') && js.includes('EDITION 001 / 2026') && js.includes('var HERO = 430, SHEET = 350') && js.includes('var HERO = 700, SHEET = 610'))
@@ -371,6 +371,10 @@ check('v107：身份页显式恋爱意向 / 不谈恋爱', html.includes('id="ro
 check('v107：对象选择后置抽卡 + 被追求具名', js.includes('function pickRomanceCandidates(') && js.includes("label + '｜' + c.name") && js.includes("card(A, 'A')") && js.includes("card(B, 'B')") && js.includes('var __OPEN = {') && js.includes("title: pickCh.name + '先开了口'") && js.includes("label: '先当朋友，慢慢了解'") && js.includes('这学期的去处，也会影响你遇见谁'))
 check('v107：具体场景文案（磨合/现实/以后/见家长/说重话）', js.includes('第一次为钱闹别扭') && js.includes('第一次认真谈以后') && js.includes('先各自缓一年') && js.includes('家里炖了汤') && js.includes('你顺口说了一句：') && !js.includes('先各自 gap 一年'))
 check('v107：快速版早期恋爱节点 + 约会冷却 + 平衡', js.includes("{ m: 18, keys: ['meet', 'pursued', 'slow']") && js.includes("{ m: 19, keys: ['crush-confess']") && js.includes("{ m: 46, keys: ['after-grad']") && js.includes("'r_date_' + cid") && js.includes('function fastPickOption') && js.includes('__ln * 1.6') && js.includes("ev.key === 'money-rent'"))
+// v108：v107 验收复测对齐（导览文案/指南数值/剩余模板事件）
+check('v108：弹层关键节点列表含早期遇见/说开', html.includes('第2年3月 遇见（A/B 两张候选卡）') && html.includes('要不要说开（单身路径）') && html.includes('开学采购 · 这学期更常去哪 · 手机 · 第2年3月 遇见'))
+check('v108：第一顿饭/礼物/一起存钱/租房场景化', js.includes('title: \'第一顿饭怎么付\'') && js.includes('两份 18 块的套餐') && js.includes('title: \'挑个生日礼物\'') && js.includes('帆布包磨出了毛边') && js.includes('刚建好的共同账户') && js.includes('中介把合同推过来'))
+check('v108：见家长家庭事件补细节 + 选项换名字', js.includes('电话那头是医院') && js.includes('柜台后头，她爸把账本推过来') && js.includes('已经标了七个点') && js.includes('把车票截图发给你') && js.includes("label: a[0].replace(/TA/g, __cs.name)"))
 
 }
 
