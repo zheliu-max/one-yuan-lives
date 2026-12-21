@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=104">
-<link rel="stylesheet" href="theme-paper.css?v=104">
+<link rel="stylesheet" href="styles.css?v=105">
+<link rel="stylesheet" href="theme-paper.css?v=105">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -64,6 +64,8 @@
     </div>
 
     <button class="btn" data-go="identity">走进这三十年</button>
+      <button class="btn btn-ghost fast-entry" id="fastBtn"><span class="fast-entry-main">快速体验版 · 约 4 分钟</span><span class="fast-entry-sub">约 8 个关键节点 · 其余月份自动安排 · 结局/海报不变</span></button>
+      <p class="fast-entry-note">只想先看一遍流程？快速版用默认档案（东南大学 · 经管 · 大一）走完 84 个月；自定义身份请走完整版。</p>
         <div class="challenge-row"><span class="challenge-label">挑战模式</span>
           <button class="btn btn-ghost" data-challenge="survive">1200 生存</button>
           <button class="btn btn-ghost" data-challenge="balance">2500 平衡</button>
@@ -71,7 +73,7 @@
         </div>
         <div class="challenge-desc" id="challengeDesc"></div>
     <button class="btn btn-ghost" id="codexBtn">人生档案 · 成就与图鉴</button>
-    <p class="fineprint">全程约 4 分钟 · 不用登录 · 可以随时重来</p>
+    <p class="fineprint">完整版约 12 分钟 · 快速版约 4 分钟 · 不用登录 · 可以随时重来</p>
   </section>
 
   <!-- 第二幕 · 身份定制 -->
@@ -211,6 +213,12 @@
 
   <!-- 第四幕 · 时间机器（双模式） -->
   <section class="screen" data-screen="machine" data-folio="05 / 09">
+    <div class="fast-bar" id="fastBar" hidden>
+      <span class="fast-kicker">快速体验</span>
+      <span class="fast-progress" id="fastProgress">关键节点 1 · 第 1 年 9 月</span>
+      <span class="fast-strategy" id="fastStrategy">倾向 · 均衡</span>
+      <button type="button" class="fast-exit" id="fastExit">退出快速版</button>
+    </div>
     <div class="machine-top">
       <div class="mode-seg" role="group" aria-label="时间模式">
         <button class="mode-item is-on" data-mode="near">近期 · 七年账本</button>
@@ -463,6 +471,7 @@
     <p class="reveal-line strong">这三个人，都是你。</p>
     <p class="fineprint" id="taxLine"></p>
     <p class="fineprint" id="paceLine" hidden></p>
+      <p class="fast-note" id="fastNoteEnding" hidden></p>
 
     <div class="life-card" id="lifeCard" hidden>
       <span class="life-tag" id="lifeTag">—</span>
@@ -491,6 +500,7 @@
       <img id="reportImg" alt="你的人生纪念海报" width="720" height="1080">
     </div>
     <p class="step-sub center" id="reportLine">这一张海报，是你刚才那几分钟留下的东西。</p>
+      <p class="fast-note" id="fastNoteReport" hidden></p>
     <details class="story-preview">
       <summary>查看手机竖版（1080×1920）</summary>
       <img id="reportStoryImg" alt="你的人生纪念海报手机竖版" width="1080" height="1920">
@@ -521,7 +531,32 @@
   </div>
 
   <!-- 人生档案：成就墙 + 结局图鉴 -->
-  <div class="codex" id="codex" hidden role="dialog" aria-modal="true" aria-label="人生档案">
+
+    <!-- v105 · 快速体验版入口 -->
+    <div class="fast-modal" id="fastModal" hidden role="dialog" aria-modal="true" aria-label="快速体验版">
+      <div class="fast-panel">
+        <button type="button" class="fast-close" id="fastClose" aria-label="关闭快速体验版">×</button>
+        <p class="fast-modal-kicker">快速体验版 · FAST RUN</p>
+        <h2 class="fast-modal-title">约 4 分钟，走完这 84 个月</h2>
+        <p class="fast-modal-text">账本还是那本 84 个月的账：只在 <b>约 8 个关键节点</b>停下来由你决定，其余月份按你选的倾向自动安排。结局、海报、9:16 与 17 个结局的判定，和完整版完全一致。</p>
+        <p class="fast-modal-nodes">关键节点：开学采购 · 这学期更常去哪 · 手机 · 电脑 · 实习提前批 · 毕业前的岔路 · 毕业去向 · 有人先开口 / 要不要说开</p>
+        <p class="fast-modal-label">这次想怎么过？</p>
+        <div class="fast-opts" id="fastStrategyChips" role="radiogroup" aria-label="快速版倾向">
+          <button type="button" class="chip is-on" data-fast-strategy="balanced">均衡 · 按部就班</button>
+          <button type="button" class="chip" data-fast-strategy="study">学业优先</button>
+          <button type="button" class="chip" data-fast-strategy="love">恋爱优先</button>
+          <button type="button" class="chip" data-fast-strategy="exp">体验优先</button>
+          <button type="button" class="chip" data-fast-strategy="save">省钱优先</button>
+        </div>
+        <p class="fast-modal-note">默认档案：东南大学 · 经管 · 大一 · 女生 · 11 月 · 每月 1,800 · 三餐 4/12/10 · 交通 0 · 社交 50。想自定义身份/建档，请走完整版。</p>
+        <button type="button" class="btn fast-go" id="fastGo">开始快速体验 · 约 4 分钟</button>
+        <button type="button" class="btn btn-ghost fast-direct" id="fastDirect">测试直达 · 全自动跑到结局（约 20 秒）</button>
+        <button type="button" class="btn btn-ghost fast-full" id="fastFull">走完整版（约 12 分钟，可自定义档案）</button>
+        <p class="fast-modal-tip">快速版不弹成就 toast（避免打断），解锁记录仍会进入「人生档案」；首个关键节点保留完整分配器，其余月份自动按倾向分配。</p>
+      </div>
+    </div>
+
+    <div class="codex" id="codex" hidden role="dialog" aria-modal="true" aria-label="人生档案">
     <div class="codex-panel" id="codexPanel">
       <div class="codex-head">
         <div class="codex-tabs">
@@ -540,9 +575,9 @@
 
 
 
-<script src="data/prices.js?v=104"></script>
-<script src="data/romance.js?v=104"></script>
-<script src="data/achievements.js?v=104"></script>
-<script src="app.js?v=104"></script>
+<script src="data/prices.js?v=105"></script>
+<script src="data/romance.js?v=105"></script>
+<script src="data/achievements.js?v=105"></script>
+<script src="app.js?v=105"></script>
 </body>
 </html>

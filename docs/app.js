@@ -56,6 +56,7 @@
       baseline: null,        // 第一个月存下的钱（换挡基准）
       monthLog: []           // 逐月流水，用于回看
     },
+    fast: null,               // v105 快速体验版（null=未启用）
     far: {                    // 长期三线
       actual: 0, ideal: 0, zero: 0,
       years: 0,
@@ -519,6 +520,7 @@
   }
 
   function showNextToast() {
+    if (state.fast && state.fast.on) { toastQueue.length = 0; return; }
     if (toastBusy) return;
     var a = toastQueue.shift();
     if (!a) return;
@@ -2121,6 +2123,7 @@
     $('#rateSeg').hidden = false;
     $('#inflationRow').hidden = false;
     sync();
+    if (state.fast && state.fast.on) fastUpdateBar();
   }
 
   function sync() {
@@ -2553,6 +2556,7 @@
     renderFriendCard();
     renderPocketsLive();
     checkAchievements();
+    if (state.fast && state.fast.on && state.timelineMode === 'near') { fastSyncNextBtn(); fastUpdateBar(); }
   }
 
   var lastRenderedMonth = -1;
@@ -6285,6 +6289,7 @@
     renderEcho();
     sfx(__opt && __opt.cost > 0 ? 'spend' : 'pick');
     maybeAdvance();
+    fastAfterChoice();
   }
 
   /** 回应意外卡（第二幕）。 */
@@ -6303,6 +6308,7 @@
     renderEcho();
     sfx('accident');
     maybeAdvance();
+    fastAfterChoice();
   }
 
   /** 回答换挡提示：降档 / 不降。 */
@@ -7060,6 +7066,15 @@
     } else {
       $('#paceLine').hidden = true;
     }
+    var __fn0 = $('#fastNoteEnding');
+    if (__fn0) {
+      if (state.fast && state.fast.on) {
+        __fn0.hidden = false;
+        __fn0.textContent = state.fast.direct
+          ? '快速体验版 · 测试直达：84 个月按「' + fastStrategyLabel(state.fast.strategy) + '」全自动跑完。'
+          : '快速体验版：除 ' + (state.fast.nodesSeen || state.fast.nodeNo || 0) + ' 个关键节点外，其余月份按「' + fastStrategyLabel(state.fast.strategy) + '」自动安排；结局与完整版同一套判定。';
+      } else { __fn0.hidden = true; }
+    }
 
     // 记录本局结局，解锁图鉴
     var __path = lifePath();
@@ -7312,6 +7327,13 @@
       var sImg = $('#reportStoryImg');
       if (sImg) { sImg.src = reportStoryCanvas.toDataURL('image/png'); sImg.dataset.ready = '1'; }
       $('#reportLine').textContent = '一张拉页版画：你的结局、五口袋、三十年，和只属于这一局的话。手机竖版（9:16）已一并生成。';
+      var __fr0 = $('#fastNoteReport');
+      if (__fr0) {
+        if (state.fast && state.fast.on) {
+          __fr0.hidden = false;
+          __fr0.textContent = state.fast.direct ? '快速体验版 · 测试直达 · 84 个月全自动' : '快速体验版 · 关键节点 ' + (state.fast.nodesSeen || state.fast.nodeNo || 0) + ' 个 · 倾向「' + fastStrategyLabel(state.fast.strategy) + '」';
+        } else { __fr0.hidden = true; }
+      }
       return true;
     });
   }
@@ -8278,6 +8300,10 @@ function endingFamily(id) {
     state.budget = 1800; state.amount = 15; state.habit = 5; state.challenge = null;
     state.pace = 'monthly'; state.timelineMode = 'near'; state.slider = 0;
     state.rate = 0.08; state.inflation = false;
+    state.fast = null;
+    document.body.classList.remove('fast-mode');
+    document.body.classList.remove('fast-modal-open');
+    var __fm0 = $('#fastModal'); if (__fm0) __fm0.hidden = true;
     state.near = { money: 0, skill: 0, memory: 0, relation: 0, freedom: 0, cash: 0, events: [], decisions: {}, plans: {}, eventCache: {}, relations: {}, flags: {}, stats: { study: 3, social: 3, exp: 3, body: 5 }, statsAtMonth: [], memories: [], romance: null, romanceLog: [], gearSet: {}, baseline: null, monthLog: [], done84: false };
     state.far = { actual: 0, ideal: 0, zero: 0, years: 0, series: { actual: [], ideal: [], zero: [] } };
     $('#inflationToggle').checked = false;
@@ -8289,6 +8315,416 @@ function endingFamily(id) {
     if (v) v.remove();
     go('cover');
   }
+
+/* ==========================================================================
+   v105 · 快速体验版（约 4 分钟）：同一本 84 个月的账，只停约 8 个关键节点
+   - 其余月份按「倾向」自动决定；结局、海报、9:16、17 结局判定与完整版一致
+   - 测试直达：全自动跑完 84 个月，直接到结局（约 20 秒）
+   ========================================================================== */
+
+var FAST_LABEL = { balanced: '均衡', study: '学业优先', love: '恋爱优先', exp: '体验优先', save: '省钱优先' };
+
+/* 关键节点：月份 + 该月应出现的事件 key（不符则自动跳过，避免停到无关月份） */
+var FAST_NODES = [
+  { m: 0, keys: ['newterm', 'newterm2'], label: '开学采购' },
+  { m: 1, keys: ['focus'], label: '这学期，你更常去哪' },
+  { m: 13, keys: ['big-phone'], label: '手机不太行了' },
+  { m: 30, keys: ['big-pc'], label: '电脑跑不动了' },
+  { m: 32, keys: ['win-intern'], label: '实习提前批截止' },
+  { m: 45, keys: ['callback-path', 'love-graduation'], label: '毕业前的岔路' },
+  { m: 47, keys: ['after-grad'], label: '毕业去向' },
+  { m: 72, keys: ['pursued', 'meet'], label: '有人先开口了' },
+  { m: 74, keys: ['crush-confess', 'pursued'], label: '要不要说开' }
+];
+
+/* 自动安排时各口袋的比例 */
+var FAST_PLAN_WEIGHT = {
+  balanced: { money: .55, skill: .15, memory: .15, relation: .10, freedom: .05 },
+  study: { money: .45, skill: .40, memory: .05, relation: .05, freedom: .05 },
+  love: { money: .48, skill: .10, memory: .27, relation: .10, freedom: .05 },
+  exp: { money: .38, skill: .10, memory: .37, relation: .10, freedom: .05 },
+  save: { money: .80, skill: .10, memory: .05, relation: 0, freedom: .05 }
+};
+
+/* 意外卡自动选择：避开延期/病根，尽量用可承受的方案 */
+var FAST_ACC = {
+  balanced: { phone: 'used', fraud: 'report', fail: 'retake', illness: 'clinic' },
+  study: { phone: 'used', fraud: 'report', fail: 'retake', illness: 'clinic' },
+  love: { phone: 'used', fraud: 'report', fail: 'retake', illness: 'clinic' },
+  exp: { phone: 'used', fraud: 'report', fail: 'retake', illness: 'clinic' },
+  save: { phone: 'used', fraud: 'stop', fail: 'self', illness: 'clinic' }
+};
+
+function fastStrategyLabel(s) { return FAST_LABEL[s] || '均衡'; }
+
+function fastMonthLabel(m) {
+  var p = monthParts(m);
+  return '第 ' + p.year + ' 年 ' + p.month + ' 月';
+}
+
+/** 按倾向给事件选项打分（自动月份用；关键节点由玩家自己选）。 */
+function fastPickOption(ev, strategy) {
+  if (!ev || !ev.options || !ev.options.length) return null;
+  if (ev.key === 'concert') {
+    var sk = ev.options.filter(function (o) { return o.key === 'skip'; })[0];
+    return sk || ev.options[0];
+  }
+  function score(o) {
+    var cost = o.cost || 0;
+    var st = o.st || {};
+    var s = 0;
+    if (o.flag === 'delay' || o.flag === 'weak' || o.flag === 'noRomance') s -= 30;
+    if (o.win === false) s -= 8;
+    if (o.missed) s -= 1.5;
+    if (o.love && (strategy === 'study' || strategy === 'save')) s -= 7;
+    if (o.flag === 'noRomance' && strategy !== 'save' && strategy !== 'study') s -= 30;
+    if (strategy === 'save') {
+      s += -cost * 2.2 + (st.body || 0) * 0.8 + (st.study || 0) * 0.45;
+      if (/^(skip|pass|notalk|never|no|self|later|keep|fix|min|used|go-home|sleep|simple|forget|signup|all-save|wish)$/.test(o.key)) s += 1.6;
+      if (o.love) s -= 0.5;
+    } else if (strategy === 'study') {
+      s += (st.study || 0) * 4.2 + (st.exp || 0) * 0.2 + (st.body || 0) * 0.6 - cost * 0.0025;
+      if (/^(library|full|take|apply|join|postgrad|grad|submit|all-save|help|explain|used|listen|part)$/.test(o.key)) s += 2.2;
+      if (st.social > 0 && !(st.study > 0)) s -= 1.2;
+    } else if (strategy === 'love') {
+      s += (o.love ? 3.2 : 0) + (st.social || 0) * 0.9 + (st.exp || 0) * 0.2 + (st.body || 0) * 0.6 - cost * 0.0012;
+      if (/^(talk|contact|confess|yes|with|together|date|meal|gift|treat|go|join|party|club|slow|stay|cook|help|apologize|explain|share)$/.test(o.key)) s += 2.2;
+      if (/^(skip|pass|notalk|never|no)$/.test(o.key) && !o.love) s -= 1.2;
+      if (cost > 800) s -= (cost - 800) * 0.002;
+    } else if (strategy === 'exp') {
+      s += (st.exp || 0) * 4.0 + (st.social || 0) * 1.2 + (st.body || 0) * 0.8 - cost * 0.0016;
+      if (/^(travel|go|go-suzhou|go-yangzhou|go-huangshan|go-xiamen|go-home|trip|join|party|club|hike|concert|museum|contact|talk|slow|submit|treat|meal|apply|go-home)$/.test(o.key)) s += 1.8;
+      if (o.love) s -= 0.8;
+      if (cost > 1600) s -= (cost - 1600) * 0.002;
+    } else {
+      s += (st.study || 0) * 1.4 + (st.social || 0) * 1.1 + (st.exp || 0) * 1.1 + (st.body || 0) * 0.8 + (o.love ? 0.9 : 0) - cost * 0.0016;
+      if (/^(used|full|take|apply|join|all-save|talk|contact|confess|yes|with|meal|gift|treat|submit|postgrad|go|club|half|save|help|cook)$/.test(o.key)) s += 0.8;
+      if (cost > 1600) s -= (cost - 1600) * 0.0014;
+    }
+    if ((st.body || 0) < 0) s += (st.body || 0) * 2.2;
+    return s;
+  }
+  var arr = ev.options.slice();
+  arr.sort(function (a, b) { return score(b) - score(a); });
+  return arr[0] || ev.options[0];
+}
+
+function fastPickAccident(acc, strategy) {
+  if (!acc || !acc.options || !acc.options.length) return null;
+  var map = FAST_ACC[strategy] || FAST_ACC.balanced;
+  var want = map[acc.key];
+  var hit = acc.options.filter(function (o) { return o.key === want; })[0];
+  if (hit) return hit;
+  if (acc.key === 'phone') return acc.options.filter(function (o) { return o.key === 'used'; })[0] || acc.options[0];
+  if (acc.key === 'fraud') return acc.options.filter(function (o) { return o.key === 'report'; })[0] || acc.options[0];
+  if (acc.key === 'fail') return acc.options.filter(function (o) { return o.key === 'retake'; })[0] || acc.options[0];
+  if (acc.key === 'illness') return acc.options.filter(function (o) { return o.key === 'clinic'; })[0] || acc.options[0];
+  return acc.options[0];
+}
+
+function fastPlan(free, strategy) {
+  var w = FAST_PLAN_WEIGHT[strategy] || FAST_PLAN_WEIGHT.balanced;
+  var out = {}, used = 0;
+  POCKETS.forEach(function (k) {
+    var v = Math.floor(free * (w[k] || 0) / 10) * 10;
+    if (v > 0) { out[k] = v; used += v; }
+  });
+  if (free - used > 0) out.money = (out.money || 0) + (free - used);
+  if (!out.money && !out.skill && !out.memory && !out.relation && !out.freedom) out.money = Math.max(0, Math.floor(free / 10) * 10);
+  return out;
+}
+
+/** 自动处理一个月（事件 / 意外 / 自动分配）。 */
+function fastAutoMonth(m, strategy) {
+  state.slider = m;
+  runNearTo(m);
+  var ev = eventFor(m);
+  var d = state.near.decisions[m] || {};
+  if (ev && ev.options && ev.options.length && !d.eventChoice) {
+    var opt = fastPickOption(ev, strategy);
+    if (opt) decideEvent(opt.key, { companion: 'solo', autoBorrow: 'family' });
+  }
+  var d2 = state.near.decisions[m] || {};
+  var acc = accidentFor(m);
+  if (acc && acc.options && acc.options.length && !d2.accidentChoice) {
+    var aopt = fastPickAccident(acc, strategy);
+    if (aopt) decideAccident(aopt.key);
+  }
+  var d3 = state.near.decisions[m] || {};
+  var free = monthFreeMoney(m);
+  if (free > 0 && !d3.plan) {
+    state.slider = m;
+    decidePlan(fastPlan(free, strategy));
+  }
+  state.slider = m;
+}
+
+function fastAutoRange(from, to, strategy) {
+  for (var m = from; m <= to; m++) fastAutoMonth(m, strategy);
+}
+
+/** 快速版：首个关键节点用完整分配器，其余节点自动按倾向分配。 */
+function fastAfterChoice() {
+  if (!state.fast || !state.fast.on || state.fast.direct) return;
+  if (state.timelineMode !== 'near') return;
+  var m = state.slider;
+  if (m === 0 && state.fast.manualFirst !== false) return;
+  var d = state.near.decisions[m] || {};
+  var ev = eventFor(m);
+  if (eventResolved(ev, d) && accidentResolved(m) && !d.plan) {
+    var free = monthFreeMoney(m);
+    if (free > 0) decidePlan(fastPlan(free, state.fast.strategy));
+  }
+}
+
+function fastUpdateBar() {
+  var bar = $('#fastBar');
+  if (!state.fast || !state.fast.on) { if (bar) bar.hidden = true; return; }
+  if (bar) bar.hidden = false;
+  var pr = $('#fastProgress'), st = $('#fastStrategy');
+  if (st) st.textContent = '倾向 · ' + fastStrategyLabel(state.fast.strategy);
+  if (!pr) return;
+  if (state.timelineMode === 'far') {
+    pr.textContent = '长线 · 三十年三线';
+  } else {
+    var ev = eventFor(state.slider);
+    pr.textContent = '关键节点 ' + (state.fast.nodeNo || 1) + ' · ' + fastMonthLabel(state.slider) + (ev && ev.title ? ' · ' + ev.title : '');
+  }
+}
+
+function fastSyncNextBtn() {
+  if (!state.fast || !state.fast.on || state.timelineMode !== 'near') return;
+  var b = $('#nextMonthBtn');
+  if (!b) return;
+  var m = state.slider;
+  var ev = eventFor(m);
+  var d = state.near.decisions[m] || {};
+  var pendEv = !!(ev && ev.options && ev.options.length && !eventResolved(ev, d));
+  var pendAcc = !accidentResolved(m);
+  var free = monthFreeMoney(m);
+  var pendPlan = free > 0 && !d.plan;
+  var ok = !pendEv && !pendAcc && !pendPlan;
+  b.disabled = !ok;
+  if (!ok) {
+    b.textContent = pendEv ? '先完成这个月的选择' : (pendAcc ? '先处理这张意外卡' : '先把这笔闲钱分好');
+  } else {
+    b.textContent = '继续 →';
+  }
+}
+
+function fastScrollTo(sel) {
+  var el = document.querySelector(sel);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function fastEnterNode(node) {
+  var f = state.fast;
+  state.slider = node.m;
+  runNearTo(node.m);
+  if (f) {
+    f.cindex = node.cindex;
+    f.nodeNo = (f.nodeNo || 0) + 1;
+    f.nodesSeen = f.nodeNo;
+  }
+  state.timelineMode = 'near';
+  renderNear();
+  fastUpdateBar();
+  window.scrollTo(0, 0);
+}
+
+function fastAutoToNext(fromM) {
+  var f = state.fast;
+  var cur = fromM;
+  for (var i = 0; i < FAST_NODES.length; i++) {
+    var c = FAST_NODES[i];
+    if (c.m <= fromM) continue;
+    if (cur + 1 <= c.m - 1) fastAutoRange(cur + 1, c.m - 1, f.strategy);
+    state.slider = c.m;
+    runNearTo(c.m);
+    var ev = eventFor(c.m);
+    if (ev && ev.options && ev.options.length && c.keys.indexOf(ev.key) >= 0) {
+      return { m: c.m, cindex: i, label: c.label };
+    }
+    fastAutoMonth(c.m, f.strategy);
+    cur = c.m;
+  }
+  return null;
+}
+
+function fastEnterFar() {
+  state.timelineMode = 'far';
+  state.slider = 0;
+  state.near.done84 = true;
+  go('machine');
+  var b = $('#nextMonthBtn');
+  if (b) b.textContent = '看结局 →';
+  fastUpdateBar();
+  window.scrollTo(0, 0);
+}
+
+function fastContinue() {
+  var f = state.fast;
+  if (!f || !f.on) return;
+  if (state.timelineMode === 'far') { go('reveal'); return; }
+  var m = state.slider;
+  var ev = eventFor(m);
+  var d = state.near.decisions[m] || {};
+  if (ev && ev.options && ev.options.length && !eventResolved(ev, d)) { fastScrollTo('#specialCard'); return; }
+  if (!accidentResolved(m)) { fastScrollTo('#accidentCard'); return; }
+  var free = monthFreeMoney(m);
+  if (free > 0 && !d.plan) { fastScrollTo('#decideGrid'); return; }
+  if (f.advancing) return;
+  f.advancing = true;
+  var btn = $('#nextMonthBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '正在安排余下月份…'; }
+  setTimeout(function () {
+    try {
+      var next = fastAutoToNext(m);
+      if (next) {
+        fastEnterNode(next);
+      } else {
+        fastAutoRange(m + 1, NEAR_MONTHS - 1, f.strategy);
+        state.slider = NEAR_MONTHS - 1;
+        runNearTo(state.slider);
+        state.near.done84 = true;
+        fastEnterFar();
+      }
+    } catch (e) {
+      try { console.error('fast advance', e); } catch (e2) {}
+    }
+    f.advancing = false;
+    fastSyncNextBtn();
+    fastUpdateBar();
+  }, 40);
+}
+
+/** 默认档案：东南大学 · 经管 · 大一 · 女生 · 11 月 · 1,800 · 三餐 4/12/10 · 交通 0 · 社交 50 */
+function fastApplyDefaults() {
+  state.gender = 'female';
+  state.partnerGender = 'any';
+  state.grade = 'freshman';
+  state.school = 'seu';
+  state.major = 'econ';
+  state.birthday = 11;
+  state.budget = 1800;
+  state.amount = 15;
+  state.habit = 3;
+  state.profile = { breakfast: 4, lunch: 12, dinner: 10, transport: 0, social: 50 };
+  state.challenge = null;
+  state.pace = 'monthly';
+  state.timelineMode = 'near';
+  state.slider = 0;
+}
+
+function fastStart(strategy) {
+  strategy = FAST_LABEL[strategy] ? strategy : 'balanced';
+  restart();
+  state.fast = { on: true, strategy: strategy, nodeNo: 0, cindex: -1, nodesSeen: 0, direct: false, manualFirst: true, advancing: false };
+  document.body.classList.add('fast-mode');
+  toastQueue.length = 0; toastBusy = false;
+  var __ah0 = $('#achHost'); if (__ah0) __ah0.innerHTML = '';
+  fastApplyDefaults();
+  go('machine');
+  fastEnterNode({ m: 0, cindex: 0, label: '开学采购' });
+}
+
+function fastDirect(strategy) {
+  strategy = FAST_LABEL[strategy] ? strategy : 'balanced';
+  restart();
+  state.fast = { on: true, strategy: strategy, nodeNo: 0, cindex: -1, nodesSeen: 0, direct: true, manualFirst: false, advancing: false };
+  document.body.classList.add('fast-mode');
+  fastApplyDefaults();
+  fastAutoRange(0, NEAR_MONTHS - 1, strategy);
+  state.slider = NEAR_MONTHS - 1;
+  runNearTo(state.slider);
+  state.near.done84 = true;
+  go('ending');
+}
+
+function fastExit() {
+  closeFastModal();
+  if (state.fast) {
+    restart();
+  }
+}
+
+function fastSelectedStrategy() {
+  var chips = $$('#fastStrategyChips [data-fast-strategy]');
+  var on = chips.filter(function (c) { return c.classList.contains('is-on'); })[0];
+  return on ? on.getAttribute('data-fast-strategy') : 'balanced';
+}
+
+function fastSetStrategyChip(s) {
+  if (!FAST_LABEL[s]) s = 'balanced';
+  $$('#fastStrategyChips [data-fast-strategy]').forEach(function (c) {
+    c.classList.toggle('is-on', c.getAttribute('data-fast-strategy') === s);
+  });
+}
+
+function openFastModal(preset) {
+  var modal = $('#fastModal');
+  if (!modal) return;
+  fastSetStrategyChip(preset || 'balanced');
+  modal.hidden = false;
+  document.body.classList.add('fast-modal-open');
+  var goBtn = $('#fastGo');
+  if (goBtn) { try { goBtn.focus(); } catch (e) {} }
+}
+
+function closeFastModal() {
+  var modal = $('#fastModal');
+  if (!modal) return;
+  var wasOpen = !modal.hidden;
+  modal.hidden = true;
+  document.body.classList.remove('fast-modal-open');
+  if (wasOpen) {
+    var btn = $('#fastBtn');
+    if (btn) { try { btn.focus(); } catch (e) {} }
+  }
+}
+
+function bindFast() {
+  var openBtn = $('#fastBtn');
+  if (openBtn) openBtn.addEventListener('click', function () { openFastModal(fastSelectedStrategy()); });
+  var closeBtn = $('#fastClose');
+  if (closeBtn) closeBtn.addEventListener('click', closeFastModal);
+  var modal = $('#fastModal');
+  if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeFastModal(); });
+  var chips = $('#fastStrategyChips');
+  if (chips) chips.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-fast-strategy]');
+    if (!c) return;
+    fastSetStrategyChip(c.getAttribute('data-fast-strategy'));
+  });
+  var goBtn = $('#fastGo');
+  if (goBtn) goBtn.addEventListener('click', function () {
+    var s = fastSelectedStrategy();
+    closeFastModal();
+    fastStart(s);
+  });
+  var directBtn = $('#fastDirect');
+  if (directBtn) directBtn.addEventListener('click', function () {
+    var s = fastSelectedStrategy();
+    closeFastModal();
+    fastDirect(s);
+  });
+  var fullBtn = $('#fastFull');
+  if (fullBtn) fullBtn.addEventListener('click', function () {
+    closeFastModal();
+    go('identity');
+  });
+  var exitBtn = $('#fastExit');
+  if (exitBtn) exitBtn.addEventListener('click', fastExit);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var m = $('#fastModal');
+    if (m && !m.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeFastModal();
+    }
+  }, true);
+}
 
   /* ---------- 绑定 ---------- */
 
@@ -8401,6 +8837,7 @@ function endingFamily(id) {
 
     $('#nextMonthBtn').addEventListener('click', function () {
       cancelAdvance();
+      if (state.fast && state.fast.on && state.timelineMode === 'near') { fastContinue(); return; }
       if (state.timelineMode === 'far') { go('reveal'); return; }
 
       if (state.pace === 'yearly') {
@@ -8633,6 +9070,7 @@ function endingFamily(id) {
   bindPartnerGender();
   readInputs(true);
   bind();
+  bindFast();
   /* 测试钩子：直接跑 N 个月，返回资金表（不依赖 UI） */
   if ((location.search || '').indexOf('debug') >= 0) window.__sim = function (months, strategy) {
     var spendy = strategy === 'spend' || strategy === 'poor';
@@ -8732,7 +9170,26 @@ function endingFamily(id) {
       }
       return { log: log, romance: state.near.romance, log2: state.near.romanceLog, mv: playerMoneyView(), gap: loveGap() };
     },
+    fastStart: function (s) { try { fastStart(s || 'balanced'); return true; } catch (e) { return String(e); } },
+    fastDirect: function (s) { try { fastDirect(s || 'balanced'); return true; } catch (e) { return String(e); } },
+    fastInfo: function () {
+      try {
+        var f = state.fast || {};
+        var p = lifePathBase();
+        var sc = document.querySelector('.screen.is-active');
+        return { strategy: f.strategy || null, direct: !!f.direct, nodes: f.nodesSeen || 0, nodeNo: f.nodeNo || 0, screen: sc && sc.dataset ? sc.dataset.screen : '', path: { id: p.id, tag: p.tag, title: p.title }, stats: state.near.stats, flags: state.near.flags, afterGrad: state.near.afterGrad || null, romance: state.near.romance ? { stage: state.near.romance.stage, love: state.near.romance.love, name: state.near.romance.name } : null, money: Math.round(state.near.money), cash: Math.round(state.near.cash), debt: Math.round(debtTotal()), total: nearPocketTotal(), slider: state.slider };
+      } catch (e) { return { error: String(e) }; }
+    },
     };
   }
-  if (!loadShared() && !deepLink()) go('cover');
+  if (!loadShared() && !deepLink()) {
+    go('cover');
+    try {
+      var __fq = new URLSearchParams(location.search);
+      var __fmode = __fq.get('fast');
+      var __fs = __fq.get('s') || 'balanced';
+      if (__fmode === '1') { fastSetStrategyChip(__fs); openFastModal(__fs); }
+      else if (__fmode === 'direct') { fastDirect(__fs); }
+    } catch (e) {}
+  }
 })();
