@@ -1,0 +1,39 @@
+﻿diff --git "a/oyl\\page_v107_backup.html" "b/oyl\\page_latest.html"
+index f1f470f..234d312 100644
+--- "a/oyl\\page_v107_backup.html"
++++ "b/oyl\\page_latest.html"
+@@ -6,8 +6,8 @@
+ <meta name="theme-color" content="#f6efe2">
+ <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
+ <title>一块钱的两万种人生</title>
+-<link rel="stylesheet" href="styles.css?v=107">
+-<link rel="stylesheet" href="theme-paper.css?v=107">
++<link rel="stylesheet" href="styles.css?v=108">
++<link rel="stylesheet" href="theme-paper.css?v=108">
+ </head>
+ <body data-season="autumn">
+ <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
+@@ -548,7 +548,7 @@
+         <p class="fast-modal-kicker">快速体验版 · FAST RUN</p>
+         <h2 class="fast-modal-title">约 4 分钟，<br>走完这 84 个月</h2>
+         <p class="fast-modal-text">账本还是那本 84 个月的账：只在 <b>约 8–9 个关键节点</b>停下来由你决定，其余月份按你选的倾向自动安排。结局、海报、9:16 与 17 个结局的判定，和完整版完全一致。</p>
+-        <p class="fast-modal-nodes">关键节点：开学采购 · 这学期更常去哪 · 手机 · 电脑 · 实习提前批 · 毕业前的岔路 · 毕业去向 · 有人先开口 / 要不要说开</p>
++        <p class="fast-modal-nodes">关键节点：开学采购 · 这学期更常去哪 · 手机 · 第2年3月 遇见（A/B 两张候选卡）· 要不要说开 · 电脑 · 实习提前批 · 毕业前的岔路 · 毕业去向 · 有人先开口 / 要不要说开（单身路径）</p>
+         <p class="fast-modal-label">这次想怎么过？</p>
+         <div class="fast-opts" id="fastStrategyChips" role="radiogroup" aria-label="快速版倾向">
+           <button type="button" class="chip is-on" data-fast-strategy="balanced">均衡 · 按部就班</button>
+@@ -584,10 +584,10 @@
+ 
+ 
+ 
+-<script src="data/prices.js?v=107"></script>
+-<script src="data/romance.js?v=107"></script>
+-<script src="data/achievements.js?v=107"></script>
+-<script src="app.js?v=107"></script>
++<script src="data/prices.js?v=108"></script>
++<script src="data/romance.js?v=108"></script>
++<script src="data/achievements.js?v=108"></script>
++<script src="app.js?v=108"></script>
+ <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"803a877f554841dc8f7fe35e98bdadb9","r":1,"spa":2}' crossorigin="anonymous"></script>
+ </body>
+ </html>
