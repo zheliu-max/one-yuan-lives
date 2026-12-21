@@ -1786,52 +1786,89 @@
   }
 
   function drawCurve() {
-    var canvas = $('#curveCanvas');
-    if (!canvas) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var W = canvas.clientWidth || 420;
-    var H = canvas.clientHeight || 180;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    var ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+  var canvas = $('#curveCanvas');
+  if (!canvas) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = canvas.clientWidth || 420;
+  var H = canvas.clientHeight || 190;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  var ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
 
-    var series = buildFarSeries();
-    var max = Math.max.apply(null, series.ideal) * 1.1;
-    if (max <= 0) max = 1;
+  var series = buildFarSeries();
+  var max = Math.max.apply(null, series.ideal) * 1.12;
+  if (max <= 0) max = 1;
+  var padL = 38, padR = 18, padT = 36, padB = 28;
+  var px = function (y) { return padL + (W - padL - padR) * (y / FAR_YEARS); };
+  var py = function (v) { return H - padB - (H - padT - padB) * (v / max); };
+  var SANS = '"PingFang SC","Microsoft YaHei",sans-serif';
 
-    var pad = 12;
-    var px = function (y) { return pad + (W - pad * 2) * (y / FAR_YEARS); };
-    var py = function (v) { return H - pad - (H - pad * 2) * (v / max); };
+  // 横向网格
+  ctx.strokeStyle = 'rgba(36,31,27,.10)'; ctx.lineWidth = 1;
+  [0, 0.5, 1].forEach(function (f) {
+    var yy = py(max * f);
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+  });
+  // 基线
+  ctx.strokeStyle = 'rgba(36,31,27,.42)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, py(0)); ctx.lineTo(W - padR, py(0)); ctx.stroke();
 
-    var lines = [
-      { key: 'actual', color: '#bf5a2c', label: '实际' },
-      { key: 'ideal', color: '#d79a3f', label: '理想' },
-      { key: 'zero', color: '#b9a48a', label: '从未省' }
-    ];
-    lines.forEach(function (line) {
-      var arr = series[line.key];
-      ctx.beginPath();
-      ctx.strokeStyle = line.color;
-      ctx.lineWidth = 2;
-      arr.forEach(function (v, i) {
-        if (i === 0) ctx.moveTo(px(i), py(v));
-        else ctx.lineTo(px(i), py(v));
-      });
-      ctx.stroke();
+  // 图例
+  var leg = [['实际', '#bf5a2c'], ['理想', '#2f5d50'], ['从未省过', '#b9a48a']];
+  var lx = padL;
+  ctx.font = '500 10px ' + SANS; ctx.textBaseline = 'middle';
+  leg.forEach(function (it) {
+    ctx.fillStyle = it[1]; ctx.beginPath(); ctx.arc(lx + 4, 15, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6b5f54'; ctx.fillText(it[0], lx + 12, 16);
+    lx += 14 + ctx.measureText(it[0]).width + 16;
+  });
+  ctx.textBaseline = 'alphabetic';
+
+  // 三条线
+  var lines = [
+    { key: 'actual', color: '#bf5a2c', width: 2.4 },
+    { key: 'ideal', color: '#2f5d50', width: 2 },
+    { key: 'zero', color: '#b9a48a', width: 1.6 }
+  ];
+  lines.forEach(function (line) {
+    var arr = series[line.key];
+    ctx.beginPath();
+    ctx.strokeStyle = line.color;
+    ctx.lineWidth = line.width;
+    ctx.lineJoin = 'round';
+    arr.forEach(function (v, i) {
+      if (i === 0) ctx.moveTo(px(i), py(v));
+      else ctx.lineTo(px(i), py(v));
     });
+    ctx.stroke();
+  });
 
-    // 当前年份标记
-    var curY = state.slider; // far 模式下 slider=年
-    ctx.fillStyle = 'rgba(36,31,27,.75)';
-    ctx.font = '11px "PingFang SC", sans-serif';
-    ctx.fillText('第 ' + Math.round(curY) + ' 年', px(curY) - 14, H - 2);
-  }
+  // 当前年份标记
+  var curY = Math.max(0, Math.min(FAR_YEARS, Math.round(state.slider)));
+  var mx = px(curY);
+  ctx.save();
+  ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(36,31,27,.34)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, H - padB); ctx.stroke();
+  ctx.restore();
+  var mv = Math.max(0, series.actual[curY] || 0);
+  ctx.fillStyle = '#bf5a2c'; ctx.beginPath(); ctx.arc(mx, py(mv), 4, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#f6efe2'; ctx.lineWidth = 1.6; ctx.stroke();
 
-  /* ---------- 界面 ---------- */
+  // 轴与当前年
+  ctx.fillStyle = '#8b7c68'; ctx.font = '400 10px ' + SANS;
+  ctx.fillText('第 0 年', padL, H - 8);
+  var t30 = '第 30 年'; ctx.fillText(t30, W - padR - ctx.measureText(t30).width, H - 8);
+  var lab = '第 ' + curY + ' 年';
+  ctx.font = '600 10px ' + SANS; ctx.fillStyle = '#241f1b';
+  ctx.fillText(lab, W - padR - ctx.measureText(lab).width, 20);
+}
+
+/* ---------- 界面 ---------- */
 
   function go(name) {
+    document.body.classList.toggle('dark-screen', name === 'cover' || name === 'reveal');   // v104：封面/幕间保留夜色
     $$('.screen').forEach(function (screen) {
       screen.classList.toggle('is-active', screen.getAttribute('data-screen') === name);
     });
@@ -2186,6 +2223,10 @@
     var month = Math.max(0, Math.min(NEAR_MONTHS - 1, state.slider));
     state.slider = month;
     runNearTo(month);
+    // v104：每翻到新的一月，账本默认收起，让事件与选项先被看见
+    var __mc = $('#monthCard'); if (__mc) __mc.classList.remove('is-open');
+    var __det0 = $('#incomeDetail'); if (__det0) __det0.hidden = true;
+    var __is0 = $('#incomeSummary'); if (__is0) { __is0.classList.remove('is-open'); __is0.setAttribute('aria-expanded', 'false'); }
     syncHeader(month);
     applySeason(month);
 
@@ -2204,9 +2245,8 @@
     // 收入摘要（一行），明细点开才看
     var summaryEl = $('#incomeSummaryText');
     if (summaryEl) {
-      summaryEl.textContent = free > 0
-        ? '这个月能决定 ' + fmtMoney(free)
-        : '这个月没有闲钱';
+      var __bal = monthBalance(month);
+      summaryEl.textContent = '这个月的账　闲钱 ' + fmtMoney(free) + ' · 结余 ' + (__bal >= 0 ? '+' : '') + fmtMoney(__bal);
     }
 
     // 收入卡片
@@ -2227,7 +2267,9 @@
     if (ev) {
       $('#specialCard').hidden = false;
       $('#specialTag').textContent = ev.tag + (ev.date ? ' · ' + ev.date : '');
-      $('#specialText').textContent = ev.title + '：' + ev.text;
+      var __sno = $('#specialNo'); if (__sno) __sno.textContent = '事件 ' + ((month + 1) < 10 ? '0' : '') + (month + 1);
+      var __stl = $('#specialTitle'); if (__stl) __stl.textContent = ev.title;
+      $('#specialText').textContent = ev.text;
       // 每个日子配一张内联 SVG 插画（离线可用）
       var sceneEl = $('#specialScene');
       sceneEl.innerHTML = sceneHTML(ev, decided);
@@ -2391,10 +2433,10 @@
         });
       }
     } else if (!eventResolved(ev, decided) || !accidentResolved(month)) {
-      // 先经历事件（和它的第二幕），再看这个月能剩多少、怎么存
+      // 先经历事件（和它的第二幕），再看这个月能剩多少、怎么存（v104：未处理完时不再堆说明，让事件与选项独自占场）
       setIncomeVisible(true);
-      $('#decideTitle').textContent = '先把这件事处理完。';
-      grid.innerHTML = '<p class="decide-empty">处理完，才知道这个月还能剩多少。</p>';
+      $('#decideTitle').textContent = '';
+      grid.innerHTML = '';
     } else if (free <= 0) {
       setIncomeVisible(true);
       $('#decideTitle').textContent = '这个月没有闲钱可以分。';
@@ -7269,245 +7311,469 @@
       img.dataset.ready = '1';
       var sImg = $('#reportStoryImg');
       if (sImg) { sImg.src = reportStoryCanvas.toDataURL('image/png'); sImg.dataset.ready = '1'; }
-      $('#reportLine').textContent = '这一张海报，是你刚才那几分钟留下的东西：你的结局、五口袋、三十年，还有几句只属于这一局的话。手机竖版也已一并生成（9:16）。';
+      $('#reportLine').textContent = '一张拉页版画：你的结局、五口袋、三十年，和只属于这一局的话。手机竖版（9:16）已一并生成。';
       return true;
     });
   }
 
-  /** 720×1080 主海报：结局主角 + AI 辅助插画 + 动态金句 + 五口袋 + 记忆碎片。 */
-  function drawReportCanvas(path, fam, art) {
-    var canvas = document.createElement('canvas');
-    var W = 720, H = 1080;
-    canvas.width = W; canvas.height = H;
-    var ctx = canvas.getContext('2d');
-    var accent = fam.color;
-    function font(weight, size, serif) {
-      ctx.font = weight + ' ' + size + 'px ' + (serif ? '"Songti SC","STSong","SimSun",serif' : '"PingFang SC","Microsoft YaHei",sans-serif');
+  /** v104 拉页版画 · 720×1080 主海报：满版插画 + 大标题 + 引号金句 + 堆叠条 + 三柱 + 票根 + 编者按 + 期号/印章。 */
+function drawReportCanvas(path, fam, art) {
+  var canvas = document.createElement('canvas');
+  var W = 720, H = 1080;
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext('2d');
+  var C = { paper: '#f6efe2', paperHi: '#fbf7ee', ink: '#241f1b', soft: '#6b5f54', mute: '#8b7c68', terra: '#bf5a2c', line: '#dccbb2', jade: '#2f5d50', gold: '#c9a227', zero: '#d8cbb4' };
+  var SANS = '"PingFang SC","Microsoft YaHei",sans-serif';
+  var SERIF = '"Songti SC","STSong","SimSun",serif';
+  var MONO = 'Georgia,"Times New Roman",serif';
+  function font(weight, size, family) { ctx.font = (weight || 400) + ' ' + size + 'px ' + (family || SANS); }
+  function fill(c) { ctx.fillStyle = c; }
+
+  fill(C.paper); ctx.fillRect(0, 0, W, H);
+  var rnd = mulberry32(77);
+  fill('rgba(36,31,27,.05)');
+  for (var i = 0; i < 1200; i++) { ctx.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * H), 1.6, 1.6); }
+
+  /* 满版插画 */
+  var HERO = 430, SHEET = 350;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, HERO); ctx.clip();
+  if (art && art.width) {
+    var ir = art.width / art.height, br = W / HERO, sw, sh, sx, sy;
+    if (ir > br) { sh = art.height; sw = sh * br; sx = (art.width - sw) / 2; sy = 0; }
+    else { sw = art.width; sh = sw / br; sx = 0; sy = (art.height - sh) / 2; }
+    ctx.drawImage(art, sx, sy, sw, sh, 0, 0, W, HERO);
+  } else {
+    fill('#efe6d1'); ctx.fillRect(0, 0, W, HERO);
+    drawPosterMotif(ctx, fam, W / 2, HERO / 2 + 10, fam.color);
+  }
+  fill('rgba(246,239,226,.10)'); ctx.fillRect(0, 0, W, HERO);
+  var fade = ctx.createLinearGradient(0, HERO - 140, 0, HERO);
+  fade.addColorStop(0, 'rgba(246,239,226,0)'); fade.addColorStop(1, 'rgba(246,239,226,.96)');
+  fill(fade); ctx.fillRect(0, HERO - 140, W, 140);
+  ctx.restore();
+
+  /* 顶部标签（纸签） */
+  function chip(x, y, w, h, r) { ctx.fillStyle = 'rgba(246,239,226,.93)'; rrPath(ctx, x, y, w, h, r || 2); ctx.fill(); }
+  var brand = 'AI 创客大赛 · 数字内容与创意表达类';
+  font(500, 11.5, SANS);
+  var bw = ctx.measureText(brand).width;
+  chip(44, 30, bw + 22, 26);
+  fill(C.ink); ctx.fillText(brand, 55, 47);
+  var e1 = 'NO. 01 — 2026', e2 = 'THE SEVEN-YEAR LEDGER';
+  font(400, 9.5, MONO); var ew = Math.max(ctx.measureText(e1).width, ctx.measureText(e2).width);
+  var ex = W - 44 - ew - 22;
+  chip(ex, 30, ew + 22, 40);
+  fill(C.ink);
+  ctx.fillText(e1, ex + 11, 45); ctx.fillText(e2, ex + 11, 60);
+  /* 结局小标 */
+  var et1 = '结局', et2 = fam.name + ' · ' + path.tag;
+  font(500, 9.5, SANS); var w1 = ctx.measureText(et1).width;
+  font(700, 18, SERIF); var w2 = ctx.measureText(et2).width;
+  if (w2 > 470) { font(700, 16, SERIF); w2 = ctx.measureText(et2).width; }
+  var tagW = 11 + w1 + 9 + w2 + 13;
+  ctx.save();
+  ctx.shadowColor = 'rgba(36,31,27,.10)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
+  chip(44, 68, tagW, 34);
+  ctx.restore();
+  fill(C.terra); ctx.fillRect(44, 68, 3, 34);
+  font(500, 9.5, SANS); fill(C.terra); ctx.fillText(et1, 55, 89);
+  font(700, 18, SERIF); fill(C.ink); ctx.fillText(et2, 55 + w1 + 9, 91);
+  /* 插画图注 */
+  var cap = '插画 · ' + fam.name + '母题 · AI 辅助设计 / 本地预生成矢量';
+  font(400, 8.5, SANS); var cw = ctx.measureText(cap).width;
+  chip(44, 314, cw + 16, 22);
+  fill(C.ink); ctx.fillText(cap, 52, 329);
+
+  /* 纸页（顶部圆角叠压在插画上） */
+  function sheetPath() {
+    ctx.beginPath();
+    ctx.moveTo(0, H); ctx.lineTo(0, SHEET + 30);
+    ctx.quadraticCurveTo(0, SHEET, 30, SHEET);
+    ctx.lineTo(W - 30, SHEET); ctx.quadraticCurveTo(W, SHEET, W, SHEET + 30);
+    ctx.lineTo(W, H); ctx.closePath();
+  }
+  ctx.save();
+  ctx.shadowColor = 'rgba(36,31,27,.22)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = -10;
+  fill(C.paper); sheetPath(); ctx.fill();
+  ctx.restore();
+  ctx.save(); sheetPath(); ctx.clip();
+  var sg = ctx.createLinearGradient(0, SHEET, 0, H);
+  sg.addColorStop(0, 'rgba(255,255,255,.28)'); sg.addColorStop(.5, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(206,189,160,.16)');
+  fill(sg); ctx.fillRect(0, SHEET, W, H - SHEET);
+  ctx.restore();
+
+  /* 印章 */
+  ctx.save();
+  ctx.shadowColor = 'rgba(36,31,27,.30)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
+  fill(C.terra); ctx.beginPath(); ctx.arc(642, 383, 43, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  font(700, 27, SERIF); fill(C.paper); ctx.textAlign = 'center';
+  ctx.fillText('¥1', 642, 391);
+  font(400, 8.5, SANS); ctx.fillText('一块钱', 642, 409);
+  ctx.textAlign = 'left';
+
+  var M = 48, R = W - 48, CW = R - M;
+
+  /* 眉题 + 大标题 */
+  ctx.strokeStyle = C.terra; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(M, 400); ctx.lineTo(M + 26, 400); ctx.stroke();
+  font(500, 11, SANS); fill(C.terra);
+  ctx.fillText('第 07 年 · 夏　/　你走成了谁', M + 36, 404);
+  font(700, 44, SERIF); fill(C.ink);
+  var tl = wrapText(ctx, path.title, 600);
+  if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = tl[1].slice(0, Math.max(1, tl[1].length - 1)) + '…'; }
+  for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], M, 452 + ti * 54);
+
+  /* 发丝线 */
+  var lg = ctx.createLinearGradient(M, 0, R, 0);
+  lg.addColorStop(0, '#241f1b'); lg.addColorStop(.72, 'rgba(36,31,27,.22)'); lg.addColorStop(1, 'rgba(36,31,27,0)');
+  fill(lg); ctx.fillRect(M, 540, CW, 1);
+
+  /* 拉页金句 */
+  var qLines = cardQuote().split('\n');
+  font(400, 58, MONO); fill(C.terra);
+  ctx.fillText('\u201C', M - 4, 588);
+  function quoteLine(text, x, y, maxW, color) {
+    var size = 22;
+    font(400, size, SERIF);
+    while (ctx.measureText(text).width > maxW && size > 15) { size -= 1; font(400, size, SERIF); }
+    fill(color); ctx.fillText(text, x, y);
+  }
+  quoteLine(qLines[0] || '', M + 32, 592, 560, '#3a3129');
+  if (qLines[1]) quoteLine(qLines[1], M + 32, 634, 560, fam.color);
+
+  /* 档案 */
+  var arch = schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel() + '（入学）→ 毕业后第三年';
+  var ax = M;
+  font(500, 9.5, SANS); fill(C.mute); ctx.fillText('档案', ax, 670); ax += 32;
+  var asz = 11.5; font(700, asz, SERIF);
+  while (ctx.measureText(arch).width > CW - 32 && asz > 9) { asz -= .5; font(700, asz, SERIF); }
+  fill(C.ink); ctx.fillText(arch, ax, 670);
+
+  /* 五口袋：堆叠条 + 图例 */
+  font(500, 10, SANS); fill(C.mute); ctx.fillText('五口袋', M, 698);
+  font(400, 9, MONO); fill(C.terra); ctx.fillText('FIVE POCKETS', M + 50, 698);
+  var pk = [
+    ['钱袋', state.near.money, '#bf5a2c'],
+    ['能力', state.near.skill, '#7c9a83'],
+    ['经历', state.near.memory, '#5b6f8c'],
+    ['人情', state.near.relation, '#d2a94f'],
+    ['选择权', state.near.freedom, '#b9a58a']
+  ];
+  var total = 0; pk.forEach(function (it) { total += Math.max(0, it[1] || 0); });
+  var barX = M, barY = 710, barW = 376, barH = 14;
+  fill('rgba(220,203,178,.55)'); ctx.fillRect(barX, barY, barW, barH);
+  if (total > 0) {
+    var used = 0;
+    for (var pi = 0; pi < pk.length; pi++) {
+      var val = Math.max(0, pk[pi][1] || 0);
+      if (val <= 0) continue;
+      var seg = Math.max(3, Math.round(barW * val / total));
+      if (pi === pk.length - 1 || used + seg > barW) seg = barW - used;
+      fill(pk[pi][2]); ctx.fillRect(barX + used, barY, seg, barH);
+      used += seg;
+      if (used >= barW) break;
     }
-    ctx.fillStyle = '#f8f2e6'; ctx.fillRect(0, 0, W, H);
-    var rnd = mulberry32(77);
-    ctx.fillStyle = 'rgba(191, 90, 44, .10)';
-    for (var i = 0; i < 700; i++) { var px = 440 + rnd() * 250, py = 36 + rnd() * 120; ctx.fillRect(px, py, 1.6, 1.6); }
+  }
+  var lx = M, ly = 742;
+  for (var li = 0; li < pk.length; li++) {
+    var lab = pk[li][0], vtxt = fmtMoney(pk[li][1] || 0);
+    font(400, 10, SANS); var lw = ctx.measureText(lab).width;
+    font(600, 10, MONO); var vw = ctx.measureText(vtxt).width;
+    var need = 8 + 5 + lw + 4 + vw + 12;
+    if (lx + need > M + 398 && lx > M) { lx = M; ly += 20; }
+    fill(pk[li][2]); ctx.beginPath(); ctx.arc(lx + 4, ly - 3, 3.6, 0, Math.PI * 2); ctx.fill();
+    font(400, 10, SANS); fill('#4a4038'); ctx.fillText(lab, lx + 12, ly);
+    font(600, 10, MONO); fill(C.ink); ctx.fillText(vtxt, lx + 12 + lw + 5, ly);
+    lx += need;
+  }
+  var stampsY = ly + 22;
 
-    ctx.fillStyle = '#bf5a2c'; font(600, 19, false);
-    ctx.fillText('AI 创客大赛 · 数字内容与创意表达类', 60, 74);
-
-    ctx.fillStyle = accent; font(600, 23, false);
-    ctx.fillText('结局 · ' + fam.name + ' · ' + path.tag, 60, 118);
-    ctx.fillStyle = '#241f1b'; font(600, 35, true);
-    var tl = wrapText(ctx, path.title, 392);
-    if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = tl[1].slice(0, Math.max(1, tl[1].length - 1)) + '…'; }
-    var ty = 170;
-    for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], 60, ty + ti * 44);
-
-    /* 插画（AI 辅助设计、本地预生成矢量） */
-    drawArtFrame(ctx, art, fam, 486, 86, 178, 208, 14, '预生成插画 · ' + fam.name);
-
-    var lineY = Math.max(ty + (tl.length - 1) * 44 + 34, 316);
-    ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(60, lineY); ctx.lineTo(W - 60, lineY); ctx.stroke();
-
-    var dec = (path.sections && path.sections[0] && path.sections[0].v) || '';
-    ctx.fillStyle = '#6b5f54'; font(400, 19, false);
-    var dl = wrapText(ctx, dec, 600);
-    if (dl.length > 2) dl = dl.slice(0, 2);
-    var dy = lineY + 30;
-    for (var di = 0; di < dl.length; di++) ctx.fillText(dl[di], 60, dy + di * 28);
-    var y = dy + dl.length * 28 + 10;
-
-    ctx.fillStyle = '#8b7c68'; font(400, 16, false);
-    ctx.fillText('七年五口袋合计', 60, y + 12);
-    ctx.fillStyle = accent; font(600, 52, true);
-    ctx.fillText(fmtMoney(nearPocketTotal()), 60, y + 62);
-    ctx.fillStyle = '#6b5f54'; font(400, 16, false);
-    ctx.fillText('每月生活费 ' + fmtMoney(state.budget) + ' · 每天随手花掉 ' + fmtMoney(state.amount), 60, y + 91);
-    y = y + 114;
-
-    function row(label, value) {
-      ctx.fillStyle = '#8b7c68'; font(400, 17, false);
-      ctx.fillText(label, 60, y + 19);
-      ctx.fillStyle = '#241f1b'; font(600, 19, true);
-      var vw = ctx.measureText(value).width;
-      if (vw > 440) { font(600, 16, true); vw = ctx.measureText(value).width; }
-      ctx.fillText(value, W - 60 - vw, y + 19);
-      ctx.strokeStyle = 'rgba(220,203,178,.75)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(60, y + 31); ctx.lineTo(W - 60, y + 31); ctx.stroke();
-      y += 36;
+  /* 记忆票根 */
+  var frags = posterFragments();
+  if (frags.length) {
+    var fx = M;
+    for (var fi = 0; fi < frags.length && fi < 3; fi++) {
+      var ft = String(frags[fi]).replace(/[。.]$/, '');
+      font(400, 10, SANS);
+      if (ctx.measureText(ft).width > 150) ft = ft.slice(0, 12) + '…';
+      var fw2 = ctx.measureText(ft).width + 20;
+      if (fx + fw2 > M + 398) break;
+      ctx.save();
+      ctx.translate(fx + fw2 / 2, stampsY); ctx.rotate((fi - 1) * 0.018);
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(36,31,27,.34)'; ctx.lineWidth = 1;
+      rrPath(ctx, -fw2 / 2, -15, fw2, 30, 2); ctx.stroke();
+      ctx.setLineDash([]);
+      fill('#4a4038'); ctx.textAlign = 'center'; ctx.fillText(ft, 0, 4);
+      ctx.textAlign = 'left'; ctx.restore();
+      fx += fw2 + 9;
     }
-    row('身份', schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel());
-    var __r = state.near.romance;
-    var __rel = !__r ? (state.near.flags && state.near.flags.noRomance ? '一个人（自己选的）' : '一个人')
-      : __r.stage === 'dating' ? '恋爱中（' + __r.name + '）'
-      : __r.stage === 'ended' ? '谈过，后来分开' : '暧昧中（' + __r.name + '）';
-    row('关系', __rel);
-
-    ctx.fillStyle = '#8b7c68'; font(400, 16, false);
-    ctx.fillText('五口袋', 60, y + 15);
-    y += 26;
-    var pk = [['钱袋', state.near.money], ['能力', state.near.skill], ['经历', state.near.memory], ['人情', state.near.relation], ['选择权', state.near.freedom]];
-    var maxV = Math.max(1, nearPocketTotal());
-    pk.forEach(function (it) {
-      ctx.fillStyle = '#6b5f54'; font(400, 16, false);
-      ctx.fillText(it[0], 60, y + 12);
-      var bx = 148, bw = 360, bh = 8;
-      ctx.fillStyle = 'rgba(220,203,178,.7)'; ctx.fillRect(bx, y + 4, bw, bh);
-      var w = it[1] > 0 ? Math.max(3, Math.round(bw * it[1] / maxV)) : 0;
-      ctx.fillStyle = accent; ctx.fillRect(bx, y + 4, w, bh);
-      ctx.fillStyle = '#241f1b'; font(600, 16, true);
-      var av = fmtMoney(it[1]); var aw = ctx.measureText(av).width;
-      ctx.fillText(av, W - 60 - aw, y + 13);
-      y += 26;
-    });
-    y += 8;
-
-    ctx.fillStyle = '#6b5f54'; font(400, 17, false);
-    ctx.fillText('三十年后', 60, y + 15);
-    ctx.fillStyle = '#241f1b'; font(600, 19, true);
-    var far = '实际 ' + fmtMoney(farLineActual()) + ' · 理想 ' + fmtMoney(farLineIdeal());
-    var fw = ctx.measureText(far).width;
-    ctx.fillText(far, W - 60 - fw, y + 15);
-    y += 38;
-
-    var frags = posterFragments();
-    if (frags.length && y < 890) {
-      ctx.fillStyle = '#8b7c68'; font(400, 15, false);
-      ctx.fillText('记忆碎片', 60, y + 11);
-      ctx.fillStyle = '#6b5f54'; font(400, 16, false);
-      var fl = wrapText(ctx, frags.join(' · '), 480);
-      if (fl.length > 1) fl = fl.slice(0, 1);
-      ctx.fillText(fl[0], 142, y + 11);
-    }
-
-    ctx.fillStyle = '#4a4038'; font(400, 25, true);
-    var qLines = cardQuote().split('\n');
-    var qy = 942;
-    for (var qi = 0; qi < qLines.length && qy < H - 74; qi++) {
-      var qw = wrapText(ctx, qLines[qi], 600);
-      for (var qj = 0; qj < qw.length && qy < H - 74; qj++) { ctx.fillText(qw[qj], 60, qy); qy += 34; }
-    }
-
-    ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(60, H - 68); ctx.lineTo(W - 60, H - 68); ctx.stroke();
-    ctx.fillStyle = '#9a8b78'; font(400, 15, false);
-    ctx.fillText('一块钱的两万种人生 · 结局与五口袋 · 插画与金句为 AI 辅助预生成（本地素材）', 60, H - 36);
-    return canvas;
   }
 
-  /** 1080×1920 手机竖版（9:16）：插画放上 1/3，文字与数字留安全区。 */
-  function drawStoryCanvas(path, fam, art) {
-    var canvas = document.createElement('canvas');
-    var W = 1080, H = 1920;
-    canvas.width = W; canvas.height = H;
-    var ctx = canvas.getContext('2d');
-    var accent = fam.color, M = 76;
-    function font(weight, size, serif) {
-      ctx.font = weight + ' ' + size + 'px ' + (serif ? '"Songti SC","STSong","SimSun",serif' : '"PingFang SC","Microsoft YaHei",sans-serif');
-    }
-    ctx.fillStyle = '#f8f2e6'; ctx.fillRect(0, 0, W, H);
-    var rnd = mulberry32(91);
-    ctx.fillStyle = 'rgba(191, 90, 44, .10)';
-    for (var i = 0; i < 700; i++) { ctx.fillRect(M + rnd() * (W - 2 * M), 40 + rnd() * 120, 2, 2); }
-    ctx.fillStyle = '#bf5a2c'; font(600, 28, false);
-    ctx.fillText('AI 创客大赛 · 数字内容与创意表达类', M, 108);
-    ctx.fillStyle = accent; font(600, 34, false);
-    ctx.fillText('结局 · ' + fam.name + ' · ' + path.tag, M, 172);
-    ctx.fillStyle = '#241f1b'; font(600, 56, true);
-    var tl = wrapText(ctx, path.title, 920);
-    if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = tl[1].slice(0, Math.max(1, tl[1].length - 1)) + '…'; }
-    var ty = 252;
-    for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], M, ty + ti * 68);
-
-    var imgY = ty + (tl.length - 1) * 68 + 40;
-    drawArtFrame(ctx, art, fam, M, imgY, W - 2 * M, 540, 22, '预生成插画 · ' + fam.name + '（AI 辅助设计 / 本地矢量）');
-    var y = imgY + 540 + 46;
-
-    var dec = (path.sections && path.sections[0] && path.sections[0].v) || '';
-    ctx.fillStyle = '#6b5f54'; font(400, 27, false);
-    var dl = wrapText(ctx, dec, 920);
-    if (dl.length > 2) dl = dl.slice(0, 2);
-    for (var di = 0; di < dl.length; di++) ctx.fillText(dl[di], M, y + di * 40);
-    y += dl.length * 40 + 22;
-
-    ctx.fillStyle = '#8b7c68'; font(400, 24, false);
-    ctx.fillText('七年五口袋合计', M, y + 16);
-    ctx.fillStyle = accent; font(600, 82, true);
-    ctx.fillText(fmtMoney(nearPocketTotal()), M, y + 104);
-    ctx.fillStyle = '#6b5f54'; font(400, 24, false);
-    ctx.fillText('每月生活费 ' + fmtMoney(state.budget) + ' · 每天随手花掉 ' + fmtMoney(state.amount), M, y + 146);
-    y += 190;
-
-    function row(label, value) {
-      ctx.fillStyle = '#8b7c68'; font(400, 25, false);
-      ctx.fillText(label, M, y + 26);
-      ctx.fillStyle = '#241f1b'; font(600, 27, true);
-      var vw = ctx.measureText(value).width;
-      if (vw > 700) { font(600, 22, true); vw = ctx.measureText(value).width; }
-      ctx.fillText(value, W - M - vw, y + 26);
-      ctx.strokeStyle = 'rgba(220,203,178,.75)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(M, y + 42); ctx.lineTo(W - M, y + 42); ctx.stroke();
-      y += 52;
-    }
-    row('身份', schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel());
-    var __r = state.near.romance;
-    var __rel = !__r ? (state.near.flags && state.near.flags.noRomance ? '一个人（自己选的）' : '一个人')
-      : __r.stage === 'dating' ? '恋爱中（' + __r.name + '）'
-      : __r.stage === 'ended' ? '谈过，后来分开' : '暧昧中（' + __r.name + '）';
-    row('关系', __rel);
-
-    y += 4;
-    ctx.fillStyle = '#8b7c68'; font(400, 24, false);
-    ctx.fillText('五口袋', M, y + 22);
-    y += 34;
-    var pk = [['钱袋', state.near.money], ['能力', state.near.skill], ['经历', state.near.memory], ['人情', state.near.relation], ['选择权', state.near.freedom]];
-    var maxV = Math.max(1, nearPocketTotal());
-    pk.forEach(function (it) {
-      ctx.fillStyle = '#6b5f54'; font(400, 24, false);
-      ctx.fillText(it[0], M, y + 18);
-      var bx = M + 160, bw = 520, bh = 12;
-      ctx.fillStyle = 'rgba(220,203,178,.7)'; ctx.fillRect(bx, y + 6, bw, bh);
-      var w = it[1] > 0 ? Math.max(4, Math.round(bw * it[1] / maxV)) : 0;
-      ctx.fillStyle = accent; ctx.fillRect(bx, y + 6, w, bh);
-      ctx.fillStyle = '#241f1b'; font(600, 24, true);
-      var av = fmtMoney(it[1]); var aw = ctx.measureText(av).width;
-      ctx.fillText(av, W - M - aw, y + 19);
-      y += 38;
-    });
-    y += 10;
-
-    ctx.fillStyle = '#6b5f54'; font(400, 24, false);
-    ctx.fillText('三十年后', M, y + 20);
-    ctx.fillStyle = '#241f1b'; font(600, 26, true);
-    var far = '实际 ' + fmtMoney(farLineActual()) + ' · 理想 ' + fmtMoney(farLineIdeal());
-    var fw = ctx.measureText(far).width;
-    ctx.fillText(far, W - M - fw, y + 20);
-    y += 54;
-
-    var frags = posterFragments();
-    if (frags.length && y < 1640) {
-      ctx.fillStyle = '#8b7c68'; font(400, 22, false);
-      ctx.fillText('记忆碎片', M, y + 16);
-      ctx.fillStyle = '#6b5f54'; font(400, 23, false);
-      var fl = wrapText(ctx, frags.join(' · '), 760);
-      if (fl.length > 1) fl = fl.slice(0, 1);
-      ctx.fillText(fl[0], M + 118, y + 16);
-      y += 44;
-    }
-
-    ctx.fillStyle = '#4a4038'; font(400, 38, true);
-    var qLines = cardQuote().split('\n');
-    var qy = Math.max(y + 40, 1706);
-    for (var qi = 0; qi < qLines.length && qy < H - 96; qi++) {
-      var qw = wrapText(ctx, qLines[qi], 920);
-      for (var qj = 0; qj < qw.length && qy < H - 96; qj++) { ctx.fillText(qw[qj], M, qy); qy += 52; }
-    }
-    ctx.strokeStyle = '#dccbb2'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(M, H - 92); ctx.lineTo(W - M, H - 92); ctx.stroke();
-    ctx.fillStyle = '#9a8b78'; font(400, 22, false);
-    ctx.fillText('一块钱的两万种人生 · 9:16 手机竖版 · 插画与金句为 AI 辅助预生成（本地素材）', M, H - 48);
-    return canvas;
+  /* 三十年三柱 */
+  var cx0 = 470, cw = R - cx0;
+  ctx.strokeStyle = 'rgba(36,31,27,.13)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(448, 690); ctx.lineTo(448, 838); ctx.stroke();
+  font(500, 10, SANS); fill(C.mute); ctx.fillText('三十年后', cx0 + 4, 698);
+  font(400, 9, MONO); fill(C.terra); ctx.fillText('30 YRS', cx0 + 58, 698);
+  var sv = [Math.max(0, farLineActual()), Math.max(0, farLineIdeal()), 0];
+  var labels = ['实际', '理想', '从未省过'];
+  var cols = ['#bf5a2c', '#2f5d50', '#d8cbb4'];
+  var maxV = Math.max(sv[0], sv[1], 1);
+  var baseY = 806, maxH = 66, bw2 = 40;
+  for (var si = 0; si < 3; si++) {
+    var bx = cx0 + 12 + si * 60;
+    var bh = si === 2 ? 3 : Math.max(4, Math.round(maxH * sv[si] / maxV));
+    fill(cols[si]); ctx.fillRect(bx, baseY - bh, bw2, bh);
+    font(600, 13, MONO); fill(si === 2 ? C.mute : C.ink); ctx.textAlign = 'center';
+    ctx.fillText(fmtMoney(sv[si]), bx + bw2 / 2, baseY - bh - 7);
+    font(400, 9, SANS); fill(C.mute);
+    ctx.fillText(labels[si], bx + bw2 / 2, baseY + 18);
+    ctx.textAlign = 'left';
   }
 
-  function endingFamily(id) {
+  /* 编者按 */
+  fill(C.terra); ctx.fillRect(M, 868, 2, 68);
+  font(500, 8.5, SANS); fill(C.terra); ctx.fillText('编者按', M + 14, 878);
+  font(400, 14, SERIF); fill('#4a4038');
+  var note = '这不是一张账单。它记下你把 84 个月、一次次选择，换成了哪一种人生。三十年后，钱会变成数字；那几年怎么过，才是版面上的正文。';
+  var nl = wrapText(ctx, note, 560);
+  for (var ni = 0; ni < nl.length && ni < 3; ni++) ctx.fillText(nl[ni], M + 14, 901 + ni * 22);
+
+  /* PLATE / 页脚 */
+  ctx.strokeStyle = C.terra; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(M, 962); ctx.lineTo(M + 22, 962); ctx.stroke();
+  font(500, 9.5, SANS); fill(C.terra);
+  ctx.fillText('PLATE 01 · 你的这一种人生', M + 30, 966);
+
+  font(700, 11, SERIF); fill(C.ink); ctx.fillText('一块钱的两万种人生', M, 1014);
+  font(400, 9.5, SANS); fill(C.mute); ctx.fillText('五类去向，互相转化 · 每一条路都算数', M, 1032);
+  font(400, 9, MONO); fill(C.mute); ctx.textAlign = 'right';
+  ctx.fillText('EDITION 001 / 2026', R, 1014);
+  font(400, 8.5, SANS); ctx.fillText('插画与金句 · AI 辅助预生成（本地素材）', R, 1032);
+  ctx.textAlign = 'left';
+
+  /* 纸纹 */
+  fill('rgba(36,31,27,.022)');
+  for (var gi = 0; gi < 34; gi++) ctx.fillRect(0, SHEET + 26 + gi * 22, W, 1);
+  return canvas;
+}
+
+/** v104 拉页版画 · 1080×1920 手机竖版（9:16）：插画满版上 1/3，安全区排版。 */
+function drawStoryCanvas(path, fam, art) {
+  var canvas = document.createElement('canvas');
+  var W = 1080, H = 1920;
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext('2d');
+  var C = { paper: '#f6efe2', ink: '#241f1b', soft: '#6b5f54', mute: '#8b7c68', terra: '#bf5a2c', line: '#dccbb2', jade: '#2f5d50', gold: '#c9a227' };
+  var SANS = '"PingFang SC","Microsoft YaHei",sans-serif';
+  var SERIF = '"Songti SC","STSong","SimSun",serif';
+  var MONO = 'Georgia,"Times New Roman",serif';
+  function font(weight, size, family) { ctx.font = (weight || 400) + ' ' + size + 'px ' + (family || SANS); }
+  function fill(c) { ctx.fillStyle = c; }
+  fill(C.paper); ctx.fillRect(0, 0, W, H);
+  var rnd = mulberry32(91);
+  fill('rgba(36,31,27,.05)');
+  for (var i = 0; i < 2400; i++) { ctx.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * H), 2.2, 2.2); }
+
+  /* 满版插画（上 1/3 强） */
+  var HERO = 700, SHEET = 610;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, HERO); ctx.clip();
+  if (art && art.width) {
+    var ir = art.width / art.height, br = W / HERO, sw, sh, sx, sy;
+    if (ir > br) { sh = art.height; sw = sh * br; sx = (art.width - sw) / 2; sy = 0; }
+    else { sw = art.width; sh = sw / br; sx = 0; sy = (art.height - sh) / 2; }
+    ctx.drawImage(art, sx, sy, sw, sh, 0, 0, W, HERO);
+  } else {
+    fill('#efe6d1'); ctx.fillRect(0, 0, W, HERO);
+    drawPosterMotif(ctx, fam, W / 2, HERO / 2 + 10, fam.color);
+  }
+  fill('rgba(246,239,226,.10)'); ctx.fillRect(0, 0, W, HERO);
+  var fade = ctx.createLinearGradient(0, HERO - 210, 0, HERO);
+  fade.addColorStop(0, 'rgba(246,239,226,0)'); fade.addColorStop(1, 'rgba(246,239,226,.96)');
+  fill(fade); ctx.fillRect(0, HERO - 210, W, 210);
+  ctx.restore();
+
+  /* 顶部纸签 */
+  function chip(x, y, w, h, r) { ctx.fillStyle = 'rgba(246,239,226,.93)'; rrPath(ctx, x, y, w, h, r || 3); ctx.fill(); }
+  var brand = 'AI 创客大赛 · 数字内容与创意表达类';
+  font(500, 19, SANS); var bw = ctx.measureText(brand).width;
+  chip(64, 44, bw + 34, 40);
+  fill(C.ink); ctx.fillText(brand, 81, 71);
+  var e1 = 'NO. 01 — 2026', e2 = 'THE SEVEN-YEAR LEDGER';
+  font(400, 15, MONO); var ew = Math.max(ctx.measureText(e1).width, ctx.measureText(e2).width);
+  var ex = W - 64 - ew - 34;
+  chip(ex, 44, ew + 34, 62);
+  fill(C.ink); ctx.fillText(e1, ex + 17, 68); ctx.fillText(e2, ex + 17, 92);
+  var et1 = '结局', et2 = fam.name + ' · ' + path.tag;
+  font(500, 15, SANS); var w1 = ctx.measureText(et1).width;
+  font(700, 30, SERIF); var w2 = ctx.measureText(et2).width;
+  if (w2 > 720) { font(700, 26, SERIF); w2 = ctx.measureText(et2).width; }
+  var tagW = 18 + w1 + 13 + w2 + 20;
+  ctx.save(); ctx.shadowColor = 'rgba(36,31,27,.10)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+  chip(64, 100, tagW, 52); ctx.restore();
+  fill(C.terra); ctx.fillRect(64, 100, 4, 52);
+  font(500, 15, SANS); fill(C.terra); ctx.fillText(et1, 82, 134);
+  font(700, 30, SERIF); fill(C.ink); ctx.fillText(et2, 82 + w1 + 13, 136);
+  var cap = '插画 · ' + fam.name + '母题 · AI 辅助设计 / 本地预生成矢量';
+  font(400, 14, SANS); var cw = ctx.measureText(cap).width;
+  chip(64, 556, cw + 24, 34);
+  fill(C.ink); ctx.fillText(cap, 76, 578);
+
+  /* 纸页 */
+  function sheetPath() {
+    ctx.beginPath();
+    ctx.moveTo(0, H); ctx.lineTo(0, SHEET + 46);
+    ctx.quadraticCurveTo(0, SHEET, 46, SHEET);
+    ctx.lineTo(W - 46, SHEET); ctx.quadraticCurveTo(W, SHEET, W, SHEET + 46);
+    ctx.lineTo(W, H); ctx.closePath();
+  }
+  ctx.save(); ctx.shadowColor = 'rgba(36,31,27,.24)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = -16;
+  fill(C.paper); sheetPath(); ctx.fill(); ctx.restore();
+  ctx.save(); sheetPath(); ctx.clip();
+  var sg = ctx.createLinearGradient(0, SHEET, 0, H);
+  sg.addColorStop(0, 'rgba(255,255,255,.28)'); sg.addColorStop(.5, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(206,189,160,.16)');
+  fill(sg); ctx.fillRect(0, SHEET, W, H - SHEET); ctx.restore();
+
+  /* 印章 */
+  ctx.save(); ctx.shadowColor = 'rgba(36,31,27,.30)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 10;
+  fill(C.terra); ctx.beginPath(); ctx.arc(966, 648, 62, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  font(700, 40, SERIF); fill(C.paper); ctx.textAlign = 'center';
+  ctx.fillText('¥1', 966, 660);
+  font(400, 12, SANS); ctx.fillText('一块钱', 966, 682);
+  ctx.textAlign = 'left';
+
+  var M = 76, R = W - 76, CW = R - M;
+
+  /* 眉题 + 标题 */
+  ctx.strokeStyle = C.terra; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(M, 674); ctx.lineTo(M + 40, 674); ctx.stroke();
+  font(500, 17, SANS); fill(C.terra);
+  ctx.fillText('第 07 年 · 夏　/　你走成了谁', M + 54, 680);
+  font(700, 56, SERIF); fill(C.ink);
+  var tl = wrapText(ctx, path.title, 900);
+  if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = tl[1].slice(0, Math.max(1, tl[1].length - 1)) + '…'; }
+  for (var ti = 0; ti < tl.length; ti++) ctx.fillText(tl[ti], M, 752 + ti * 70);
+
+  var lg = ctx.createLinearGradient(M, 0, R, 0);
+  lg.addColorStop(0, '#241f1b'); lg.addColorStop(.72, 'rgba(36,31,27,.22)'); lg.addColorStop(1, 'rgba(36,31,27,0)');
+  fill(lg); ctx.fillRect(M, 864, CW, 1.5);
+
+  /* 金句 */
+  var qLines = cardQuote().split('\n');
+  font(400, 90, MONO); fill(C.terra); ctx.fillText('\u201C', M - 6, 930);
+  function quoteLine(text, x, y, maxW, color) {
+    var size = 38; font(400, size, SERIF);
+    while (ctx.measureText(text).width > maxW && size > 24) { size -= 1; font(400, size, SERIF); }
+    fill(color); ctx.fillText(text, x, y);
+  }
+  quoteLine(qLines[0] || '', M + 54, 938, 860, '#3a3129');
+  if (qLines[1]) quoteLine(qLines[1], M + 54, 998, 860, fam.color);
+
+  /* 档案 */
+  var arch = schoolLabel() + ' · ' + majorLabel() + ' · 起点' + gradeLabel() + '（入学）→ 毕业后第三年';
+  var ax = M; font(500, 14, SANS); fill(C.mute); ctx.fillText('档案', ax, 1052); ax += 46;
+  var asz = 18; font(700, asz, SERIF);
+  while (ctx.measureText(arch).width > CW - 46 && asz > 12) { asz -= 1; font(700, asz, SERIF); }
+  fill(C.ink); ctx.fillText(arch, ax, 1052);
+
+  /* 五口袋 */
+  font(500, 15, SANS); fill(C.mute); ctx.fillText('五口袋', M, 1098);
+  font(400, 13, MONO); fill(C.terra); ctx.fillText('FIVE POCKETS', M + 74, 1098);
+  var pk = [['钱袋', state.near.money, '#bf5a2c'], ['能力', state.near.skill, '#7c9a83'], ['经历', state.near.memory, '#5b6f8c'], ['人情', state.near.relation, '#d2a94f'], ['选择权', state.near.freedom, '#b9a58a']];
+  var total = 0; pk.forEach(function (it) { total += Math.max(0, it[1] || 0); });
+  var barX = M, barY = 1114, barW = 600, barH = 22;
+  fill('rgba(220,203,178,.55)'); ctx.fillRect(barX, barY, barW, barH);
+  if (total > 0) {
+    var used = 0;
+    for (var pi = 0; pi < pk.length; pi++) {
+      var val = Math.max(0, pk[pi][1] || 0);
+      if (val <= 0) continue;
+      var seg = Math.max(5, Math.round(barW * val / total));
+      if (pi === pk.length - 1 || used + seg > barW) seg = barW - used;
+      fill(pk[pi][2]); ctx.fillRect(barX + used, barY, seg, barH);
+      used += seg; if (used >= barW) break;
+    }
+  }
+  var lx = M, ly = 1172;
+  for (var li = 0; li < pk.length; li++) {
+    var lab = pk[li][0], vtxt = fmtMoney(pk[li][1] || 0);
+    font(400, 16, SANS); var lw = ctx.measureText(lab).width;
+    font(600, 16, MONO); var vw = ctx.measureText(vtxt).width;
+    var need = 12 + 8 + lw + 6 + vw + 18;
+    if (lx + need > R && lx > M) { lx = M; ly += 30; }
+    fill(pk[li][2]); ctx.beginPath(); ctx.arc(lx + 6, ly - 5, 5.4, 0, Math.PI * 2); ctx.fill();
+    font(400, 16, SANS); fill('#4a4038'); ctx.fillText(lab, lx + 18, ly);
+    font(600, 16, MONO); fill(C.ink); ctx.fillText(vtxt, lx + 18 + lw + 7, ly);
+    lx += need;
+  }
+  var stampsY = ly + 34;
+
+  /* 记忆票根 */
+  var frags = posterFragments();
+  if (frags.length && stampsY < 1420) {
+    var fx = M;
+    for (var fi = 0; fi < frags.length && fi < 3; fi++) {
+      var ft = String(frags[fi]).replace(/[。.]$/, '');
+      font(400, 15, SANS);
+      if (ctx.measureText(ft).width > 230) ft = ft.slice(0, 14) + '…';
+      var fw2 = ctx.measureText(ft).width + 28;
+      if (fx + fw2 > R) break;
+      ctx.save(); ctx.translate(fx + fw2 / 2, stampsY); ctx.rotate((fi - 1) * 0.018);
+      ctx.setLineDash([6, 4]); ctx.strokeStyle = 'rgba(36,31,27,.34)'; ctx.lineWidth = 1.5;
+      rrPath(ctx, -fw2 / 2, -20, fw2, 40, 3); ctx.stroke(); ctx.setLineDash([]);
+      fill('#4a4038'); ctx.textAlign = 'center'; ctx.fillText(ft, 0, 5);
+      ctx.textAlign = 'left'; ctx.restore();
+      fx += fw2 + 13;
+    }
+    stampsY += 52;
+  }
+
+  /* 三十年三柱 */
+  var chartY = Math.max(stampsY + 10, 1290);
+  font(500, 15, SANS); fill(C.mute); ctx.fillText('三十年后', M, chartY);
+  font(400, 13, MONO); fill(C.terra); ctx.fillText('30 YRS', M + 74, chartY);
+  var sv = [Math.max(0, farLineActual()), Math.max(0, farLineIdeal()), 0];
+  var labels = ['实际', '理想', '从未省过'];
+  var cols = ['#bf5a2c', '#2f5d50', '#d8cbb4'];
+  var maxV = Math.max(sv[0], sv[1], 1);
+  var baseY = chartY + 128, maxH = 88, bw2 = 62;
+  for (var si = 0; si < 3; si++) {
+    var bx = M + 10 + si * 112;
+    var bh = si === 2 ? 3 : Math.max(5, Math.round(maxH * sv[si] / maxV));
+    fill(cols[si]); ctx.fillRect(bx, baseY - bh, bw2, bh);
+    font(600, 21, MONO); fill(si === 2 ? C.mute : C.ink); ctx.textAlign = 'center';
+    ctx.fillText(fmtMoney(sv[si]), bx + bw2 / 2, baseY - bh - 10);
+    font(400, 14, SANS); fill(C.mute); ctx.fillText(labels[si], bx + bw2 / 2, baseY + 26);
+    ctx.textAlign = 'left';
+  }
+
+  /* 编者按 */
+  var noteY = baseY + 74;
+  fill(C.terra); ctx.fillRect(M, noteY - 14, 3, 96);
+  font(500, 13, SANS); fill(C.terra); ctx.fillText('编者按', M + 20, noteY);
+  font(400, 21, SERIF); fill('#4a4038');
+  var note = '这不是一张账单。它记下你把 84 个月、一次次选择，换成了哪一种人生。三十年后，钱会变成数字；那几年怎么过，才是版面上的正文。';
+  var nl = wrapText(ctx, note, 880);
+  for (var ni = 0; ni < nl.length && ni < 3; ni++) ctx.fillText(nl[ni], M + 20, noteY + 36 + ni * 33);
+
+  /* PLATE / 页脚 */
+  fill(C.terra); ctx.fillRect(M, H - 170, 30, 2);
+  font(500, 14, SANS); fill(C.terra); ctx.fillText('PLATE 01 · 你的这一种人生', M + 42, H - 164);
+  font(700, 18, SERIF); fill(C.ink); ctx.fillText('一块钱的两万种人生', M, H - 112);
+  font(400, 14, SANS); fill(C.mute); ctx.fillText('五类去向，互相转化 · 每一条路都算数', M, H - 84);
+  font(400, 13, MONO); fill(C.mute); ctx.textAlign = 'right';
+  ctx.fillText('EDITION 001 / 2026', R, H - 112);
+  font(400, 12, SANS); ctx.fillText('插画与金句 · AI 辅助预生成（本地素材）', R, H - 84);
+  ctx.textAlign = 'left';
+
+  /* 纸纹 */
+  fill('rgba(36,31,27,.022)');
+  for (var gi = 0; gi < 45; gi++) ctx.fillRect(0, SHEET + 36 + gi * 27, W, 1.5);
+  return canvas;
+}
+
+function endingFamily(id) {
     if (['baoyan-rel', 'baoyan', 'kaoyan', 'cet-block'].indexOf(id) >= 0) return { key: 'study', name: '学业', color: '#2f5d50', second: '剩下的，时间替你翻成了下一页。' };
     if (['work', 'firstpot', 'network', 'ontheroad'].indexOf(id) >= 0) return { key: 'work', name: '工作', color: '#2f4b6e', second: '剩下的，时间替你换成了下一站。' };
     if (['both-up', 'together', 'longdist', 'ended'].indexOf(id) >= 0) return { key: 'love', name: '恋爱', color: '#b4553f', second: '剩下的，时间替你留成了两个人的账。' };
@@ -7571,9 +7837,9 @@
   var videoCache = null;
 
   var V = {
-    bg: '#100e0c', bg2: '#1a1612',
-    ink: '#ece3d4', soft: '#9d9081', dim: '#857868',
-    gold: '#c9a227', warm: '#d98a4a', jade: '#7fa89a', line: '#2e2820'
+    bg: '#f6efe2', bg2: '#f0e6d2',
+    ink: '#241f1b', soft: '#6b5f54', dim: '#8b7c68',
+    gold: '#b08d2f', warm: '#bf5a2c', jade: '#2f5d50', line: '#dccbb2'
   };
 
   function vFont(ctx, size, weight, serif) {
@@ -7608,13 +7874,13 @@
     var g = ctx.createLinearGradient(0, 0, 0, VIDEO_H);
     g.addColorStop(0, V.bg2);
     g.addColorStop(0.55, V.bg);
-    g.addColorStop(1, '#080706');
+    g.addColorStop(1, '#e9dec8');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
     // 暗角
     var rg = ctx.createRadialGradient(VIDEO_W / 2, VIDEO_H * 0.34, 120, VIDEO_W / 2, VIDEO_H * 0.42, VIDEO_H * 0.78);
     rg.addColorStop(0, 'rgba(0,0,0,0)');
-    rg.addColorStop(1, 'rgba(0,0,0,.55)');
+    rg.addColorStop(1, 'rgba(36,31,27,.10)');
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
     if (alpha) { ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = V.bg; ctx.fillRect(0, 0, VIDEO_W, VIDEO_H); ctx.restore(); }
@@ -7718,7 +7984,7 @@
         var cx = 64 + (i % cols) * (cw + gx);
         var cy = 640 + Math.floor(i / cols) * (ch + gy);
         var on = i / total2 < p;
-        ctx.fillStyle = on ? V.gold : 'rgba(236,227,212,.12)';
+        ctx.fillStyle = on ? V.gold : 'rgba(36,31,27,.12)';
         ctx.globalAlpha = on ? 0.85 : 1;
         ctx.fillRect(cx, cy, cw, ch);
         ctx.globalAlpha = 1;
@@ -7731,17 +7997,17 @@
       vText(ctx, fmtMoney(total * Math.min(1, p * 1.15)), 64, 440, { size: 84, serif: true, color: V.ink });
       var pockets = [
         ['存', n.money || 0, V.gold],
-        ['学', n.skill || 0, '#8fb0e0'],
+        ['学', n.skill || 0, '#5b6f8c'],
         ['历', n.memory || 0, V.warm],
         ['人', n.relation || 0, V.jade],
-        ['备', n.freedom || 0, '#d97a68']
+        ['备', n.freedom || 0, '#b9a58a']
       ];
       var maxV = Math.max.apply(null, pockets.map(function (x) { return x[1]; }).concat([1]));
       pockets.forEach(function (pk, i) {
         var y = 760 + i * 76;
         vText(ctx, pk[0], 64, y + 22, { size: 22, color: V.dim });
         var w = (VIDEO_W - 220) * (pk[1] / maxV) * Math.min(1, Math.max(0, (p - 0.15) * 1.6));
-        ctx.fillStyle = 'rgba(236,227,212,.10)';
+        ctx.fillStyle = 'rgba(36,31,27,.10)';
         ctx.fillRect(120, y, VIDEO_W - 220, 16);
         ctx.fillStyle = pk[2];
         ctx.fillRect(120, y, Math.max(0, w), 16);
@@ -7762,9 +8028,9 @@
           ctx.drawImage(pick.img, ix, iy, iw, ih);
           ctx.restore();
           var cov = ctx.createLinearGradient(0, VIDEO_H * 0.2, 0, VIDEO_H);
-          cov.addColorStop(0, 'rgba(16,14,12,.25)');
-          cov.addColorStop(0.55, 'rgba(16,14,12,.72)');
-          cov.addColorStop(1, 'rgba(16,14,12,.96)');
+          cov.addColorStop(0, 'rgba(246,239,226,.18)');
+          cov.addColorStop(0.55, 'rgba(246,239,226,.72)');
+          cov.addColorStop(1, 'rgba(246,239,226,.96)');
           ctx.fillStyle = cov;
           ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
         }
@@ -8125,9 +8391,12 @@
 
     $('#incomeSummary').addEventListener('click', function () {
       var detail = $('#incomeDetail');
-      detail.hidden = !detail.hidden;
-      this.classList.toggle('is-open', detail.hidden === false);
-      this.setAttribute('aria-expanded', String(detail.hidden === false));
+      var card = $('#monthCard');
+      var open = detail.hidden;
+      detail.hidden = !open;
+      if (card) card.classList.toggle('is-open', open);
+      this.classList.toggle('is-open', open);
+      this.setAttribute('aria-expanded', String(open));
     });
 
     $('#nextMonthBtn').addEventListener('click', function () {

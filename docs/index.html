@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=103">
+<link rel="stylesheet" href="styles.css?v=104">
+<link rel="stylesheet" href="theme-paper.css?v=104">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -20,7 +21,8 @@
   <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
 
   <!-- 第一幕 · 封面 -->
-  <section class="screen is-active" data-screen="cover">
+  <section class="screen is-active" data-screen="cover" data-folio="01 / 09">
+      <p class="cover-issue">NO. 01 — 2026　·　THE SEVEN-YEAR LEDGER</p>
     <p class="cover-badge">AI 创客大赛 · 数字内容与创意表达类</p>
     <div class="cover-art" aria-hidden="true">
       <svg viewBox="0 0 220 220" class="coin">
@@ -73,7 +75,7 @@
   </section>
 
   <!-- 第二幕 · 身份定制 -->
-  <section class="screen" data-screen="identity">
+  <section class="screen" data-screen="identity" data-folio="02 / 09">
     <p class="kicker">先认识你</p>
     <h2 class="step-title">这部机器想替你算，<br>就得先知道你。</h2>
     <p class="step-sub">你的学校、年级、专业会写进这七年的档案与部分结局。故事发生在南京，账本固定 84 个月：从大一 9 月到毕业后第三年 8 月；选「研究生」时每月生活费按补贴 +800。</p>
@@ -157,14 +159,13 @@
           <button class="chip" data-budget="3500">约 3,500+</button>
         </div>
       </div>
-    </div>
 
     <p class="hint" id="identityHint">这些只用来定制计算，不保存任何信息。</p>
     <button class="btn" id="identityNext" disabled>继续</button>
   </section>
 
   <!-- 第三幕 · 生活建档 -->
-  <section class="screen" data-screen="archive">
+  <section class="screen" data-screen="archive" data-folio="03 / 09">
     <p class="kicker">开学第一周 · 建立你的开销档案</p>
     <h2 class="step-title">先过一遍这一周，<br>让账本知道你怎么生活。</h2>
     <p class="step-sub">你选的不只是价格，是一种过法。之后的每个月都会按它扣。</p>
@@ -180,7 +181,7 @@
   </section>
 
   <!-- 第四幕 · 一笔钱 -->
-  <section class="screen" data-screen="setup">
+  <section class="screen" data-screen="setup" data-folio="04 / 09">
     <p class="kicker" id="setupKicker">第一笔钱</p>
     <h2 class="step-title" id="setupTitle">你站在奶茶店门口，<br>手里攥着 <span class="hl" id="amountEcho">15</span> 元。</h2>
     <p class="step-sub">钱本身很小。但它是一天里「花了就没了」和「换种放法」的分界。</p>
@@ -209,7 +210,7 @@
   </section>
 
   <!-- 第四幕 · 时间机器（双模式） -->
-  <section class="screen" data-screen="machine">
+  <section class="screen" data-screen="machine" data-folio="05 / 09">
     <div class="machine-top">
       <div class="mode-seg" role="group" aria-label="时间模式">
         <button class="mode-item is-on" data-mode="near">近期 · 七年账本</button>
@@ -230,44 +231,15 @@
 
       <div class="year-strip" id="yearStrip" aria-hidden="true"></div>
 
-      <div class="month-card" id="monthCard">
-        <button class="income-summary" id="incomeSummary" aria-expanded="false">
-          <span id="incomeSummaryText">这个月能决定 360 元</span>
-          <span class="chev" aria-hidden="true">▾</span>
-        </button>
-        <div class="income-detail" id="incomeDetail" hidden>
-          <div class="income-row">
-            <span>到账</span><b id="incAllow">—</b>
-          </div>
-          <div class="income-row" id="incExtraRow" hidden>
-            <span id="incExtraLabel">额外收入</span><b id="incExtra">—</b>
-          </div>
-          <div class="income-row muted">
-            <span>固定支出（餐费/交通/日用/社交）</span><b id="incBase">—</b>
-          </div>
-          <div class="income-row muted">
-            <span>每天省下的（×30 进钱袋）</span><b id="incHabit">—</b>
-          </div>
-          <div class="income-row total">
-            <span>这个月能决定的闲钱</span><b id="incFree">—</b>
-          </div>
-        </div>
-
-        <div class="stat-strip" id="statStrip"></div>
-
-    <div class="pockets-live" id="pocketsLive" aria-label="现金与五个口袋"></div>
-        <div class="pocket-legend">钱袋＝存下的钱 · 能力＝书/课/证 · 经历＝旅行/演出 · 人情＝请客/给家里 · 选择权＝应急备用金</div>
-        <div class="month-bill" id="monthBill" aria-label="本月账单"></div>
-
         <div class="special" id="specialCard" hidden>
           <div class="special-scene" id="specialScene" aria-hidden="true"></div>
-          <span class="special-tag" id="specialTag">特殊日子</span>
+        <div class="special-meta"><span class="special-tag" id="specialTag">特殊日子</span><span class="special-no" id="specialNo"></span></div>
+        <h3 class="special-title" id="specialTitle"></h3>
           <p class="special-text" id="specialText"></p>
           <div class="special-body" id="specialBody"></div>
         </div>
 
         <div class="echo-line" id="echoLine" hidden aria-live="polite"></div>
-
         <div class="accident" id="accidentCard" hidden>
           <div class="accident-head">
             <span class="accident-emoji" id="accidentEmoji" aria-hidden="true">⚠️</span>
@@ -308,9 +280,39 @@
         <div class="decide-grid" id="decideGrid"></div>
               <p class="decide-hint" id="decideHint">闲钱 = 收入 − 固定支出 − 持续承诺 − 分期 − 本月事件 − 自动储蓄；是这个月能自由安排的钱。</p>
 
-        <p class="flavor-line" id="flavorLine"></p>
-      </div>
 
+      <div class="month-card" id="monthCard">
+        <button class="income-summary" id="incomeSummary" aria-expanded="false">
+          <span id="incomeSummaryText">这个月能决定 360 元</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="income-detail" id="incomeDetail" hidden>
+          <div class="income-row">
+            <span>到账</span><b id="incAllow">—</b>
+          </div>
+          <div class="income-row" id="incExtraRow" hidden>
+            <span id="incExtraLabel">额外收入</span><b id="incExtra">—</b>
+          </div>
+          <div class="income-row muted">
+            <span>固定支出（餐费/交通/日用/社交）</span><b id="incBase">—</b>
+          </div>
+          <div class="income-row muted">
+            <span>每天省下的（×30 进钱袋）</span><b id="incHabit">—</b>
+          </div>
+          <div class="income-row total">
+            <span>这个月能决定的闲钱</span><b id="incFree">—</b>
+          </div>
+        </div>
+
+        <div class="stat-strip" id="statStrip"></div>
+
+    <div class="pockets-live" id="pocketsLive" aria-label="现金与五个口袋"></div>
+        <div class="pocket-legend">钱袋＝存下的钱 · 能力＝书/课/证 · 经历＝旅行/演出 · 人情＝请客/给家里 · 选择权＝应急备用金</div>
+        <div class="month-bill" id="monthBill" aria-label="本月账单"></div>
+  </div>
+
+        <p class="flavor-line" id="flavorLine"></p>
+  </div>
       <p class="narration" id="narration" aria-live="polite">来看看这一个月。</p>
 
       <!-- 账本抽屉：默认收起，减少主屏干扰 -->
@@ -379,7 +381,6 @@
           <button class="pace-item" data-pace="yearly">学年 · 定方案自动跑</button>
         </div>
       </div>
-    </div>
 
     <div id="farStage" hidden>
       <canvas id="curveCanvas" aria-label="三十年三线对照"></canvas>
@@ -395,7 +396,7 @@
   </section>
 
   <!-- 第五幕 · 回放（七年快放） -->
-  <section class="screen" data-screen="replay">
+  <section class="screen" data-screen="replay" data-folio="06 / 09">
     <p class="kicker">回放 · 这七年</p>
     <h2 class="step-title">你过的每一个月，<br>都在这儿了。</h2>
 
@@ -412,7 +413,7 @@
   </section>
 
   <!-- 第六幕 · 反转 -->
-  <section class="screen" data-screen="reveal">
+  <section class="screen" data-screen="reveal" data-folio="07 / 09">
     <p class="kicker">第六幕 · 你以为结束了</p>
     <h2 class="step-title">刚才这几分钟，<br>你做了两次选择。</h2>
     <p class="step-sub">而你真实的人生里，还有大约 <b>10,950</b> 天。</p>
@@ -430,7 +431,7 @@
   </section>
 
   <!-- 第七幕 · 结局（三线对照） -->
-  <section class="screen" data-screen="ending">
+  <section class="screen" data-screen="ending" data-folio="08 / 09">
     <p class="kicker">结局 · 这三个人</p>
     <h2 class="step-title">同一笔钱，三十年，<br>三条路。</h2>
 
@@ -483,8 +484,9 @@
   </section>
 
   <!-- 第八幕 · 海报 + 回顾 -->
-  <section class="screen" data-screen="report">
+  <section class="screen" data-screen="report" data-folio="09 / 09">
     <p class="kicker">你的这一种人生</p>
+      <p class="report-meta"><span>NO. 01 — 2026</span><span>PLATE 01</span><span>EDITION 001</span></p>
     <div class="report-wrap">
       <img id="reportImg" alt="你的人生纪念海报" width="720" height="1080">
     </div>
@@ -538,9 +540,9 @@
 
 
 
-<script src="data/prices.js?v=103"></script>
-<script src="data/romance.js?v=103"></script>
-<script src="data/achievements.js?v=103"></script>
-<script src="app.js?v=103"></script>
+<script src="data/prices.js?v=104"></script>
+<script src="data/romance.js?v=104"></script>
+<script src="data/achievements.js?v=104"></script>
+<script src="app.js?v=104"></script>
 </body>
 </html>
