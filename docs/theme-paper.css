@@ -1709,3 +1709,6 @@ body.fast-modal-open { overflow: hidden; }
 .fast-panel .fast-full { margin-top: 4px !important; }
 
 .chips-compact .chip { min-width: 40px; }
+
+/* v107：遇见/被追求的多行候选卡 */
+#specialText { white-space: pre-line; }

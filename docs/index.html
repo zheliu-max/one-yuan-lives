@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=106">
-<link rel="stylesheet" href="theme-paper.css?v=106">
+<link rel="stylesheet" href="styles.css?v=107">
+<link rel="stylesheet" href="theme-paper.css?v=107">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -120,6 +120,15 @@
           <button class="chip" data-partner-gender="none">不指定</button>
         </div>
         <p class="hint">都可以：遇见谁就按谁称呼；不指定：一律用 TA。<br>只影响恋爱线，不加数值。</p>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">大学里，你想谈恋爱吗</span>
+        <div class="chips chips-compact" id="romanceIntentChips" role="radiogroup" aria-label="恋爱意向">
+          <button class="chip" data-romance-intent="open">看缘分</button>
+          <button class="chip" data-romance-intent="none">大学里不谈恋爱</button>
+        </div>
+        <p class="hint">选「不谈恋爱」会关闭遇见/被追求；毕业去向选工作时结局收束到「独行的七年」（读研/备考仍按学术结局）。改主意可在封面重开一局。快速版固定用默认档案（看缘分、不带挑战）。</p>
       </div>
 
       <div class="field-group">
@@ -548,7 +557,7 @@
           <button type="button" class="chip" data-fast-strategy="exp">体验优先</button>
           <button type="button" class="chip" data-fast-strategy="save">省钱优先</button>
         </div>
-        <p class="fast-modal-note">默认档案：东南大学 · 经管 · 大一 · 女生 · 11 月 · 每月 2,500 · 每天随手花 10 元 · 三餐 5/12/10 · 交通 0 · 社交 50 · 存钱坚持 3 年（第 4 年起每月自动存入减半）。快速版不带挑战模式（封面已选挑战会在进入时清空）；自定义身份/挑战请走完整版。</p>
+        <p class="fast-modal-note">默认档案：东南大学 · 经管 · 大一 · 女生 · 11 月 · 每月 2,500 · 每天随手花 10 元 · 三餐 5/12/10 · 交通 0 · 社交 50 · 存钱坚持 3 年（第 4 年起每月自动存入减半）· 恋爱意向：看缘分。快速版不带挑战模式（封面已选挑战会在进入时清空）；自定义身份/挑战请走完整版。</p>
         <button type="button" class="btn fast-go" id="fastGo">开始快速体验 · 约 4 分钟</button>
         <button type="button" class="btn btn-ghost fast-direct" id="fastDirect">测试直达 · 全自动跑到结局（约 20 秒）</button>
         <button type="button" class="btn btn-ghost fast-full" id="fastFull">走完整版（约 12 分钟，可自定义档案）</button>
@@ -575,9 +584,9 @@
 
 
 
-<script src="data/prices.js?v=106"></script>
-<script src="data/romance.js?v=106"></script>
-<script src="data/achievements.js?v=106"></script>
-<script src="app.js?v=106"></script>
+<script src="data/prices.js?v=107"></script>
+<script src="data/romance.js?v=107"></script>
+<script src="data/achievements.js?v=107"></script>
+<script src="app.js?v=107"></script>
 </body>
 </html>

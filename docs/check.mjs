@@ -335,7 +335,7 @@ check('图标按钮有可读名称', html.includes('aria-label="查看账本"') 
   // v101：v100 复测残留
   check('v101：xw-talk/dorm 毕业后屏蔽', js.includes("'xw-talk': 1, dorm: 1"))
   check('v101：club 可达', js.includes('function clubEventFor') && js.includes('return year <= 4;') && js.includes('if (m === 37 && !f.club) return clubEventFor(parts);') && js.includes("flag: 'club'"))
-  check('v101：dating 与周年解耦', js.includes("key: 'dating', tag: '恋爱'") && (js.match(/datingAnniv/g) || []).length >= 4 && js.includes("when: function (s, m) { var r = curRomance(); return !!r && r.stage === 'dating'; },"))
+  check('v101：dating 与周年解耦', js.includes("key: 'dating', tag: '恋爱'") && (js.match(/datingAnniv/g) || []).length >= 4 && js.includes("'r_date_' + cid") && js.includes("return !last || (m - last) >= 3;"))
   check('v101：暑期价格即时换算', js.includes('__subTxt') && js.includes('sm.textContent = oo.sub.replace(fmtMoney(oo.cost)') && js.includes("c.key === travelCompanion"))
   check('v101：考研班/租房/奖学金可达 + 档案', js.includes('var bge = bigEventFor(m, parts)') && js.includes('function scholarEventFor') && js.includes("yearIndex(m) + 1, mo = parts.month") && js.includes('__identityArchText'))
   // v102：结局与海报评审
@@ -350,7 +350,7 @@ check('图标按钮有可读名称', html.includes('aria-label="查看账本"') 
   check('v103：标点不孤行与触摸目标', js.includes('PUNCT.indexOf(ch) < 0') && css.includes('.icon-btn{min-width:40px') && css.includes('.codex-tab{min-height:38px}'))
 
 // v104：一册七年（纸本编辑部）· 拉页版画 · 精修
-check('v104：纸本主题与页码', html.includes('theme-paper.css?v=106') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
+check('v104：纸本主题与页码', html.includes('theme-paper.css?v=107') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
 check('v104：月度页事件优先 + 账本折叠', html.indexOf('id="specialCard"') < html.indexOf('id="monthCard"') && html.includes('id="specialTitle"') && html.includes('id="specialNo"') && js.includes("summaryEl.textContent = '这个月的账　闲钱 '") && js.includes("card.classList.toggle('is-open', open)") && theme.includes('.month-card:not(.is-open) #monthBill'))
 check('v104：夜色封面与幕间', js.includes("document.body.classList.toggle('dark-screen', name === 'cover' || name === 'reveal')") && theme.includes('body:not(.dark-screen)[data-season="autumn"]') && theme.includes('body.dark-screen .btn'))
 check('v104：拉页版画海报 v2（720/1080 与 1080/1920）', js.includes('拉页版画 · 720×1080') && js.includes('FIVE POCKETS') && js.includes('30 YRS') && js.includes('PLATE 01 · 你的这一种人生') && js.includes('编者按') && js.includes('EDITION 001 / 2026') && js.includes('var HERO = 430, SHEET = 350') && js.includes('var HERO = 700, SHEET = 610'))
@@ -364,6 +364,13 @@ check('v105：快速版不破坏完整版', html.includes('fast-entry-note') && 
 check('v106：揭示页按实际路径生成', html.includes('id="revealTitle"') && js.includes("state.fast.nodesSeen || state.fast.nodeNo") && js.includes("你做了 ' + (state.fast.nodesSeen") && js.includes('你走完了这 84 个月。') && !html.includes('你做了两次选择'))
 check('v106：转存不再重复计入闲钱 / 分配不透支', js.includes('if (__optFree && __optFree.moveToMoney) __moved = __optFree.moveToMoney;') && js.includes('- spent - __moved - __rc') && js.includes('var cashCap = Math.max(0, n.cash);') && js.includes('var cap = Math.min(free, cashCap);'))
 check('v106：文案补齐 8–9 节点 / 不带挑战 / 存钱习惯', html.includes('约 8–9 个关键节点') && html.includes('不带挑战模式') && html.includes('存钱坚持 3 年') && html.includes('第 4 年起每月自动存入减半'))
+// v107：恋爱线体验修复（早遇/保底/crush 出口/对象选择/场景化文案/快速版早期节点）
+check('v107：遇见提前 + 保底 + 对象选择', js.includes('function pickRomanceCandidates(') && js.includes('function romanceDeadlineEventFor(') && js.includes('if (m === 18 && metCount === 0) force = true;') && js.includes('if (m === 35) force = true;') && js.includes('这个月，遇见两个人') && js.includes("label: '主动认识' + c.name + '，约下次'") && js.includes("label: '这学期先一个人'") && !js.includes("flag: 'noRomance',\n            love: { op: 'none', text: '你想了想，还是一个人好' }"))
+check('v107：crush 有出口 / 结局不挂 crush', js.includes('m <= since + 6 || year >= 4 || m >= NEAR_MONTHS - 2') && js.includes('function settleDanglingCrush()') && js.includes('flags.crushUnresolved = true') && js.includes("差一点，最后没说出口"))
+check('v107：身份页显式恋爱意向 / 不谈恋爱', html.includes('id="romanceIntentChips"') && html.includes('data-romance-intent="none"') && js.includes('function bindRomanceIntent()') && js.includes("if (state.romanceIntent === 'none') n.flags.noRomance = true;") && html.includes('恋爱意向：看缘分'))
+check('v107：对象选择后置抽卡 + 被追求具名', js.includes('function pickRomanceCandidates(') && js.includes("label + '｜' + c.name") && js.includes("card(A, 'A')") && js.includes("card(B, 'B')") && js.includes('var __OPEN = {') && js.includes("title: pickCh.name + '先开了口'") && js.includes("label: '先当朋友，慢慢了解'") && js.includes('这学期的去处，也会影响你遇见谁'))
+check('v107：具体场景文案（磨合/现实/以后/见家长/说重话）', js.includes('第一次为钱闹别扭') && js.includes('第一次认真谈以后') && js.includes('先各自缓一年') && js.includes('家里炖了汤') && js.includes('你顺口说了一句：') && !js.includes('先各自 gap 一年'))
+check('v107：快速版早期恋爱节点 + 约会冷却 + 平衡', js.includes("{ m: 18, keys: ['meet', 'pursued', 'slow']") && js.includes("{ m: 19, keys: ['crush-confess']") && js.includes("{ m: 46, keys: ['after-grad']") && js.includes("'r_date_' + cid") && js.includes('function fastPickOption') && js.includes('__ln * 1.6') && js.includes("ev.key === 'money-rent'"))
 
 }
 
