@@ -350,7 +350,7 @@ check('图标按钮有可读名称', html.includes('aria-label="查看账本"') 
   check('v103：标点不孤行与触摸目标', js.includes('PUNCT.indexOf(ch) < 0') && css.includes('.icon-btn{min-width:40px') && css.includes('.codex-tab{min-height:38px}'))
 
 // v104：一册七年（纸本编辑部）· 拉页版画 · 精修
-check('v104：纸本主题与页码', html.includes('theme-paper.css?v=108') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
+check('v104：纸本主题与页码', html.includes('theme-paper.css?v=109') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
 check('v104：月度页事件优先 + 账本折叠', html.indexOf('id="specialCard"') < html.indexOf('id="monthCard"') && html.includes('id="specialTitle"') && html.includes('id="specialNo"') && js.includes("summaryEl.textContent = '这个月的账　闲钱 '") && js.includes("card.classList.toggle('is-open', open)") && theme.includes('.month-card:not(.is-open) #monthBill'))
 check('v104：夜色封面与幕间', js.includes("document.body.classList.toggle('dark-screen', name === 'cover' || name === 'reveal')") && theme.includes('body:not(.dark-screen)[data-season="autumn"]') && theme.includes('body.dark-screen .btn'))
 check('v104：拉页版画海报 v2（720/1080 与 1080/1920）', js.includes('拉页版画 · 720×1080') && js.includes('FIVE POCKETS') && js.includes('30 YRS') && js.includes('PLATE 01 · 你的这一种人生') && js.includes('编者按') && js.includes('EDITION 001 / 2026') && js.includes('var HERO = 430, SHEET = 350') && js.includes('var HERO = 700, SHEET = 610'))
@@ -374,7 +374,10 @@ check('v107：快速版早期恋爱节点 + 约会冷却 + 平衡', js.includes(
 // v108：v107 验收复测对齐（导览文案/指南数值/剩余模板事件）
 check('v108：弹层关键节点列表含早期遇见/说开', html.includes('第2年3月 遇见（A/B 两张候选卡）') && html.includes('要不要说开（单身路径）') && html.includes('开学采购 · 这学期更常去哪 · 手机 · 第2年3月 遇见'))
 check('v108：第一顿饭/礼物/一起存钱/租房场景化', js.includes('title: \'第一顿饭怎么付\'') && js.includes('两份 18 块的套餐') && js.includes('title: \'挑个生日礼物\'') && js.includes('帆布包磨出了毛边') && js.includes('刚建好的共同账户') && js.includes('中介把合同推过来'))
-check('v108：见家长家庭事件补细节 + 选项换名字', js.includes('电话那头是医院') && js.includes('柜台后头，她爸把账本推过来') && js.includes('已经标了七个点') && js.includes('把车票截图发给你') && js.includes("label: a[0].replace(/TA/g, __cs.name)"))
+check('v108：见家长家庭事件补细节 + 选项换名字', js.includes('电话那头是医院') && js.includes("'的爸爸把账本推过来") && js.includes('已经标了七个点') && js.includes('把车票截图发给你') && js.includes("label: a[0].replace(/TA/g, __cs.name)"))
+// v109：v108 验收复测收尾（礼物选项随角色物件 / 家庭事件代词）
+check('v109：生日礼物每个角色一套物件与选项', js.includes('var __G = {') && js.includes('买一个新帆布包') && js.includes('一本皮面手账') && js.includes('两张去海边的车票') && js.includes('一双新球鞋') && js.includes('一个新手机壳') && js.includes('__GX.opts.map(function (g)') && js.includes('你注意到') && !js.includes("label: '买那双鞋'") && !js.includes("label: '买那支笔'"))
+check('v109：家庭事件不写死她/TA', js.includes("'的爸爸把账本推过来") && js.includes("' + __cs.name + '看着你，手机里存着路线图") && !js.includes('她爸把账本推过来') && !js.includes('「趁年轻。」TA 看着你') && js.includes('label: a[0].replace(/TA/g, __cs.name)'))
 
 }
 

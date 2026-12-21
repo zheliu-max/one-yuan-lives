@@ -4397,11 +4397,11 @@
             ['「需要我做什么？」', '0 元 · 好感 +2', 0, 2, 0, '问TA要不要帮忙'],
             ['陪 TA 去医院', '0 元 · 好感 +2 · 身体 −0.5', 0, 2, 0, '陪TA去了医院'],
             ['装作没看见', '0 元 · 好感 −1', 0, -1, 0, '没问TA家里的事'] ] },
-          xj: { t: '小金想回去接店', x: '小金的电话打了很久。挂了以后说：「我爸想让我回去接店。」柜台后头，她爸把账本推过来，纸角卷着。', o: [
+          xj: { t: '小金想回去接店', x: '小金的电话打了很久。挂了以后说：「我爸想让我回去接店。」柜台后头，' + __cs.name + '的爸爸把账本推过来，纸角卷着。', o: [
             ['「你想回去吗？」', '0 元 · 好感 +2', 0, 2, 0, '问TA自己想不想回去'],
             ['「留在南京，我陪你。」', '0 元 · 好感 +2', 0, 2, 0, '让TA留在南京'],
             ['「回去也挺好。」', '0 元 · 好感 −1', 0, -1, 0, '劝TA回老家'] ] },
-          xq: { t: '小青想去西北', x: '小青说想去西北一年。「趁年轻。」TA 看着你，手机里存着路线图，已经标了七个点。', o: [
+          xq: { t: '小青想去西北', x: '小青说想去西北一年。「趁年轻。」' + __cs.name + '看着你，手机里存着路线图，已经标了七个点。', o: [
             ['「去吧，我等你。」', '0 元 · 好感 +2', 0, 2, 0, '支持TA去gap一年'],
             ['一起算一遍钱', '0 元 · 好感 +1', 0, 1, 0, '和TA一起算gap的账'],
             ['「太不稳了。」', '0 元 · 好感 −2', 0, -1, 1, '劝TA别gap'] ] },
@@ -4480,19 +4480,37 @@
         };
       }
       if (!f.gift && (mo === 11 || mo === 4)) {
-        var __GIFT = ({ xb: 'TA 的帆布包磨出了毛边，借书卡还套着胶带。', xj: 'TA 的记账 App 里，连一瓶水都记着。', xq: 'TA 提过想去看一次海。', xl: 'TA 的球鞋鞋底已经磨平了。', xz: 'TA 的手机壳裂了一道缝，还在用。' })[__cs ? __cs.id : ''] || '';
+        /* v109：礼物物件、价格与选项一一对应；不再出现“看到她想要海，却只能买鞋” */
+        var __G = {
+          xb: { look: '帆布包磨出了毛边，借书卡还套着胶带。', opts: [
+            { key: 'g1', label: '买一个新帆布包', price: 129, love: 2, mv: -1, gap: 1, memory: '给小白买了个新帆布包' },
+            { key: 'g2', label: '买一支好写的笔', price: 89, love: 1, mv: 1, gap: -1, memory: '给小白买了支好写的笔' },
+            { key: 'g3', label: '自己做顿饭', price: 60, love: 2, mv: 1, gap: -1, memory: '给小白做了顿饭' } ] },
+          xj: { look: '记账 App 里连一瓶水都记着，手机壳背面贴着一张便利贴。', opts: [
+            { key: 'g1', label: '一本皮面手账', price: 49, love: 2, mv: 1, gap: -1, memory: '给小金买了本皮面手账' },
+            { key: 'g2', label: '一套真题', price: 199, love: 2, mv: -1, gap: 0, memory: '给小金买了套真题' },
+            { key: 'g3', label: '自己做顿饭', price: 60, love: 2, mv: 1, gap: -1, memory: '给小金做了顿饭' } ] },
+          xq: { look: '相册里存着好几张海边的照片，收藏夹里还有车票。', opts: [
+            { key: 'g1', label: '两张去海边的车票', price: 320, love: 3, mv: -1, gap: 0, memory: '给小青买了两张去海边的车票' },
+            { key: 'g2', label: '一台二手胶片机', price: 450, love: 2, mv: -1, gap: 0, memory: '给小青买了台二手胶片机' },
+            { key: 'g3', label: '把海的照片做成册子', price: 80, love: 2, mv: 1, gap: -1, memory: '给小青做了本海边相册' } ] },
+          xl: { look: '球鞋鞋底已经磨平了，鞋带还是新换的。', opts: [
+            { key: 'g1', label: '一双新球鞋', price: 489, love: 2, mv: -1, gap: 1, memory: '给小蓝买了双新球鞋' },
+            { key: 'g2', label: '请社团吃一顿', price: 200, love: 2, mv: -1, gap: 0, memory: '以小蓝的名义请社团吃了一顿' },
+            { key: 'g3', label: '自己做顿饭', price: 60, love: 1, mv: 1, gap: -1, memory: '给小蓝做了顿饭' } ] },
+          xz: { look: '手机壳裂了一道缝，用透明胶粘着还在用。', opts: [
+            { key: 'g1', label: '一个新手机壳', price: 39, love: 2, mv: 1, gap: -1, memory: '给小紫买了个新手机壳' },
+            { key: 'g2', label: '一双舒服的鞋', price: 199, love: 2, mv: 0, gap: 0, memory: '给小紫买了双舒服的鞋' },
+            { key: 'g3', label: '自己做顿饭', price: 60, love: 2, mv: 1, gap: -1, memory: '给小紫做了顿饭' } ] }
+        };
+        var __GX = __G[__cs ? __cs.id : ''] || __G.xb;
         return {
           key: 'money-gift', tag: '钱观', date: mo + ' 月', major: true, scene: 'dating',
           title: '挑个生日礼物',
-          text: P2 + '快过生日了。' + __GIFT + '你打开购物车：一双' + P2 + '念叨过的鞋，489；一支很好写的笔，89；也可以不买，自己做顿饭。',
-          options: [
-            { key: 'shoe', kind: 'relate', label: '买那双鞋（489）', sub: '489 元 · 好感 +2', cost: 489, pocket: 'relation', mv: -1, gap: 1,
-              love: { op: 'love', n: 2 }, flag: 'gift', memory: '给' + P2 + '买了双鞋' },
-            { key: 'pen', kind: 'relate', label: '买那支笔（89）', sub: '89 元 · 好感 +1', cost: 89, pocket: 'relation', mv: 1, gap: -1,
-              love: { op: 'love', n: 1 }, flag: 'gift', memory: '给' + P2 + '买了支笔' },
-            { key: 'cook', kind: 'save', label: '自己做顿饭（60）', sub: '60 元 · 好感 +2', cost: 60, pocket: 'relation', mv: 1, gap: -1,
-              love: { op: 'love', n: 2 }, flag: 'gift', memory: '给' + P2 + '做了顿饭' }
-          ]
+          text: P2 + '快过生日了。你注意到' + __cs.name + '的' + __GX.look + ' 你翻了翻购物车，也想了想别的办法。',
+          options: __GX.opts.map(function (g) {
+            return { key: g.key, kind: 'relate', label: g.label, sub: g.price + ' 元 · 好感 +' + g.love, cost: g.price, pocket: 'relation', mv: g.mv, gap: g.gap, love: { op: 'love', n: g.love }, flag: 'gift', memory: g.memory };
+          })
         };
       }
       if (!f.rent && year >= 4 && (mo === 5 || mo === 6 || mo === 7) && (m - (r.since || 0)) >= 6) {
@@ -6132,8 +6150,8 @@
     if (opt.favor) { (state.near.favors || (state.near.favors = [])).push({ from: opt.favor.from, text: opt.favor.text, owed: true, at: monthIndex }); }
     if (opt.clearFavor) { var __fc = (state.near.favors || []).filter(function (x) { return x.owed && x.from === (opt.friend && opt.friend.id); })[0]; if (__fc) __fc.owed = false; }
     if (opt.slowId) state.near.slowId = opt.slowId;
-    var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '给 TA 挑了礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '见了 TA 的家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了 TA 的家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
-    if (ev.key === 'love-story') loveLog(monthIndex, 'TA：' + (ev.title || '一件事'), 'note');
+    var __RM = { 'money-aa': '第一次谈谁付钱', 'money-gift': '挑了一份生日礼物', 'love-mine': '说重了一句话', 'love-time': '这周没怎么见面', 'love-distance': '谈了以后去哪', 'love-parents': '去见了家长', 'love-save': '开始一起存钱', 'money-rent': '一起租了房子', 'money-warn': '为了钱吵了一架', 'money-break': '为了钱分开了', 'love-family': '见了家人', 'love-future': '谈了以后去哪', 'love-mine-2': '', 'slow': '又遇到了', 'pursued': '有人先开了口' };
+    if (ev.key === 'love-story') loveLog(monthIndex, ((n.romance && n.romance.name) || 'TA') + '：' + (ev.title || '一件事'), 'note');
     if (ev.key === 'love-family') loveLog(monthIndex, ev.title || '一件家里的事', 'note'); else if (__RM[ev.key]) loveLog(monthIndex, __RM[ev.key], 'note');
     if (typeof opt.gap === 'number') { var __r = curRomance(); if (__r) __r.gapBonus = (__r.gapBonus || 0) + opt.gap; }
     if (opt.memory && (cost2 > 0 || opt.flag || opt.clearFlag || opt.st || opt.focus)) {
