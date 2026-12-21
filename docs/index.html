@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f6efe2">
 <meta name="description" content="一块钱的两万种人生 —— 一部用三分钟讲完三十年的互动叙事。">
 <title>一块钱的两万种人生</title>
-<link rel="stylesheet" href="styles.css?v=105">
-<link rel="stylesheet" href="theme-paper.css?v=105">
+<link rel="stylesheet" href="styles.css?v=106">
+<link rel="stylesheet" href="theme-paper.css?v=106">
 </head>
 <body data-season="autumn">
 <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -64,8 +64,8 @@
     </div>
 
     <button class="btn" data-go="identity">走进这三十年</button>
-      <button class="btn btn-ghost fast-entry" id="fastBtn"><span class="fast-entry-main">快速体验版 · 约 4 分钟</span><span class="fast-entry-sub">约 8 个关键节点 · 其余月份自动安排 · 结局/海报不变</span></button>
-      <p class="fast-entry-note">只想先看一遍流程？快速版用默认档案（东南大学 · 经管 · 大一 · 每月 2,500）走完 84 个月；自定义身份请走完整版。</p>
+      <button class="btn btn-ghost fast-entry" id="fastBtn"><span class="fast-entry-main">快速体验版 · 约 4 分钟</span><span class="fast-entry-sub">约 8–9 个关键节点 · 其余月份自动安排 · 结局/海报不变</span></button>
+      <p class="fast-entry-note">只想先看一遍流程？快速版使用默认档案（东南大学 · 经管 · 大一 · 每月 2,500），不带挑战模式；自定义身份或挑战请走完整版。</p>
         <div class="challenge-row"><span class="challenge-label">挑战模式</span>
           <button class="btn btn-ghost" data-challenge="survive">1200 生存</button>
           <button class="btn btn-ghost" data-challenge="balance">2500 平衡</button>
@@ -423,7 +423,7 @@
   <!-- 第六幕 · 反转 -->
   <section class="screen" data-screen="reveal" data-folio="07 / 09">
     <p class="kicker">第六幕 · 你以为结束了</p>
-    <h2 class="step-title">刚才这几分钟，<br>你做了两次选择。</h2>
+    <h2 class="step-title" id="revealTitle">刚才这几分钟，<br>你走完了这 84 个月。</h2>
     <p class="step-sub">而你真实的人生里，还有大约 <b>10,950</b> 天。</p>
 
     <div class="stars-wrap">
@@ -538,7 +538,7 @@
         <button type="button" class="fast-close" id="fastClose" aria-label="关闭快速体验版">×</button>
         <p class="fast-modal-kicker">快速体验版 · FAST RUN</p>
         <h2 class="fast-modal-title">约 4 分钟，<br>走完这 84 个月</h2>
-        <p class="fast-modal-text">账本还是那本 84 个月的账：只在 <b>约 8 个关键节点</b>停下来由你决定，其余月份按你选的倾向自动安排。结局、海报、9:16 与 17 个结局的判定，和完整版完全一致。</p>
+        <p class="fast-modal-text">账本还是那本 84 个月的账：只在 <b>约 8–9 个关键节点</b>停下来由你决定，其余月份按你选的倾向自动安排。结局、海报、9:16 与 17 个结局的判定，和完整版完全一致。</p>
         <p class="fast-modal-nodes">关键节点：开学采购 · 这学期更常去哪 · 手机 · 电脑 · 实习提前批 · 毕业前的岔路 · 毕业去向 · 有人先开口 / 要不要说开</p>
         <p class="fast-modal-label">这次想怎么过？</p>
         <div class="fast-opts" id="fastStrategyChips" role="radiogroup" aria-label="快速版倾向">
@@ -548,7 +548,7 @@
           <button type="button" class="chip" data-fast-strategy="exp">体验优先</button>
           <button type="button" class="chip" data-fast-strategy="save">省钱优先</button>
         </div>
-        <p class="fast-modal-note">默认档案：东南大学 · 经管 · 大一 · 女生 · 11 月 · 每月 2,500 · 每天随手花 10 元 · 三餐 5/12/10 · 交通 0 · 社交 50。想自定义身份/建档，请走完整版。</p>
+        <p class="fast-modal-note">默认档案：东南大学 · 经管 · 大一 · 女生 · 11 月 · 每月 2,500 · 每天随手花 10 元 · 三餐 5/12/10 · 交通 0 · 社交 50 · 存钱坚持 3 年（第 4 年起每月自动存入减半）。快速版不带挑战模式（封面已选挑战会在进入时清空）；自定义身份/挑战请走完整版。</p>
         <button type="button" class="btn fast-go" id="fastGo">开始快速体验 · 约 4 分钟</button>
         <button type="button" class="btn btn-ghost fast-direct" id="fastDirect">测试直达 · 全自动跑到结局（约 20 秒）</button>
         <button type="button" class="btn btn-ghost fast-full" id="fastFull">走完整版（约 12 分钟，可自定义档案）</button>
@@ -575,9 +575,9 @@
 
 
 
-<script src="data/prices.js?v=105"></script>
-<script src="data/romance.js?v=105"></script>
-<script src="data/achievements.js?v=105"></script>
-<script src="app.js?v=105"></script>
+<script src="data/prices.js?v=106"></script>
+<script src="data/romance.js?v=106"></script>
+<script src="data/achievements.js?v=106"></script>
+<script src="app.js?v=106"></script>
 </body>
 </html>

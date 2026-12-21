@@ -1665,13 +1665,16 @@
   function applyPlan(monthIndex, plan) {
     var n = state.near;
     var free = monthFreeMoney(monthIndex);
+    // v106：双重上限——不超过闲钱，也不超过手头真实现金；存钱/转存后再分配也不会透支
+    var cashCap = Math.max(0, n.cash);
+    var cap = Math.min(free, cashCap);
     var total = 0;
     Object.keys(plan).forEach(function (k) { total += plan[k] || 0; });
-    if (total <= 0) return;
-    // 按比例缩放，保证不超过闲钱
-    var scale = free > 0 ? Math.min(1, free / total) : 0;
+    if (total <= 0 || cap <= 0) return;
+    // 按比例缩放，保证不超过闲钱与现金
+    var scale = Math.min(1, cap / total);
     POCKETS.forEach(function (k) {
-      var v = Math.round((plan[k] || 0) * scale);
+      var v = Math.floor((plan[k] || 0) * scale);
       if (v > 0) { n[k] += v; n.cash -= v; }
     });
     // 计划里没分完的部分留在现金
@@ -1745,9 +1748,17 @@
     var base = monthlyBase(monthIndex);
     var extra = monthGain(monthIndex);
     var habitCut = state.amount * 30;
-    var spent = eventCostFor(monthIndex, state.near.decisions[monthIndex]) + accidentCostFor(monthIndex);
+    var __decFree = state.near.decisions[monthIndex];
+    var spent = eventCostFor(monthIndex, __decFree) + accidentCostFor(monthIndex);
+    // v106：压岁钱「全进钱袋」/实习工资「全部存起来」已把现金转进钱袋，不能再算进可分配闲钱
+    var __moved = 0;
+    if (__decFree && __decFree.eventChoice) {
+      var __evFree = eventFor(monthIndex);
+      var __optFree = __evFree && (__evFree.options || []).filter(function (o) { return o.key === __decFree.eventChoice; })[0];
+      if (__optFree && __optFree.moveToMoney) __moved = __optFree.moveToMoney;
+    }
     var __rc = recurringTotal() + installmentMonthly();
-    return Math.max(0, allowance + extra - base - habitCut - spent - __rc - (state.challenge === 'poor' ? 100 : 0));
+    return Math.max(0, allowance + extra - base - habitCut - spent - __moved - __rc - (state.challenge === 'poor' ? 100 : 0));
   }
 
   function nearPocketTotal() {
@@ -1882,7 +1893,19 @@
     if (name === 'archive') { renderArchive(); }
     if (name === 'machine') { prepareMachine(); }
     if (name === 'replay') { playRecap(); }
-    if (name === 'reveal') { drawStars(); }
+    if (name === 'reveal') {
+      var __rt = $('#revealTitle');
+      if (__rt) {
+        if (state.fast && state.fast.on) {
+          __rt.innerHTML = state.fast.direct
+            ? '刚才这几分钟，<br>84 个月已经自动走完。'
+            : '刚才这几分钟，<br>你做了 ' + (state.fast.nodesSeen || state.fast.nodeNo || 0) + ' 次关键选择。';
+        } else {
+          __rt.innerHTML = '刚才这几分钟，<br>你走完了这 84 个月。';
+        }
+      }
+      drawStars();
+    }
     if (name === 'ending' || name === 'report') { ensureLedger(); }
     if (name === 'ending') { renderEnding(); }
     if (name === 'report') { renderReport(); }
@@ -9180,6 +9203,12 @@ function bindFast() {
     },
     fastStart: function (s) { try { fastStart(s || 'balanced'); return true; } catch (e) { return String(e); } },
     fastDirect: function (s) { try { fastDirect(s || 'balanced'); return true; } catch (e) { return String(e); } },
+    snapshot: function () {
+      try {
+        var n = state.near;
+        return { month: state.slider, cash: Math.round(n.cash), money: Math.round(n.money), total: nearPocketTotal(), debt: JSON.parse(JSON.stringify(n.debt || {})), installments: JSON.parse(JSON.stringify(n.installments || [])), events: (n.events || []).slice(-8), decisions: JSON.parse(JSON.stringify(n.decisions || {})), plans: JSON.parse(JSON.stringify(n.plans || {})), afterGrad: n.afterGrad || null, flags: JSON.parse(JSON.stringify(n.flags || {})), recurring: JSON.parse(JSON.stringify(n.recurring || [])) };
+      } catch (e) { return { error: String(e) }; }
+    },
     fastInfo: function () {
       try {
         var f = state.fast || {};

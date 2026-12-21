@@ -350,7 +350,7 @@ check('图标按钮有可读名称', html.includes('aria-label="查看账本"') 
   check('v103：标点不孤行与触摸目标', js.includes('PUNCT.indexOf(ch) < 0') && css.includes('.icon-btn{min-width:40px') && css.includes('.codex-tab{min-height:38px}'))
 
 // v104：一册七年（纸本编辑部）· 拉页版画 · 精修
-check('v104：纸本主题与页码', html.includes('theme-paper.css?v=105') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
+check('v104：纸本主题与页码', html.includes('theme-paper.css?v=106') && html.includes("data-folio=\"05 / 09\"") && theme.includes('--paper: #f6efe2') && theme.includes('.ach-toast') && theme.includes('.life-card::before'))
 check('v104：月度页事件优先 + 账本折叠', html.indexOf('id="specialCard"') < html.indexOf('id="monthCard"') && html.includes('id="specialTitle"') && html.includes('id="specialNo"') && js.includes("summaryEl.textContent = '这个月的账　闲钱 '") && js.includes("card.classList.toggle('is-open', open)") && theme.includes('.month-card:not(.is-open) #monthBill'))
 check('v104：夜色封面与幕间', js.includes("document.body.classList.toggle('dark-screen', name === 'cover' || name === 'reveal')") && theme.includes('body:not(.dark-screen)[data-season="autumn"]') && theme.includes('body.dark-screen .btn'))
 check('v104：拉页版画海报 v2（720/1080 与 1080/1920）', js.includes('拉页版画 · 720×1080') && js.includes('FIVE POCKETS') && js.includes('30 YRS') && js.includes('PLATE 01 · 你的这一种人生') && js.includes('编者按') && js.includes('EDITION 001 / 2026') && js.includes('var HERO = 430, SHEET = 350') && js.includes('var HERO = 700, SHEET = 610'))
@@ -361,6 +361,9 @@ check('v105：封面快速入口与时长如实', html.includes('id="fastBtn"') 
 check('v105：快速版关键节点与自动安排', js.includes('var FAST_NODES = [') && js.includes("{ m: 45, keys: ['callback-path', 'love-graduation']") && js.includes('function fastAutoMonth(') && js.includes('function fastAutoToNext(') && js.includes('function fastPlan(') && theme.includes('.fast-bar') && theme.includes('.fast-modal'))
 check('v105：测试直达与快速说明', js.includes('function fastDirect(') && js.includes("__fmode === 'direct'") && html.includes('id="fastNoteEnding"') && html.includes('id="fastNoteReport"') && js.includes('快速体验版 · 测试直达') && js.includes("if (state.fast && state.fast.on) { toastQueue.length = 0; return; }"))
 check('v105：快速版不破坏完整版', html.includes('fast-entry-note') && js.includes("if (state.fast && state.fast.on && state.timelineMode === 'near') { fastContinue(); return; }") && js.includes("if (!loadShared() && !deepLink()) {") && js.includes('state.fast = null;'))
+check('v106：揭示页按实际路径生成', html.includes('id="revealTitle"') && js.includes("state.fast.nodesSeen || state.fast.nodeNo") && js.includes("你做了 ' + (state.fast.nodesSeen") && js.includes('你走完了这 84 个月。') && !html.includes('你做了两次选择'))
+check('v106：转存不再重复计入闲钱 / 分配不透支', js.includes('if (__optFree && __optFree.moveToMoney) __moved = __optFree.moveToMoney;') && js.includes('- spent - __moved - __rc') && js.includes('var cashCap = Math.max(0, n.cash);') && js.includes('var cap = Math.min(free, cashCap);'))
+check('v106：文案补齐 8–9 节点 / 不带挑战 / 存钱习惯', html.includes('约 8–9 个关键节点') && html.includes('不带挑战模式') && html.includes('存钱坚持 3 年') && html.includes('第 4 年起每月自动存入减半'))
 
 }
 
